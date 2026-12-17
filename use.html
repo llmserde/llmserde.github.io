@@ -44,7 +44,7 @@ without folding provider logic into your application checks.</p>
 Python and TypeScript annotations validate nothing by themselves; the decoder
 you supply does. Those guides use a separate tool-argument example, with their
 own setup and rejection checks.</p>
-<p class="source-status">The source is public. Packages for 0.1.0 are unpublished. <a href="#run-the-triage-example">Build the Rust trial from source →</a></p>
+<p class="source-status">Rust libraries 0.1.0 are on crates.io. Build the Python and Node.js bindings from source while PyPI and npm publication is pending. <a href="#run-the-triage-example">Try the Rust example with Cargo →</a></p>
 
 <h2 id="one-object-one-report"><a class="heading-link" href="#one-object-one-report" title="Link to this section">One object, one report</a></h2>
 <p>The issue-triage assistant declares three possible issue kinds and a real
@@ -99,24 +99,31 @@ application can distinguish an accepted parse, visible normalization and a
 refused proposal. A custom implementation can make these decisions too;
 LLMSerde gives you a reusable implementation and a versioned report contract.</p>
 <h3 id="run-the-triage-example"><a class="heading-link" href="#run-the-triage-example" title="Link to this section">Run the triage example</a></h3>
-<p>Use <strong>Rust 1.88+</strong> and Git. Fetch the four public repositories below and
-let Cargo download the dependencies on the first run. The trial runs locally
-without the client, CLI, bindings, model server or a provider account.</p>
-<details><summary>Set up the source-only Rust trial</summary>
+<p>Use <strong>Rust 1.88+</strong>. Create a small project with
+<a href="https://crates.io/crates/llmserde-typed/0.1.0"><code>llmserde-typed</code> 0.1.0</a>
+and Serde. Cargo downloads dependencies on the first run. The program itself
+needs no client, CLI, bindings, model server or provider account.</p>
+<pre tabindex="0"><code class="language-bash">cargo new --bin triage-demo
+cd triage-demo
+cargo add 'llmserde-typed@=0.1.0'
+cargo add serde --features derive
+</code></pre>
+<details><summary>Alternative setup using four pinned Git checkouts</summary>
 
-Start in a new directory. These revisions identify the checked sources:
+To run the same program against the checked source revisions, skip the Cargo
+setup above. Start in a new directory with Git installed.
 
 
 <pre tabindex="0"><code class="language-bash">mkdir llmserde-trial
 cd llmserde-trial
 git clone https://github.com/llmserde/llmserde.git
-git -C llmserde checkout --detach 5c93d02a857ba09ded0074265afb885e53440162
+git -C llmserde checkout --detach 46c2d8de99c0f3764519215c37d1ddd41b83ac1a
 git clone https://github.com/llmserde/llmserde-typed.git
-git -C llmserde-typed checkout --detach 3901f6f17b6549c6d40ff4a2523f1c7a44f4277e
+git -C llmserde-typed checkout --detach 3ba99f641fcb48fde2f007c0ddb0986c78515009
 git clone https://github.com/llmserde/llmserde-providers.git
-git -C llmserde-providers checkout --detach a37bddbb9c24efdf77be5d6f1adc5d1c492e977f
+git -C llmserde-providers checkout --detach 9a772fe13f0c9cf45cf25f31441b646fd666964d
 git clone https://github.com/llmserde/llmserde-jsonschema.git
-git -C llmserde-jsonschema checkout --detach f47938dc2ba89cb6c17ab1df7f60365f776962f6
+git -C llmserde-jsonschema checkout --detach 5414f2de7d52ad9ee764d1b76f7cbecde501a4c4
 mkdir -p triage-demo/src
 cd triage-demo
 </code></pre>
@@ -126,10 +133,10 @@ The source manifests reference the providers and schema repositories as optional
 path dependencies. Cargo needs those manifests present to resolve this checkout;
 the trial does not enable or compile those optional components.
 
-</details>
+Already have those checkouts? Create `triage-demo/src` beside them. In
+`triage-demo`, save this as `Cargo.toml` for the source build.
 
-<p>Already have those checkouts? Create <code>triage-demo/src</code> beside them. In
-<code>triage-demo</code>, save this as <code>Cargo.toml</code>:</p>
+
 <pre tabindex="0"><code class="language-toml">[package]
 name = &quot;triage-demo&quot;
 version = &quot;0.0.0&quot;
@@ -141,10 +148,13 @@ resolver = &quot;3&quot;
 llmserde-typed = { path = &quot;../llmserde-typed&quot; }
 serde = { version = &quot;1&quot;, features = [&quot;derive&quot;] }
 </code></pre>
-<p>Resolver 3 prefers dependencies compatible with the declared Rust minimum,
-not a guarantee of compatibility. Keep the generated <code>Cargo.lock</code> when
-repeating the trial; third-party versions are resolved when it is first created.</p>
-<p>Save this complete program as <code>src/main.rs</code>:</p>
+
+
+Resolver 3 prefers dependencies compatible with the declared Rust minimum.
+
+</details>
+
+<p>For either setup, replace the contents of <code>src/main.rs</code> with this program.</p>
 <pre tabindex="0"><code class="language-rust">fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
     #[derive(Debug, serde::Deserialize)]
     #[serde(rename_all = &quot;snake_case&quot;)]
@@ -188,7 +198,8 @@ repeating the trial; third-party versions are resolved when it is first created.
     Ok(())
 }
 </code></pre>
-<p>Acquire dependencies once (this step can use the network):</p>
+<p>Fetch dependencies once. This step can use the network. Keep the generated
+<code>Cargo.lock</code> to repeat the trial with the same dependency versions.</p>
 <pre tabindex="0"><code class="language-bash">cargo generate-lockfile
 cargo fetch --locked
 </code></pre>
@@ -207,10 +218,9 @@ is permitted by the default policy and does not count as opt-in truncation
 recovery. No issue is created, no tool is called and no model is contacted.
 Re-running the same input with the same sources and configuration rechecks the
 parsing decision; it does not ask for a new classification.</p>
-<p>This is a local-source example, not evidence of a public registry install.
-The checked implementation is
-<a href="https://github.com/llmserde/llmserde-typed/blob/3901f6f17b6549c6d40ff4a2523f1c7a44f4277e/src/lib.rs">typed <code>3901f6f</code></a>
-over <a href="https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/src/acceptance.rs">core <code>5c93d02</code></a>.</p>
+<p>The pinned source setup uses
+<a href="https://github.com/llmserde/llmserde-typed/blob/3ba99f641fcb48fde2f007c0ddb0986c78515009/src/lib.rs">typed <code>3901f6f</code></a>
+over <a href="https://github.com/llmserde/llmserde/blob/46c2d8de99c0f3764519215c37d1ddd41b83ac1a/src/acceptance.rs">core <code>5c93d02</code></a>.</p>
 <p>The report identifies the observed candidate span and pipeline operations, not
 every character edit or internal decoder effect. It does not run your JSON
 Schema, business rules or provider-completion check. Those stay yours; unrun
@@ -296,7 +306,7 @@ truth, intent, provider completion or permission to act.</p>
 <h3 id="compare-responsibilities"><a class="heading-link" href="#compare-responsibilities" title="Link to this section">Compare responsibilities</a></h3>
 <p>The external-tool rows summarize primary documentation checked on 14 October
 2026, not a pinned-version, executed comparison on shared inputs. LLMSerde's
-own behavior is exercised by the <a href="#run-the-triage-example">local-source trial above</a>;
+own behavior is exercised by the <a href="#run-the-triage-example">triage example above</a>;
 that does not establish another tool's result on the same reply.</p>
 <dl class="ownership-list">
 <div><dt>Anthropic Python SDK</dt><dd><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs"><code>messages.parse</code></a> prepares the provider-facing schema and validates the result against the original constraints; <code>transform_schema</code> is also independently available. It may be all you need when its validated object and existing diagnostics meet your application's needs.</dd></div>
@@ -307,6 +317,6 @@ that does not establish another tool's result on the same reply.</p>
 
 <p>Overlap is expected, and this is not a ranking. You can parse text with
 LLMSerde and keep validating with the tools you already use.</p>
-<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/d1554685613e5b90a9cc69a714ae0a78dd7f8a5f/source/use.md">View source ↗</a></p></main>
+<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/5a4c815dbc5dc22f0d8aa246b1af549821de7d6b/source/use.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

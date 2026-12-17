@@ -24,9 +24,11 @@
 <a href="contact.html">Contact</a></nav>
 <main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#priority-surfaces">Priority surfaces</a></li><li><a href="#available-adapters-with-limited-evidence">Available adapters with limited evidence</a></li><li><a href="#named-compatible-profiles">Named compatible profiles</a></li><li><a href="#vllm-chat">vLLM Chat</a></li><li><a href="#extension-sequence">Extension sequence</a></li><li><a href="#promotion-checklist">Promotion checklist</a></li></ol></nav><div class="doc-body"><p class="eyebrow">02 / Integrators · Provider support</p><h1 id="provider-support-and-expansion">Provider support and expansion</h1>
 <p><strong>The public 0.1.0 source covers specific provider endpoints and protocols.</strong>
-Registry packages remain unpublished.
-Live deployment verification and registry installation require separate
-execution and records in <a href="launch.html">LAUNCH.md</a>.</p>
+The Rust adapters and HTTP client are on crates.io as
+<a href="https://crates.io/crates/llmserde-providers/0.1.0"><code>llmserde-providers</code> 0.1.0</a>
+and <a href="https://crates.io/crates/llmserde-client/0.1.0"><code>llmserde-client</code> 0.1.0</a>.
+The <a href="launch.html">release record</a> tracks package installation checks and live
+deployment evidence separately.</p>
 <p>Coverage is recorded per wire surface and named configuration. Fixture replay,
 loopback transport checks and live deployment checks establish different
 claims. Request acceptance does not establish schema enforcement or continuation
@@ -189,6 +191,6 @@ as the happy path. Publish known limitations alongside successful cases.</p>
 <p>Keep live tests opt-in: normal CI must be reproducible without paid API calls.
 Conformance reports identify both protocol and implementation and must disclose
 skipped cases. A fixture cannot prove a provider honors a guarantee that its
-payload format cannot express.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/docs/SUPPORT.md">View source ↗</a></p></main>
+payload format cannot express.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/75c8dcfe5a8afdff75838df2fda86a51c48db7e2/docs/SUPPORT.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

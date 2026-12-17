@@ -53,19 +53,21 @@ parsing contract while retaining their language's type semantics.</p>
 <a href="#inspect-a-cli-result">CLI</a>. Each section puts its dependencies next to its task.
 Provider conversion, model transport and schema utilities are optional; none is
 needed for these parsing examples.</p>
-<p><strong>The source is public. Packages for 0.1.0 are unpublished.</strong> Use the
-<a href="contributing.html">source setup</a> and matching source-built artifacts.
-The registry commands below apply after publication is verified.
-For Python and Node, read <code>release/manifest.json</code> in the bindings checkout you
-are building. Its <code>siblings.llmserde.sha</code> identifies the exact core revision. Cloning default branches is workspace
-setup, not evidence that those heads are the graph an artifact was built from.
-Registry verification is recorded in <a href="launch.html">LAUNCH.md</a>.</p>
-<p>The current contract is <code>acceptance-report/0.1</code>. Every crate, the Python package
-and the npm package are version 0.1.0; report 0.1 and corpus v1 are independent
-axes. The <a href="acceptance-evidence.html">verification record</a> lists the checks the
-source passes and the platform they were run on.</p>
+<p><strong>The Rust libraries are on crates.io at version 0.1.0.</strong> Start with
+<a href="https://crates.io/crates/llmserde-typed/0.1.0"><code>llmserde-typed</code></a> for the example
+below or <a href="https://crates.io/crates/llmserde/0.1.0"><code>llmserde</code></a> for the parser API.
+Use Rust 1.88 or newer. A Cargo project can use either directly.</p>
+<p><strong>PyPI and npm publication is pending.</strong> For the Python and Node examples,
+start from the <a href="contributing.html">sibling source checkouts</a>. For matching
+bindings inputs, use the revisions in
+<a href="https://github.com/llmserde/llmserde-bindings/blob/main/release/manifest.json"><code>llmserde-bindings/release/manifest.json</code></a>.
+The shell commands below start in the directory containing those checkouts.</p>
+<p>The <a href="launch.html">release record</a> tracks package availability and installation
+checks. The report contract <code>acceptance-report/0.1</code> and provider corpus format
+<code>v1</code> have their own versions. The <a href="acceptance-evidence.html">verification record</a>
+identifies the platforms and revisions used for source tests.</p>
 <h2 id="rust-deserialize-and-inspect"><a class="heading-link" href="#rust-deserialize-and-inspect" title="Link to this section">Rust: deserialize and inspect</a></h2>
-<p>After <a href="#install">package publication is verified</a>, create a minimal consumer:</p>
+<p>Create a new Cargo project with the <a href="#install">published typed library</a>.</p>
 <pre tabindex="0"><code class="language-bash">cargo new llmserde-example
 cd llmserde-example
 cargo add 'llmserde-typed@=0.1.0'
@@ -112,18 +114,22 @@ Serde checks the required fields, string and <code>u8</code>; <code>deny_unknown
 extra fields. The type permits days from 0 to 255. The recipe's narrower 1–14
 schema constraint requires separate validation. Custom deserializer effects
 remain outside the report's observation.</p>
-<p>The <a href="https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/docs/INTEGRATION-REFERENCE.md">integration reference</a> covers the Rust integration
+<p>The <a href="https://github.com/llmserde/llmserde/blob/75c8dcfe5a8afdff75838df2fda86a51c48db7e2/docs/INTEGRATION-REFERENCE.md">integration reference</a> covers the Rust integration
 path and distinguishes the Python/Node parsing and validation entry points.
 It is a focused reference, not a complete API inventory.</p>
 <h2 id="python-compose-a-runtime-decoder"><a class="heading-link" href="#python-compose-a-runtime-decoder" title="Link to this section">Python: compose a runtime decoder</a></h2>
-<p>After <a href="#install">package publication is verified</a>, in a fresh directory:</p>
+<p>From the <a href="#install">source checkouts</a>, build a local wheel in a fresh POSIX
+virtual environment with Python 3.10 or newer.</p>
 <pre tabindex="0"><code class="language-bash">python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install llmserde==0.1.0
+python -m pip install 'maturin==1.15.0'
+cd llmserde-bindings/python
+maturin build --release --locked --out &quot;$VIRTUAL_ENV/wheels&quot;
+python -m pip install --no-index &quot;$VIRTUAL_ENV&quot;/wheels/llmserde-0.1.0-*.whl
 </code></pre>
-<p>Save as <code>example.py</code> and run <code>python example.py</code> (the activation command above
-is for a POSIX shell). Before publication, install the matching source-built
-wheel into this environment instead.</p>
+<p>Save as <code>example.py</code> and run <code>python example.py</code>. Use the registry command
+<code>python -m pip install llmserde==0.1.0</code> only after the <a href="launch.html">release record</a>
+confirms PyPI availability.</p>
 <pre tabindex="0"><code class="language-python">from dataclasses import dataclass
 import llmserde
 
@@ -166,15 +172,17 @@ check the schema's maximum of 14. Callback rejection retains the parsing
 evidence. When recording this result, serialize the dataclass explicitly;
 arbitrary Python objects are not automatically JSON envelopes.</p>
 <h2 id="typescript-infer-from-runtime-validation"><a class="heading-link" href="#typescript-infer-from-runtime-validation" title="Link to this section">TypeScript: infer from runtime validation</a></h2>
-<p>After <a href="#install">package publication is verified</a>, in a fresh directory:</p>
-<pre tabindex="0"><code class="language-bash">npm init -y
-npm install --save-exact llmserde@0.1.0
+<p>With Node 24, build the local addon from the <a href="#install">source checkouts</a>.</p>
+<pre tabindex="0"><code class="language-bash">cd llmserde-bindings/node
+node ../scripts/node-tools.mjs install
+node ../scripts/node-tools.mjs napi build --platform --release
 </code></pre>
-<p>Save as <code>example.mts</code> and run <code>node example.mts</code> with Node 24. This uses Node's
-type stripping, not static type checking; the callback supplies the runtime
-check. Before publication, install the matching source-built npm artifacts
-from the <a href="contributing.html">contributor setup</a> instead.</p>
-<pre tabindex="0"><code class="language-typescript">import { parseWithReport } from 'llmserde/report.js'
+<p>Save <code>example.mts</code> alongside <code>report.js</code> and run <code>node example.mts</code>. Node strips
+the type annotations. The callback checks the value at runtime.
+Once the <a href="launch.html">release record</a> confirms npm availability for your platform,
+the registry equivalent is <code>npm install --save-exact llmserde@0.1.0</code> with the
+import path <code>llmserde/report.js</code>.</p>
+<pre tabindex="0"><code class="language-typescript">import { parseWithReport } from './report.js'
 
 type ForecastArgs = { location: string; days: number }
 
@@ -277,7 +285,7 @@ run schema or application-rule checks, and their <code>not_run</code> fields sho
 visible beside your separate results.</p>
 <h2 id="read-the-report"><a class="heading-link" href="#read-the-report" title="Link to this section">Read the report</a></h2>
 <p>For <code>prefix {"a":1,} suffix</code>, the accepted value is <code>{"a":1}</code>. This excerpt
-from the <a href="https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/contract/expected-envelopes.json">complete reference envelope</a>
+from the <a href="https://github.com/llmserde/llmserde/blob/75c8dcfe5a8afdff75838df2fda86a51c48db7e2/contract/expected-envelopes.json">complete reference envelope</a>
 shows why acceptance and preservation are different claims (other fields omitted):</p>
 <pre tabindex="0"><code class="language-json">{
   &quot;status&quot;: &quot;accepted&quot;,
@@ -313,11 +321,13 @@ CLI: <code>sanitize --report --repair-truncation</code>, with separate <code>--s
 Rejections emit an envelope and exit 1. The default normalized policy refuses
 multiple candidates, duplicate keys, and unsafe integers before conversion. See <a href="rfcs/0004-acceptance-report.html">the contract</a>.</p>
 <h2 id="inspect-a-cli-result"><a class="heading-link" href="#inspect-a-cli-result" title="Link to this section">Inspect a CLI result</a></h2>
-<p>After <a href="#install">package publication is verified</a>, install only the CLI:</p>
-<pre tabindex="0"><code class="language-bash">cargo install llmserde-cli@0.1.0 --locked
+<p>Install <a href="https://crates.io/crates/llmserde-cli/0.1.0">llmserde-cli 0.1.0</a>
+from crates.io. The lockfile pins the dependencies used for the release.</p>
+<pre tabindex="0"><code class="language-bash">cargo install --locked llmserde-cli --version 0.1.0
 </code></pre>
-<p>These commands assume the source-built CLI binary is installed on your PATH.
-They do not imply that a public registry package is available.</p>
+<p>For a local build from <a href="contributing.html">sibling checkouts</a>, run
+<code>cargo install --locked --path llmserde-cli</code> from their parent directory.</p>
+<p>With Cargo's binary directory on your <code>PATH</code>, try a trailing comma.</p>
 <pre tabindex="0"><code class="language-bash">printf '%s' '{&quot;ok&quot;: true,}' | llmserde-cli sanitize --report
 </code></pre>
 <p>Expected: an accepted envelope with <code>value: {"ok": true}</code>, recorded
@@ -387,6 +397,6 @@ for exact record format, bounds, exit behavior and credential conventions.</p>
 <a href="https://github.com/llmserde/llmserde-bindings/blob/main/recipes/README.md">Pydantic/Zod callback recipes</a>
 for application-type validation. They preserve parsing evidence and put later
 application refusal outside the upstream envelope. What the release has evidence
-for, and what it does not, is in <a href="evidence.html">public evidence</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/docs/GETTING_STARTED.md">View source ↗</a></p></main>
+for, and what it does not, is in <a href="evidence.html">public evidence</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/75c8dcfe5a8afdff75838df2fda86a51c48db7e2/docs/GETTING_STARTED.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

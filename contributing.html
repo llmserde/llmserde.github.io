@@ -23,7 +23,9 @@
 <a href="project.html">Project</a>
 <a href="contact.html">Contact</a></nav>
 <main id="main" tabindex="-1"><div class="doc-single"><p class="eyebrow">Project / Contributor setup</p><h1 id="contributor-source-setup">Contributor source setup</h1>
-<p>Use these sibling checkouts to build the public source while packages are unpublished.</p>
+<p>Use sibling checkouts to develop across repositories or build the CLI and
+language bindings from source. For the Rust libraries, you can also
+<a href="getting-started.html#install">install from crates.io</a>.</p>
 <h2 id="build-the-family"><a class="heading-link" href="#build-the-family" title="Link to this section">Build the family</a></h2>
 <p>Use Rust 1.88 or newer. Clone the repositories side by side so Cargo can
 resolve the local path dependencies.</p>
@@ -33,6 +35,6 @@ for repo in llmserde llmserde-providers llmserde-jsonschema llmserde-typed llmse
   git clone &quot;https://github.com/llmserde/$repo.git&quot;
 done
 cargo build --manifest-path llmserde-cli/Cargo.toml --no-default-features --features openai,openai-responses,anthropic
-</code></pre></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/docs/CONTRIBUTING-SETUP.md">View source ↗</a></p></main>
+</code></pre></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/75c8dcfe5a8afdff75838df2fda86a51c48db7e2/docs/CONTRIBUTING-SETUP.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

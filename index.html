@@ -28,7 +28,7 @@
 <h1 id="your-model-speaks-textyour-application-speaks-types">Your model speaks text.<br>Your application speaks types.</h1>
 <p class="eyebrow identity">LLMSerde · Parsing, schemas &amp; provider protocols.</p>
 <p class="lede">Get application objects from model output.</p>
-<p class="source-status">The source is public. Packages for 0.1.0 are unpublished. <a href="use.html#run-the-triage-example">Build the Rust example from source →</a></p>
+<p class="source-status">Rust libraries 0.1.0 are on crates.io. Python and Node.js use source builds. <a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a></p>
 <p>Choose what your application accepts—and keep a record of why. LLMSerde parses model text into your own types and records what it extracted, normalized or refused. Separate schema tools and Rust provider codecs let you reuse your application checks across supported providers.</p>
 <p class="hero-links"><a href="use.html#choose-your-language">Try it in your language →</a><a href="#from-model-reply-to-application-code">See it in code ↗</a></p>
 <p class="caption">Keep your SDK. Parsing supplied text needs no model call, provider account or hosted LLMSerde service.</p>
@@ -135,7 +135,7 @@ adopting LLMSerde's runtime. That is the shared layer this project is building.
 <a href="implement.html">Bring your implementation →</a></p>
 <h2 id="from-model-arguments-to-an-mcp-tool-call">From model arguments to an MCP tool call</h2>
 <p><strong>A model proposed a tool call. Should your host send it?</strong> The
-<a href="https://github.com/llmserde/llmserde-client/tree/c5b00c87c68e8a8894e389179ac2deb3734008d7/recipes/mcp-host">executable host recipe</a>
+<a href="https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host">executable host recipe</a>
 keeps the tool's original <code>inputSchema</code>, not just its provider-facing projection.
 The host checks completion and parsing policy, runs a separate schema check,
 converts to its Rust type, and revalidates the object intended for dispatch
@@ -259,6 +259,6 @@ MIT OR Apache-2.0. <a href="contract.html">Read the contract →</a> · <a href=
 <p>Local or hosted models: keep your SDK, or choose an optional Rust adapter and client.
 <a href="ecosystem.html#provider-surfaces">Implemented surfaces and their limits →</a>
 · <a href="ecosystem.html#repository-responsibilities">Available components and the proposal →</a>
-· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/d1554685613e5b90a9cc69a714ae0a78dd7f8a5f/source/index.md">View source ↗</a></p></main>
+· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/5a4c815dbc5dc22f0d8aa246b1af549821de7d6b/source/index.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
