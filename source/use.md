@@ -77,7 +77,7 @@ Start in a new directory. These revisions identify the checked sources:
 mkdir llmserde-trial
 cd llmserde-trial
 git clone https://github.com/llmserde/llmserde.git
-git -C llmserde checkout --detach 4baeb35cd64642fa8fd3c1d13feb648e3472aced
+git -C llmserde checkout --detach 5c93d02a857ba09ded0074265afb885e53440162
 git clone https://github.com/llmserde/llmserde-typed.git
 git -C llmserde-typed checkout --detach 3901f6f17b6549c6d40ff4a2523f1c7a44f4277e
 git clone https://github.com/llmserde/llmserde-providers.git
@@ -193,7 +193,7 @@ parsing decision; it does not ask for a new classification.
 This is a local-source example, not evidence of a public registry install.
 The checked implementation is
 [typed `3901f6f`](https://github.com/llmserde/llmserde-typed/blob/3901f6f17b6549c6d40ff4a2523f1c7a44f4277e/src/lib.rs)
-over [core `4baeb35`](https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/src/acceptance.rs).
+over [core `5c93d02`](https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/src/acceptance.rs).
 
 The report identifies the observed candidate span and pipeline operations, not
 every character edit or internal decoder effect. It does not run your JSON

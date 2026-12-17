@@ -104,9 +104,9 @@ provide parsing and runtime decoders, not bindings for these codecs or clients.
 
 [Run the same contract through five adapters →](provider-contract.html)
 
-**Portable contracts, not identical models.** The example uses synthetic
-replies, not live model results. Endpoints, model capabilities and output quality
-still need evaluation when you switch.
+The example uses synthetic replies. Before you switch models, check the
+[provider compatibility matrix](compatibility.html) for the tested behavior,
+known limits and checks that still need a live deployment.
 
 ## Where LLMSerde fits
 
@@ -181,7 +181,7 @@ can recheck that decision without asking the model again.
 Rust, Python and Node are the implemented language surfaces. A C ABI for more
 languages is proposed, **not shipped**. Captured-input replay reruns identified
 checks; it does not replay or undo the real tool action. One maintainer;
-MIT OR Apache-2.0. [Read the contract and open proposals →](contract.html)
+MIT OR Apache-2.0. [Read the contract →](contract.html) · [Browse the RFCs →](rfcs/index.html)
 
 Local or hosted models: keep your SDK, or choose an optional Rust adapter and client.
 [Implemented surfaces and their limits →](ecosystem.html#provider-surfaces)

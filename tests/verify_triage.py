@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE_SHA = '4baeb35cd64642fa8fd3c1d13feb648e3472aced'
+CORE_SHA = '5c93d02a857ba09ded0074265afb885e53440162'
 TYPED_SHA = '3901f6f17b6549c6d40ff4a2523f1c7a44f4277e'
 SOURCE_SHAS = {
     'llmserde': CORE_SHA,
