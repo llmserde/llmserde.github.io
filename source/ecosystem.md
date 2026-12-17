@@ -27,7 +27,7 @@ or choose a library directly.
 - [`llmserde-jsonschema`](https://crates.io/crates/llmserde-jsonschema/0.1.0) for schema tools
 - [`llmserde-providers`](https://crates.io/crates/llmserde-providers/0.1.0) for provider protocols
 - [`llmserde-client`](https://crates.io/crates/llmserde-client/0.1.0) for HTTP transport
-- [`llmserde-cli`](https://crates.io/crates/llmserde-cli/0.1.0) for command-line checks
+- [`llmserde-cli`](https://crates.io/crates/llmserde-cli/0.1.0) for command-line checks, also available via [signed APT for amd64](https://llmserde.org/apt/)
 
 Build the Python and Node.js bindings from source while PyPI and npm publication
 is pending. The table links to public source revisions, including the CLI.
@@ -37,7 +37,7 @@ is pending. The table links to public source revisions, including the CLI.
 |---|---|---|
 | Extract and parse supplied text; inspect the decision | [llmserde](https://github.com/llmserde/llmserde/tree/46c2d8de99c0f3764519215c37d1ddd41b83ac1a) | Parsing policy, reports, bounded opt-in recovery and protocol-neutral stream framing; no HTTP |
 | Get your own Rust object with that report | [llmserde-typed](https://github.com/llmserde/llmserde-typed/tree/3ba99f641fcb48fde2f007c0ddb0986c78515009) | Thin Serde entry points over core; no second parser or schema validator |
-| Use the parser from Python or Node | [llmserde-bindings](https://github.com/llmserde/llmserde-bindings/tree/68cdce6826e233969154c44bf26d9d2801db88b4) | Native parsing/schema subset and runtime-decoder callbacks; no model-client binding |
+| Use the parser from Python or Node | [llmserde-bindings](https://github.com/llmserde/llmserde-bindings/tree/d912933481468960027abcc643d95ce0bf9c40be) | Native parsing/schema subset and runtime-decoder callbacks; no model-client binding |
 | Generate a schema, inspect a projection or compile a scoped grammar | [llmserde-jsonschema](https://github.com/llmserde/llmserde-jsonschema/tree/5414f2de7d52ad9ee764d1b76f7cbecde501a4c4) | Independent schema utilities; projection is not instance validation |
 | Interpret provider requests, responses and stream events | [llmserde-providers](https://github.com/llmserde/llmserde-providers/tree/9a772fe13f0c9cf45cf25f31441b646fd666964d) | Wire types, conversion, delta decoding and explicit accumulation; no transport or application policy |
 | Send a model request | [llmserde-client](https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18) | Optional HTTP/authentication and bounded SSE/NDJSON transport; no retry loop or agent runtime |
@@ -63,7 +63,7 @@ Python and Node bind the same Rust parser and compose application decoding in
 their own runtime. They expose the documented parsing/schema subset, not
 provider clients. Native type semantics differ: for example, JavaScript cannot
 distinguish JSON `2` and `2.0` after conversion to Number. The existing
-[Pydantic and Zod recipes](https://github.com/llmserde/llmserde-bindings/tree/68cdce6826e233969154c44bf26d9d2801db88b4/recipes)
+[Pydantic and Zod recipes](https://github.com/llmserde/llmserde-bindings/tree/d912933481468960027abcc643d95ce0bf9c40be/recipes)
 exercise the choices around required fields, coercion and recovery. Validators
 are installed separately; neither is required by LLMSerde.
 
