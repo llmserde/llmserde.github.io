@@ -112,9 +112,9 @@ five wire adapters. A schema-valid object can still fail the same application
 rule on all five. No model account needed to try the example. Python and Node
 provide parsing and runtime decoders, not bindings for these codecs or clients.</p>
 <p><a href="provider-contract.html">Run the same contract through five adapters →</a></p>
-<p><strong>Portable contracts, not identical models.</strong> The example uses synthetic
-replies, not live model results. Endpoints, model capabilities and output quality
-still need evaluation when you switch.</p>
+<p>The example uses synthetic replies. Before you switch models, check the
+<a href="compatibility.html">provider compatibility matrix</a> for the tested behavior,
+known limits and checks that still need a live deployment.</p>
 <h2 id="where-llmserde-fits">Where LLMSerde fits</h2>
 <p><strong>Not one all-in-one validator. Not an agent framework.</strong> The parser handles
 supplied text. Schema tools prepare a separate generation-facing projection.
@@ -255,10 +255,10 @@ can recheck that decision without asking the model again.
 <p>Rust, Python and Node are the implemented language surfaces. A C ABI for more
 languages is proposed, <strong>not shipped</strong>. Captured-input replay reruns identified
 checks; it does not replay or undo the real tool action. One maintainer;
-MIT OR Apache-2.0. <a href="contract.html">Read the contract and open proposals →</a></p>
+MIT OR Apache-2.0. <a href="contract.html">Read the contract →</a> · <a href="rfcs/index.html">Browse the RFCs →</a></p>
 <p>Local or hosted models: keep your SDK, or choose an optional Rust adapter and client.
 <a href="ecosystem.html#provider-surfaces">Implemented surfaces and their limits →</a>
 · <a href="ecosystem.html#repository-responsibilities">Available components and the proposal →</a>
-· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/index.md">View source ↗</a></p></main>
+· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/d1554685613e5b90a9cc69a714ae0a78dd7f8a5f/source/index.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
