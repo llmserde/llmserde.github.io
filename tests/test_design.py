@@ -1,0 +1,104 @@
+"""The shared field-guide design is a local snapshot, not a sibling build input."""
+import hashlib
+import re
+import unittest
+from unittest.mock import patch
+
+from test_examples import build, CORE
+
+
+class SharedDesign(unittest.TestCase):
+    def test_reviewed_openradis_styles_are_preserved_as_one_snapshot(self):
+        css = (build.SOURCE / 'style.css').read_text()
+        shared = css.split('/* BEGIN OPENRADIS SHARED DESIGN */\n', 1)[1].split(
+            '/* END OPENRADIS SHARED DESIGN */', 1)[0]
+        self.assertEqual(hashlib.sha256(shared.encode()).hexdigest(),
+                         '0d9aaea5a3b51fbbac5d0d2df6e1fde9b21236aa37edc9c132b6f039768976af')
+        self.assertNotIn('@import', css)
+        self.assertNotIn('url(', css)
+        self.assertIn('details::details-content', css)
+        self.assertIn('.ownership-list>div', css)
+
+
+@unittest.skipUnless((CORE / '.git').exists(), 'a core checkout is required')
+class FieldGuideLayout(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        build.configure(CORE)
+
+    def test_masthead_and_navigation_are_separate_shared_components(self):
+        for source, destination in build.PAGES.items():
+            with self.subTest(page=destination):
+                page = build.render(source, destination)
+                header = re.search(r'<header class="masthead">(.*?)</header>', page, re.S)[1]
+                self.assertIn('class="brand"', header)
+                self.assertIn('class="edition"', header)
+                self.assertNotIn('<nav', header)
+                self.assertIn('</header>\n<nav class="site-nav" aria-label="Site">', page)
+                self.assertIn('tabindex="-1"', page)
+                self.assertNotIn('class="site-header"', page)
+                self.assertNotIn('<body class="document">', page)
+
+    def test_home_title_is_inside_the_hero_without_changing_its_anchor(self):
+        source = build.read_source('site/index.md').decode()
+        original = build.markdown.markdown(source, extensions=['toc'])
+        heading = re.search(r'<h1\b.*?</h1>', original, re.S)[0]
+        page = build.render('site/index.md', 'index.html')
+        hero = re.search(r'<section class="hero".*?</section>', page, re.S)[0]
+        self.assertIn(heading, hero)
+        self.assertEqual(page.count('<h1'), 1)
+        self.assertIn('class="dependency-map value-flow"', hero)
+        self.assertIn('class="delivery-flow"', hero)
+        self.assertIn('class="step-label"', hero)
+        self.assertIn('<h2 id="value-flow-title">', hero)
+        self.assertIn('<figcaption>Illustrative model reply, checked locally.', hero)
+        self.assertIn('id="main" class="home-page"', page)
+        self.assertNotIn('<!-- HERO_TITLE -->', page)
+
+    def test_home_title_slot_is_required_and_unique(self):
+        original = build.read_source
+        home = original('site/index.md')
+        for replacement in (b'', b'<!-- HERO_TITLE --><!-- HERO_TITLE -->'):
+            with self.subTest(replacement=replacement):
+                def read(path):
+                    return home.replace(b'<!-- HERO_TITLE -->', replacement) if path == 'site/index.md' else original(path)
+                with patch.object(build, 'read_source', side_effect=read):
+                    with self.assertRaisesRegex(ValueError, 'HERO_TITLE'):
+                        build.render('site/index.md', 'index.html')
+
+    def test_reading_map_eyebrow_precedes_the_title(self):
+        page = build.render('site/contract.md', 'contract.html')
+        self.assertLess(page.index('<p class="eyebrow">'), page.index('<h1'))
+        self.assertIn('class="doc-layout"', page)
+        self.assertIn('class="doc-body"', page)
+        self.assertIn('class="toc"', page)
+
+    def test_headings_are_quiet_and_document_titles_are_permalinked(self):
+        home = build.render('site/index.md', 'index.html')
+        self.assertNotIn('class="heading-link"', home)
+        self.assertNotIn('class="permalink"', home)
+        self.assertIn('id="from-model-reply-to-application-code"', home)
+        page = build.render('site/use.md', 'use.html')
+        self.assertIn('<h2 id="choose-your-language"><a class="heading-link" '
+                      'href="#choose-your-language" title="Link to this section">'
+                      'Choose your language</a></h2>', page)
+        toc = re.search(r'<nav class="toc".*?</nav>', page, re.S)[0]
+        self.assertNotIn('heading-link', toc)
+        self.assertNotIn('> #', toc)
+
+    def test_heading_with_its_own_link_does_not_create_nested_links(self):
+        original = build.read_source
+        source = b'# Example\n\n## Read [the contract](contract.html)\n'
+        with patch.object(build, 'read_source', side_effect=lambda path:
+                          source if path == 'site/use.md' else original(path)):
+            page = build.render('site/use.md', 'use.html')
+        self.assertIn('<h2 id="read-the-contract">Read <a href="contract.html">the contract</a></h2>', page)
+
+    def test_short_desktop_sidebar_can_scroll_without_hiding_destinations(self):
+        css = (build.SOURCE / 'style.css').read_text()
+        self.assertIn('@media(min-width:901px)', css)
+        self.assertIn('max-height:calc(100vh - 4rem); overflow-y:auto;', css)
+
+
+if __name__ == '__main__':
+    unittest.main()

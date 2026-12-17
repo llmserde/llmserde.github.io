@@ -1,0 +1,5 @@
+# Generated static site build
+_build/
+
+# Local Python helper bytecode
+__pycache__/
