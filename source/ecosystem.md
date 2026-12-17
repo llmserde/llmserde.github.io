@@ -24,7 +24,7 @@ from source. Packages for 0.1.0 are unpublished. [Release status](launch.html)
 
 | You need to… | Component | Its boundary |
 |---|---|---|
-| Extract and parse supplied text; inspect the decision | [llmserde](https://github.com/llmserde/llmserde/tree/7b8dbdc449efbe70ca2e1aac9c3f2b8b713c3c97) | Parsing policy, reports, bounded opt-in recovery and protocol-neutral stream framing; no HTTP |
+| Extract and parse supplied text; inspect the decision | [llmserde](https://github.com/llmserde/llmserde/tree/4baeb35cd64642fa8fd3c1d13feb648e3472aced) | Parsing policy, reports, bounded opt-in recovery and protocol-neutral stream framing; no HTTP |
 | Get your own Rust object with that report | [llmserde-typed](https://github.com/llmserde/llmserde-typed/tree/3901f6f17b6549c6d40ff4a2523f1c7a44f4277e) | Thin Serde entry points over core; no second parser or schema validator |
 | Use the parser from Python or Node | [llmserde-bindings](https://github.com/llmserde/llmserde-bindings/tree/5da976342b00c36407b8e3c0fee6c232e52dff91) | Native parsing/schema subset and runtime-decoder callbacks; no model-client binding |
 | Generate a schema, inspect a projection or compile a scoped grammar | [llmserde-jsonschema](https://github.com/llmserde/llmserde-jsonschema/tree/f47938dc2ba89cb6c17ab1df7f60365f776962f6) | Independent schema utilities; projection is not instance validation |

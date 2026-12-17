@@ -5,10 +5,10 @@
 <!-- HERO_TITLE -->
 <p class="eyebrow identity">LLMSerde · Parsing, schemas &amp; provider protocols.</p>
 <p class="lede">Get application objects from model output.</p>
+<p class="source-status">The source is public. Packages for 0.1.0 are unpublished. <a href="use.html#run-the-triage-example">Build the Rust example from source →</a></p>
 <p>Choose what your application accepts—and keep a record of why. LLMSerde parses model text into your own types and records what it extracted, normalized or refused. Separate schema tools and Rust provider codecs let you reuse your application checks across supported providers.</p>
 <p class="hero-links"><a href="use.html#choose-your-language">Try it in your language →</a><a href="#from-model-reply-to-application-code">See it in code ↗</a></p>
 <p class="caption">Keep your SDK. Parsing supplied text needs no model call, provider account or hosted LLMSerde service.</p>
-<p class="source-status">The source is public. Packages for 0.1.0 are unpublished. <a href="use.html#run-the-triage-example">Build the Rust example from source →</a></p>
 </div>
 <figure class="dependency-map value-flow" aria-labelledby="value-flow-title">
 <h2 id="value-flow-title">A reply your code can work with.</h2>
