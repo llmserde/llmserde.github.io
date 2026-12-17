@@ -13,13 +13,13 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE_SHA = '5c93d02a857ba09ded0074265afb885e53440162'
-TYPED_SHA = '3901f6f17b6549c6d40ff4a2523f1c7a44f4277e'
+CORE_SHA = '46c2d8de99c0f3764519215c37d1ddd41b83ac1a'
+TYPED_SHA = '3ba99f641fcb48fde2f007c0ddb0986c78515009'
 SOURCE_SHAS = {
     'llmserde': CORE_SHA,
     'llmserde-typed': TYPED_SHA,
-    'llmserde-providers': 'a37bddbb9c24efdf77be5d6f1adc5d1c492e977f',
-    'llmserde-jsonschema': 'f47938dc2ba89cb6c17ab1df7f60365f776962f6',
+    'llmserde-providers': '9a772fe13f0c9cf45cf25f31441b646fd666964d',
+    'llmserde-jsonschema': '5414f2de7d52ad9ee764d1b76f7cbecde501a4c4',
 }
 
 

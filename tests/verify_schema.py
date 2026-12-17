@@ -13,7 +13,7 @@ import tempfile
 
 from verify_triage import ROOT, block, git, identified
 
-SCHEMA_SHA = 'f47938dc2ba89cb6c17ab1df7f60365f776962f6'
+SCHEMA_SHA = '5414f2de7d52ad9ee764d1b76f7cbecde501a4c4'
 CONTROLS = r'''
     use llmserde_jsonschema::{GrammarEffect, GrammarIssueScope};
     let validator = jsonschema::options()

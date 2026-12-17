@@ -5,7 +5,7 @@
 <!-- HERO_TITLE -->
 <p class="eyebrow identity">LLMSerde · Parsing, schemas &amp; provider protocols.</p>
 <p class="lede">Get application objects from model output.</p>
-<p class="source-status">The source is public. Packages for 0.1.0 are unpublished. <a href="use.html#run-the-triage-example">Build the Rust example from source →</a></p>
+<p class="source-status">Rust libraries 0.1.0 are on crates.io. Python and Node.js use source builds. <a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a></p>
 <p>Choose what your application accepts—and keep a record of why. LLMSerde parses model text into your own types and records what it extracted, normalized or refused. Separate schema tools and Rust provider codecs let you reuse your application checks across supported providers.</p>
 <p class="hero-links"><a href="use.html#choose-your-language">Try it in your language →</a><a href="#from-model-reply-to-application-code">See it in code ↗</a></p>
 <p class="caption">Keep your SDK. Parsing supplied text needs no model call, provider account or hosted LLMSerde service.</p>
@@ -133,7 +133,7 @@ adopting LLMSerde's runtime. That is the shared layer this project is building.
 ## From model arguments to an MCP tool call
 
 **A model proposed a tool call. Should your host send it?** The
-[executable host recipe](https://github.com/llmserde/llmserde-client/tree/c5b00c87c68e8a8894e389179ac2deb3734008d7/recipes/mcp-host)
+[executable host recipe](https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host)
 keeps the tool's original `inputSchema`, not just its provider-facing projection.
 The host checks completion and parsing policy, runs a separate schema check,
 converts to its Rust type, and revalidates the object intended for dispatch

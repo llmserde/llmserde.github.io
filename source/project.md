@@ -55,8 +55,10 @@ make different architectural choices.
 
 ## Before you depend on it
 
-- The [source repositories](ecosystem.html#repository-responsibilities) are public.
-  Packages for 0.1.0 are unpublished. [Check release status](launch.html).
+- Rust libraries 0.1.0 are on crates.io. [Try the Rust example](use.html#run-the-triage-example)
+  or browse the [public source repositories](ecosystem.html#repository-responsibilities).
+  Python and Node.js require source builds while PyPI and npm publication is pending.
+  [Check release status](launch.html).
 - One maintainer looks after the project. [Governance](../GOVERNANCE.md)
   describes ownership. The project claims no independent adoption or endorsement.
 - During 0.x, minor releases may include breaking changes with migration notes.

@@ -56,8 +56,18 @@ class Pages(unittest.TestCase):
         self.assertNotIn('security/advisories/new', contact)
         for page in ('index', 'use', 'project', 'ecosystem'):
             rendered = build.render(f'site/{page}.md', f'{page}.html')
-            self.assertIn('Packages for 0.1.0 are unpublished.', rendered)
+            self.assertIn('Rust libraries 0.1.0 are on crates.io.', rendered)
+            self.assertNotIn('Packages for 0.1.0 are unpublished.', rendered)
+            self.assertIn('Python and Node.js', rendered)
+            if page != 'index':
+                self.assertIn('PyPI and npm publication', rendered)
             self.assertNotIn('-preparation', rendered)
+
+    def test_published_rust_libraries_link_to_the_pinned_versions(self):
+        rendered = build.render('site/ecosystem.md', 'ecosystem.html')
+        for crate in ('llmserde', 'llmserde-typed', 'llmserde-jsonschema',
+                      'llmserde-providers', 'llmserde-client'):
+            self.assertIn(f'href="https://crates.io/crates/{crate}/0.1.0"', rendered)
 
     def test_site_pages_are_read_from_this_repository(self):
         """`source/` supplies the page bytes; only its core-relative identity

@@ -26,7 +26,7 @@ Python and TypeScript annotations validate nothing by themselves; the decoder
 you supply does. Those guides use a separate tool-argument example, with their
 own setup and rejection checks.
 
-<p class="source-status">The source is public. Packages for 0.1.0 are unpublished. <a href="#run-the-triage-example">Build the Rust trial from source →</a></p>
+<p class="source-status">Rust libraries 0.1.0 are on crates.io. Build the Python and Node.js bindings from source while PyPI and npm publication is pending. <a href="#run-the-triage-example">Try the Rust example with Cargo →</a></p>
 
 ## One object, one report
 
@@ -65,25 +65,34 @@ LLMSerde gives you a reusable implementation and a versioned report contract.
 
 ### Run the triage example
 
-Use **Rust 1.88+** and Git. Fetch the four public repositories below and
-let Cargo download the dependencies on the first run. The trial runs locally
-without the client, CLI, bindings, model server or a provider account.
+Use **Rust 1.88+**. Create a small project with
+[`llmserde-typed` 0.1.0](https://crates.io/crates/llmserde-typed/0.1.0)
+and Serde. Cargo downloads dependencies on the first run. The program itself
+needs no client, CLI, bindings, model server or provider account.
 
-<details><summary>Set up the source-only Rust trial</summary>
+```bash
+cargo new --bin triage-demo
+cd triage-demo
+cargo add 'llmserde-typed@=0.1.0'
+cargo add serde --features derive
+```
 
-Start in a new directory. These revisions identify the checked sources:
+<details><summary>Alternative setup using four pinned Git checkouts</summary>
+
+To run the same program against the checked source revisions, skip the Cargo
+setup above. Start in a new directory with Git installed.
 
 ```bash
 mkdir llmserde-trial
 cd llmserde-trial
 git clone https://github.com/llmserde/llmserde.git
-git -C llmserde checkout --detach 5c93d02a857ba09ded0074265afb885e53440162
+git -C llmserde checkout --detach 46c2d8de99c0f3764519215c37d1ddd41b83ac1a
 git clone https://github.com/llmserde/llmserde-typed.git
-git -C llmserde-typed checkout --detach 3901f6f17b6549c6d40ff4a2523f1c7a44f4277e
+git -C llmserde-typed checkout --detach 3ba99f641fcb48fde2f007c0ddb0986c78515009
 git clone https://github.com/llmserde/llmserde-providers.git
-git -C llmserde-providers checkout --detach a37bddbb9c24efdf77be5d6f1adc5d1c492e977f
+git -C llmserde-providers checkout --detach 9a772fe13f0c9cf45cf25f31441b646fd666964d
 git clone https://github.com/llmserde/llmserde-jsonschema.git
-git -C llmserde-jsonschema checkout --detach f47938dc2ba89cb6c17ab1df7f60365f776962f6
+git -C llmserde-jsonschema checkout --detach 5414f2de7d52ad9ee764d1b76f7cbecde501a4c4
 mkdir -p triage-demo/src
 cd triage-demo
 ```
@@ -92,10 +101,8 @@ The source manifests reference the providers and schema repositories as optional
 path dependencies. Cargo needs those manifests present to resolve this checkout;
 the trial does not enable or compile those optional components.
 
-</details>
-
 Already have those checkouts? Create `triage-demo/src` beside them. In
-`triage-demo`, save this as `Cargo.toml`:
+`triage-demo`, save this as `Cargo.toml` for the source build.
 
 ```toml
 [package]
@@ -110,11 +117,11 @@ llmserde-typed = { path = "../llmserde-typed" }
 serde = { version = "1", features = ["derive"] }
 ```
 
-Resolver 3 prefers dependencies compatible with the declared Rust minimum,
-not a guarantee of compatibility. Keep the generated `Cargo.lock` when
-repeating the trial; third-party versions are resolved when it is first created.
+Resolver 3 prefers dependencies compatible with the declared Rust minimum.
 
-Save this complete program as `src/main.rs`:
+</details>
+
+For either setup, replace the contents of `src/main.rs` with this program.
 
 ```rust
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -161,7 +168,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Acquire dependencies once (this step can use the network):
+Fetch dependencies once. This step can use the network. Keep the generated
+`Cargo.lock` to repeat the trial with the same dependency versions.
 
 ```bash
 cargo generate-lockfile
@@ -190,10 +198,9 @@ recovery. No issue is created, no tool is called and no model is contacted.
 Re-running the same input with the same sources and configuration rechecks the
 parsing decision; it does not ask for a new classification.
 
-This is a local-source example, not evidence of a public registry install.
-The checked implementation is
-[typed `3901f6f`](https://github.com/llmserde/llmserde-typed/blob/3901f6f17b6549c6d40ff4a2523f1c7a44f4277e/src/lib.rs)
-over [core `5c93d02`](https://github.com/llmserde/llmserde/blob/5c93d02a857ba09ded0074265afb885e53440162/src/acceptance.rs).
+The pinned source setup uses
+[typed `3901f6f`](https://github.com/llmserde/llmserde-typed/blob/3ba99f641fcb48fde2f007c0ddb0986c78515009/src/lib.rs)
+over [core `5c93d02`](https://github.com/llmserde/llmserde/blob/46c2d8de99c0f3764519215c37d1ddd41b83ac1a/src/acceptance.rs).
 
 The report identifies the observed candidate span and pipeline operations, not
 every character edit or internal decoder effect. It does not run your JSON
@@ -260,7 +267,7 @@ truth, intent, provider completion or permission to act.
 
 The external-tool rows summarize primary documentation checked on 14 October
 2026, not a pinned-version, executed comparison on shared inputs. LLMSerde's
-own behavior is exercised by the [local-source trial above](#run-the-triage-example);
+own behavior is exercised by the [triage example above](#run-the-triage-example);
 that does not establish another tool's result on the same reply.
 
 <dl class="ownership-list">

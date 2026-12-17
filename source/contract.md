@@ -141,7 +141,7 @@ opaque decoder, external adoption or conformance to any external standard.
 | Provider corpus, format v1 | 30 authoring cases, 5 wire protocols, 7 implementations. Reference replay returned 27 pass and 3 unsupported. | [Reproduce from the identified mirror or its authoring source](reproduce.html#replay-the-provider-corpus) |
 | MCP-boundary suite | 9 cases, a sibling suite never added to the corpus count | `llmserde-providers/conformance/boundary` |
 | MCP host recipe | 33 offline host tests on the 26 November candidate | [Recipe revision and commands](reproduce.html#run-the-mcp-host-recipe) |
-| External SDK bridge | 7 Chat cases, including 2 synthetic vLLM cases. The other 23 corpus cases were outside this replay. | [Project-maintained SDK bridge and its mock transport](https://github.com/llmserde/llmserde-conformance/tree/62bd44309a81e82e246d7f430b227ac910ecdb6c/examples/openai_sdk) |
+| External SDK bridge | 7 Chat cases, including 2 synthetic vLLM cases. The other 23 corpus cases were outside this replay. | [Project-maintained SDK bridge and its mock transport](https://github.com/llmserde/llmserde-conformance/tree/973514886744298d9b6a9f57c8152db7556fb53b/examples/openai_sdk) |
 
 Counts describe the current artifacts, not certification strength.
 [Reproduce every one of them →](reproduce.html)

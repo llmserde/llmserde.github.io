@@ -8,7 +8,7 @@ An MCP host receives model-proposed arguments as text. The forecast tool needs
 a `ForecastArgs` struct with a location and a number of days. LLMSerde handles
 the parsing step; the host keeps its own schema checks and dispatch decision.
 
-The [Rust MCP host recipe](https://github.com/llmserde/llmserde-client/tree/c5b00c87c68e8a8894e389179ac2deb3734008d7/recipes/mcp-host)
+The [Rust MCP host recipe](https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host)
 shows the whole path. In its accepted fixture, streamed text becomes:
 
 ```json
@@ -70,7 +70,7 @@ report the application can inspect alongside its validation result.
 
 ## Replay the decision, not the action
 
-The [pinned recipe](https://github.com/llmserde/llmserde-client/tree/c5b00c87c68e8a8894e389179ac2deb3734008d7/recipes/mcp-host)
+The [pinned recipe](https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host)
 contains this thirty-day proposal as a synthetic streaming fixture. Its test checks
 that the original-schema validator refuses `/days` and that **zero tool calls
 are dispatched**. Parsing acceptance and schema refusal are separate records.
@@ -158,7 +158,7 @@ need more input. It may return a completed result flagged as an error. That
 error content may help the model correct its next proposal without ever
 becoming successful application data.
 
-The [boundary suite](https://github.com/llmserde/llmserde-providers/tree/a37bddbb9c24efdf77be5d6f1adc5d1c492e977f/conformance/boundary)
+The [boundary suite](https://github.com/llmserde/llmserde-providers/tree/9a772fe13f0c9cf45cf25f31441b646fd666964d/conformance/boundary)
 records admission, dispatch, interaction, result availability and outcome as
 separate decisions. Its tool-error case is available and unsuccessful. Its
 input-required case is a sent request awaiting input, not a refused dispatch.

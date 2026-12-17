@@ -303,7 +303,7 @@ Provider abstraction already exists in
 require a complete rewrite. LLMSerde offers independently usable libraries and
 inspectable contracts—not the only alternative to custom integration code.
 
-Use the [conversion traits](https://github.com/llmserde/llmserde-providers/blob/a37bddbb9c24efdf77be5d6f1adc5d1c492e977f/src/convert/traits.rs)
-or optional [Chat client](https://github.com/llmserde/llmserde-client/blob/c5b00c87c68e8a8894e389179ac2deb3734008d7/src/client.rs).
+Use the [conversion traits](https://github.com/llmserde/llmserde-providers/blob/9a772fe13f0c9cf45cf25f31441b646fd666964d/src/convert/traits.rs)
+or optional [Chat client](https://github.com/llmserde/llmserde-client/blob/8b936128f0b167a1deadf50c0ed981c5ad008c18/src/client.rs).
 Keep application behavior in your application. Or keep your own runtime and
 compare its behavior with the [portable test cases](implement.html).

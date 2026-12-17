@@ -72,7 +72,7 @@ class Notebook(unittest.TestCase):
         self.assertNotRegex(rendered, r'<details\b[^>]*\bopen\b')
         self.assertLess(rendered.index('id="start-with-your-language"'),
                         rendered.index('data-case="competing_actions"'))
-        self.assertIn("The source is public. Packages for 0.1.0 are unpublished.", rendered)
+        self.assertIn("Try the Rust example with Cargo", rendered)
         self.assertNotIn("public release planned for 1 October 2026", rendered)
         self.assertNotIn("Release status and outstanding checks", rendered)
         self.assertNotIn("Until registry installation is verified", rendered)
@@ -194,7 +194,7 @@ class Notebook(unittest.TestCase):
         source = build.read_source('site/ecosystem.md').decode()
         self.assertIn('local-qwen-deployment-check-9-october-2026', source)
         self.assertIn('13 October 2026', source)
-        self.assertIn('c5b00c87c68e8a8894e389179ac2deb3734008d7/docs/TRANSPORT-VERIFICATION.md', source)
+        self.assertIn('8b936128f0b167a1deadf50c0ed981c5ad008c18/docs/TRANSPORT-VERIFICATION.md', source)
         self.assertIn('not a benchmark', source)
 
     def test_local_model_route_keeps_transport_and_acceptance_separate(self):
@@ -482,6 +482,19 @@ class Notebook(unittest.TestCase):
         for label in ('A usable object.', 'A refused type mismatch.', 'No silent choice.'):
             self.assertIn(label, page)
         self.assertIn('application_type', build.render('docs/GETTING_STARTED.md', 'getting-started.html'))
+
+    def test_trial_defaults_to_cargo_and_preserves_the_source_setup(self):
+        page = html.unescape(build.render('site/use.md', 'use.html'))
+        trial = page.split('id="run-the-triage-example"', 1)[1]
+        setup, remainder = trial.split('<details>', 1)
+        source, program = remainder.split('</details>', 1)
+        self.assertIn("cargo new --bin triage-demo\ncd triage-demo\n"
+                      "cargo add 'llmserde-typed@=0.1.0'\ncargo add serde --features derive", setup)
+        self.assertNotIn('git clone', setup)
+        self.assertEqual(source.count('git clone https://github.com/llmserde/'), 4)
+        self.assertIn('llmserde-typed = { path = "../llmserde-typed" }', source)
+        self.assertIn('fn main()', program)
+        self.assertIn('cargo run --locked --offline', program)
 
     def test_trial_executes_the_previewed_refusals(self):
         from verify_triage import block

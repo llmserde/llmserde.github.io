@@ -19,19 +19,30 @@ application checks. It shows reusable plumbing, not interchangeable model behavi
 
 ## Repository responsibilities
 
-Each link identifies a public source revision. To try the examples, build
-from source. Packages for 0.1.0 are unpublished. [Release status](launch.html)
+Rust libraries 0.1.0 are on crates.io. [Try the triage example with Cargo](use.html#run-the-triage-example)
+or choose a library directly.
+
+- [`llmserde`](https://crates.io/crates/llmserde/0.1.0) for parsing and reports
+- [`llmserde-typed`](https://crates.io/crates/llmserde-typed/0.1.0) for typed Rust values
+- [`llmserde-jsonschema`](https://crates.io/crates/llmserde-jsonschema/0.1.0) for schema tools
+- [`llmserde-providers`](https://crates.io/crates/llmserde-providers/0.1.0) for provider protocols
+- [`llmserde-client`](https://crates.io/crates/llmserde-client/0.1.0) for HTTP transport
+- [`llmserde-cli`](https://crates.io/crates/llmserde-cli/0.1.0) for command-line checks
+
+Build the Python and Node.js bindings from source while PyPI and npm publication
+is pending. The table links to public source revisions, including the CLI.
+[Check release status](launch.html).
 
 | You need to… | Component | Its boundary |
 |---|---|---|
-| Extract and parse supplied text; inspect the decision | [llmserde](https://github.com/llmserde/llmserde/tree/5c93d02a857ba09ded0074265afb885e53440162) | Parsing policy, reports, bounded opt-in recovery and protocol-neutral stream framing; no HTTP |
-| Get your own Rust object with that report | [llmserde-typed](https://github.com/llmserde/llmserde-typed/tree/3901f6f17b6549c6d40ff4a2523f1c7a44f4277e) | Thin Serde entry points over core; no second parser or schema validator |
-| Use the parser from Python or Node | [llmserde-bindings](https://github.com/llmserde/llmserde-bindings/tree/5da976342b00c36407b8e3c0fee6c232e52dff91) | Native parsing/schema subset and runtime-decoder callbacks; no model-client binding |
-| Generate a schema, inspect a projection or compile a scoped grammar | [llmserde-jsonschema](https://github.com/llmserde/llmserde-jsonschema/tree/f47938dc2ba89cb6c17ab1df7f60365f776962f6) | Independent schema utilities; projection is not instance validation |
-| Interpret provider requests, responses and stream events | [llmserde-providers](https://github.com/llmserde/llmserde-providers/tree/a37bddbb9c24efdf77be5d6f1adc5d1c492e977f) | Wire types, conversion, delta decoding and explicit accumulation; no transport or application policy |
-| Send a model request | [llmserde-client](https://github.com/llmserde/llmserde-client/tree/c5b00c87c68e8a8894e389179ac2deb3734008d7) | Optional HTTP/authentication and bounded SSE/NDJSON transport; no retry loop or agent runtime |
-| Inspect files, run batch checks or call a model from the shell | [llmserde-cli](https://github.com/llmserde/llmserde-cli/tree/07d1e97249f9c70c619551a340b1ddf09e8702c3) | Composes the libraries; offline commands do not require model transport |
-| Test a different SDK or implementation | [llmserde-conformance](https://github.com/llmserde/llmserde-conformance/tree/62bd44309a81e82e246d7f430b227ac910ecdb6c) | Generated plain-JSON provider/boundary suites; cases are authored in providers, not the mirror |
+| Extract and parse supplied text; inspect the decision | [llmserde](https://github.com/llmserde/llmserde/tree/46c2d8de99c0f3764519215c37d1ddd41b83ac1a) | Parsing policy, reports, bounded opt-in recovery and protocol-neutral stream framing; no HTTP |
+| Get your own Rust object with that report | [llmserde-typed](https://github.com/llmserde/llmserde-typed/tree/3ba99f641fcb48fde2f007c0ddb0986c78515009) | Thin Serde entry points over core; no second parser or schema validator |
+| Use the parser from Python or Node | [llmserde-bindings](https://github.com/llmserde/llmserde-bindings/tree/68cdce6826e233969154c44bf26d9d2801db88b4) | Native parsing/schema subset and runtime-decoder callbacks; no model-client binding |
+| Generate a schema, inspect a projection or compile a scoped grammar | [llmserde-jsonschema](https://github.com/llmserde/llmserde-jsonschema/tree/5414f2de7d52ad9ee764d1b76f7cbecde501a4c4) | Independent schema utilities; projection is not instance validation |
+| Interpret provider requests, responses and stream events | [llmserde-providers](https://github.com/llmserde/llmserde-providers/tree/9a772fe13f0c9cf45cf25f31441b646fd666964d) | Wire types, conversion, delta decoding and explicit accumulation; no transport or application policy |
+| Send a model request | [llmserde-client](https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18) | Optional HTTP/authentication and bounded SSE/NDJSON transport; no retry loop or agent runtime |
+| Inspect files, run batch checks or call a model from the shell | [llmserde-cli](https://github.com/llmserde/llmserde-cli/tree/69ae5401cf4ef93316a08ea0f2a74b93a134a8ee) | Composes the libraries; offline commands do not require model transport |
+| Test a different SDK or implementation | [llmserde-conformance](https://github.com/llmserde/llmserde-conformance/tree/973514886744298d9b6a9f57c8152db7556fb53b) | Generated plain-JSON provider/boundary suites; cases are authored in providers, not the mirror |
 
 These are not eight installation prerequisites. Schema utilities and provider
 conversion can each be used without the parser. The parser and bindings need
@@ -52,7 +63,7 @@ Python and Node bind the same Rust parser and compose application decoding in
 their own runtime. They expose the documented parsing/schema subset, not
 provider clients. Native type semantics differ: for example, JavaScript cannot
 distinguish JSON `2` and `2.0` after conversion to Number. The existing
-[Pydantic and Zod recipes](https://github.com/llmserde/llmserde-bindings/tree/5da976342b00c36407b8e3c0fee6c232e52dff91/recipes)
+[Pydantic and Zod recipes](https://github.com/llmserde/llmserde-bindings/tree/68cdce6826e233969154c44bf26d9d2801db88b4/recipes)
 exercise the choices around required fields, coercion and recovery. Validators
 are installed separately; neither is required by LLMSerde.
 
@@ -142,7 +153,7 @@ Requires Rust 1.88+, Git and source access. In a new working directory:
 
 ```bash
 git clone https://github.com/llmserde/llmserde-jsonschema.git
-git -C llmserde-jsonschema checkout --detach f47938dc2ba89cb6c17ab1df7f60365f776962f6
+git -C llmserde-jsonschema checkout --detach 5414f2de7d52ad9ee764d1b76f7cbecde501a4c4
 mkdir -p schema-demo/src
 cd schema-demo
 ```
@@ -202,8 +213,8 @@ accumulated response is not a complete archive of original events or bytes.
 Bring your own HTTP client, or use `llmserde-client`. It owns endpoints,
 credentials, size limits and transport. It classifies retryable failures but
 does not retry for you. Neither library executes tools or manages conversations.
-[Conversion and stream APIs →](https://github.com/llmserde/llmserde-providers/blob/a37bddbb9c24efdf77be5d6f1adc5d1c492e977f/README.md)
-· [Client API and transport limits →](https://github.com/llmserde/llmserde-client/blob/c5b00c87c68e8a8894e389179ac2deb3734008d7/README.md)
+[Conversion and stream APIs →](https://github.com/llmserde/llmserde-providers/blob/9a772fe13f0c9cf45cf25f31441b646fd666964d/README.md)
+· [Client API and transport limits →](https://github.com/llmserde/llmserde-client/blob/8b936128f0b167a1deadf50c0ed981c5ad008c18/README.md)
 
 ## Provider surfaces
 
@@ -226,7 +237,7 @@ not a claim of full API coverage or of live compatibility with every deployment.
 Hugging Face Inference Providers, Qwen and Kimi have named client/CLI
 profiles. oMLX has a named Rust client configuration, not a dedicated CLI
 selector. These reuse OpenAI Chat conversion, not new wire protocols.
-[oMLX constraint downgrades and profile limits →](https://github.com/llmserde/llmserde-client/blob/c5b00c87c68e8a8894e389179ac2deb3734008d7/docs/OMLX.md)
+[oMLX constraint downgrades and profile limits →](https://github.com/llmserde/llmserde-client/blob/8b936128f0b167a1deadf50c0ed981c5ad008c18/docs/OMLX.md)
 Other compatible endpoints can be configured, but a base URL
 does not establish support for a model, modality or strict schema setting.
 [Profile guides and per-surface evidence →](support.html)
@@ -271,7 +282,7 @@ A later local record, dated 13 October 2026, covers Ollama native and compatible
 Chat, vLLM 0.31.0+rocm723 with Qwen3-4B, and upstream llama.cpp with the existing
 Qwen3:8b GGUF. Structured output, reasoning separation, tool proposals and
 refusal controls passed for those configurations. See the client's
-[transport verification notes](https://github.com/llmserde/llmserde-client/blob/c5b00c87c68e8a8894e389179ac2deb3734008d7/docs/TRANSPORT-VERIFICATION.md),
+[transport verification notes](https://github.com/llmserde/llmserde-client/blob/8b936128f0b167a1deadf50c0ed981c5ad008c18/docs/TRANSPORT-VERIFICATION.md),
 which identify its deployments, revisions and limits. It is a functional check
 of those deployments, not a benchmark, and it does not replace the record above.
 
@@ -283,8 +294,8 @@ deltas and the reverse mapping for outgoing history. Conflicting aliases are
 rejected. The split remains: **providers converts the protocol; client owns
 HTTP/SSE; your application owns acceptance.**
 
-[Run the Rust example →](https://github.com/llmserde/llmserde-client/blob/c5b00c87c68e8a8894e389179ac2deb3734008d7/docs/VLLM.md)
-· [CLI configuration →](https://github.com/llmserde/llmserde-cli/blob/07d1e97249f9c70c619551a340b1ddf09e8702c3/README.md#vllm-chat)
+[Run the Rust example →](https://github.com/llmserde/llmserde-client/blob/8b936128f0b167a1deadf50c0ed981c5ad008c18/docs/VLLM.md)
+· [CLI configuration →](https://github.com/llmserde/llmserde-cli/blob/69ae5401cf4ef93316a08ea0f2a74b93a134a8ee/README.md#vllm-chat)
 
 The adapter has synthetic corpus, conversion and loopback transport tests.
 Those checks do not establish live compatibility for an untested vLLM version,
