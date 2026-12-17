@@ -281,8 +281,10 @@ class Notebook(unittest.TestCase):
         self.assertLess(home.index('id="start-with-your-language"'),
                         home.index('id="change-the-provider-keep-the-application-contract"'))
         self.assertIn('href="provider-contract.html"', home)
-        self.assertIn('Portable contracts, not identical models.', home)
-        self.assertRegex(home, r'synthetic\s+replies, not live model results')
+        self.assertIn('The example uses synthetic replies.', home)
+        self.assertRegex(home, r'checks that still need a live deployment')
+        self.assertIn('href="compatibility.html"', home)
+        self.assertIn('href="rfcs/index.html"', home)
         for name in ('ecosystem', 'use', 'project'):
             with self.subTest(page=name):
                 self.assertIn('href="provider-contract.html"',
