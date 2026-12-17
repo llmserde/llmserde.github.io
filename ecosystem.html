@@ -45,7 +45,7 @@ or choose a library directly.</p>
 <li><a href="https://crates.io/crates/llmserde-jsonschema/0.1.0"><code>llmserde-jsonschema</code></a> for schema tools</li>
 <li><a href="https://crates.io/crates/llmserde-providers/0.1.0"><code>llmserde-providers</code></a> for provider protocols</li>
 <li><a href="https://crates.io/crates/llmserde-client/0.1.0"><code>llmserde-client</code></a> for HTTP transport</li>
-<li><a href="https://crates.io/crates/llmserde-cli/0.1.0"><code>llmserde-cli</code></a> for command-line checks</li>
+<li><a href="https://crates.io/crates/llmserde-cli/0.1.0"><code>llmserde-cli</code></a> for command-line checks, also available via <a href="https://llmserde.org/apt/">signed APT for amd64</a></li>
 </ul>
 <p>Build the Python and Node.js bindings from source while PyPI and npm publication
 is pending. The table links to public source revisions, including the CLI.
@@ -71,7 +71,7 @@ is pending. The table links to public source revisions, including the CLI.
 </tr>
 <tr>
 <td>Use the parser from Python or Node</td>
-<td><a href="https://github.com/llmserde/llmserde-bindings/tree/68cdce6826e233969154c44bf26d9d2801db88b4">llmserde-bindings</a></td>
+<td><a href="https://github.com/llmserde/llmserde-bindings/tree/d912933481468960027abcc643d95ce0bf9c40be">llmserde-bindings</a></td>
 <td>Native parsing/schema subset and runtime-decoder callbacks; no model-client binding</td>
 </tr>
 <tr>
@@ -142,7 +142,7 @@ cases can be used without any LLMSerde runtime.
 their own runtime. They expose the documented parsing/schema subset, not
 provider clients. Native type semantics differ: for example, JavaScript cannot
 distinguish JSON <code>2</code> and <code>2.0</code> after conversion to Number. The existing
-<a href="https://github.com/llmserde/llmserde-bindings/tree/68cdce6826e233969154c44bf26d9d2801db88b4/recipes">Pydantic and Zod recipes</a>
+<a href="https://github.com/llmserde/llmserde-bindings/tree/d912933481468960027abcc643d95ce0bf9c40be/recipes">Pydantic and Zod recipes</a>
 exercise the choices around required fields, coercion and recovery. Validators
 are installed separately; neither is required by LLMSerde.</p>
 <p><a href="getting-started.html">Getting started</a> distinguishes source preparation and
@@ -505,6 +505,6 @@ does not validate a model response against the original application schema.</p>
 <p>Use the <a href="acceptance-evidence.html">verification record</a> and
 <a href="launch.html">release status</a> for identified commits, artifacts, executed
 platforms and outstanding release work. A built artifact is not automatically an installed
-or executed target, and passing local verification is not public availability.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/5a4c815dbc5dc22f0d8aa246b1af549821de7d6b/source/ecosystem.md">View source ↗</a></p></main>
+or executed target, and passing local verification is not public availability.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/f31662346564dc3533c0afe9232996388d2a6aa2/source/ecosystem.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
