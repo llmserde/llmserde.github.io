@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contributor source setup · LLMSerde</title>
+<meta name="description" content="Contributor source setup. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/contributing.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/contributing.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Contributor source setup · LLMSerde">
+<meta property="og:description" content="Contributor source setup. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Contributor source setup · LLMSerde">
+<meta name="twitter:description" content="Contributor source setup. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-single"><p class="eyebrow">Project / Contributor setup</p><h1 id="contributor-source-setup">Contributor source setup</h1>
+<p>Use these sibling checkouts to build the public source while packages are unpublished.</p>
+<h2 id="build-the-family"><a class="heading-link" href="#build-the-family" title="Link to this section">Build the family</a></h2>
+<p>Use Rust 1.88 or newer. Clone the repositories side by side so Cargo can
+resolve the local path dependencies.</p>
+<pre tabindex="0"><code class="language-bash">mkdir llmserde-family
+cd llmserde-family
+for repo in llmserde llmserde-providers llmserde-jsonschema llmserde-typed llmserde-client llmserde-cli llmserde-bindings; do
+  git clone &quot;https://github.com/llmserde/$repo.git&quot;
+done
+cargo build --manifest-path llmserde-cli/Cargo.toml --no-default-features --features openai,openai-responses,anthropic
+</code></pre></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/CONTRIBUTING-SETUP.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

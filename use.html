@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your objects. · LLMSerde</title>
+<meta name="description" content="Try one captured reply, without another model call. See an application object, recorded normalization and explained rejection; choose Rust, Python or TypeScript.">
+<link rel="canonical" href="https://llmserde.org/use.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/use.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Your objects. · LLMSerde">
+<meta property="og:description" content="Try one captured reply, without another model call. See an application object, recorded normalization and explained rejection; choose Rust, Python or TypeScript.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Your objects. · LLMSerde">
+<meta name="twitter:description" content="Try one captured reply, without another model call. See an application object, recorded normalization and explained rejection; choose Rust, Python or TypeScript."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html" aria-current="page">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#choose-your-language">Choose your language</a></li><li><a href="#one-object-one-report">One object, one report</a></li><li><a href="#decide-what-your-application-permits">Decide what your application permits</a></li><li><a href="#own-the-contract-at-each-step">Own the contract at each step</a></li><li><a href="#try-a-reply-from-your-application">Try a reply from your application</a></li><li><a href="#when-you-do-not-need-it">When you do not need it</a></li></ol></nav><div class="doc-body"><p class="eyebrow">01 / Application authors</p><h1 id="your-objects">Your objects.</h1>
+
+<p class="lede">Try the reply you already have. Get an object your code can use, and see why another reply gets refused.</p>
+
+<p>Start with captured text, not another request to the model. Nothing here needs
+a provider account or MCP. You can evaluate the parsing boundary without
+changing how your application calls an LLM.</p>
+<p>Less cleanup code between model replies and application objects. When you also
+need to change providers, <a href="provider-contract.html">reuse the contract across supported adapters</a>
+without folding provider logic into your application checks.</p>
+<h2 id="choose-your-language"><a class="heading-link" href="#choose-your-language" title="Link to this section">Choose your language</a></h2>
+<ul class="language-list">
+<li><a href="#one-object-one-report">Rust <span>Try the issue-triage object and its refusal cases</span></a></li>
+<li><a href="getting-started.html#python-compose-a-runtime-decoder">Python <span>Construct a dataclass with a checked runtime decoder</span></a></li>
+<li><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript / Node <span>Return an object from runtime validation</span></a></li>
+<li><a href="getting-started.html#inspect-a-cli-result">CLI <span>Inspect captured JSON text in your shell</span></a></li>
+</ul>
+
+<p>Already use a validator? <a href="getting-started.html#use-your-existing-runtime-validator">Compose Pydantic or Zod</a>.
+Python and TypeScript annotations validate nothing by themselves; the decoder
+you supply does. Those guides use a separate tool-argument example, with their
+own setup and rejection checks.</p>
+<p class="source-status">The source is public. Packages for 0.1.0 are unpublished. <a href="#run-the-triage-example">Build the Rust trial from source →</a></p>
+
+<h2 id="one-object-one-report"><a class="heading-link" href="#one-object-one-report" title="Link to this section">One object, one report</a></h2>
+<p>The issue-triage assistant declares three possible issue kinds and a real
+boolean. The program below checks three replies. Before you install anything,
+here is what you should observe:</p>
+<ol>
+<li><strong>A usable object.</strong> The homepage's reply has prose and a trailing comma.
+   It becomes a <code>Triage</code> that application code flags for review. The report
+   records extraction and normalization, with no opt-in recovery.</li>
+<li><strong>A refused type mismatch.</strong> Change <code>urgent</code> from <code>true</code> to <code>"yes"</code>.
+   No <code>Triage</code> is returned; the report locates the failure at deserialization.</li>
+<li><strong>No silent choice.</strong> Supply two competing objects. The default policy
+   returns <code>ambiguous_candidates</code>, before either is tried against the type.</li>
+</ol>
+<p>The assertions fail if those expected decisions change. No issue is created
+and no tool is called. Parsing a classification does not establish that the
+classification is right. <a href="#run-the-triage-example">Go to the runnable program →</a></p>
+<h3 id="same-type-different-decisions"><a class="heading-link" href="#same-type-different-decisions" title="Link to this section">Same type, different decisions</a></h3>
+<p>Hold the type and default policy fixed; change only the text:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Result with the default policy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{"kind":"bug","urgent":true}</code></td>
+<td>A <code>Triage</code>; no extraction or normalization needed</td>
+</tr>
+<tr>
+<td>The illustrative reply on the homepage</td>
+<td>The same field values; extraction and normalization recorded</td>
+</tr>
+<tr>
+<td><code>{"kind":"bug","urgent":"yes"}</code></td>
+<td>Rejected at deserialization; a string is not the declared boolean</td>
+</tr>
+<tr>
+<td><code>{"kind":"bug","urgent":true,"urgent":false}</code></td>
+<td>Duplicate key refused before deserialization</td>
+</tr>
+<tr>
+<td><code>{"kind":"bug","urgent":true} {"kind":"question","urgent":false}</code></td>
+<td><code>ambiguous_candidates</code>; no silent choice between objects</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is the useful difference from a helper that only hands back a value: your
+application can distinguish an accepted parse, visible normalization and a
+refused proposal. A custom implementation can make these decisions too;
+LLMSerde gives you a reusable implementation and a versioned report contract.</p>
+<h3 id="run-the-triage-example"><a class="heading-link" href="#run-the-triage-example" title="Link to this section">Run the triage example</a></h3>
+<p>Use <strong>Rust 1.88+</strong> and Git. Fetch the four public repositories below and
+let Cargo download the dependencies on the first run. The trial runs locally
+without the client, CLI, bindings, model server or a provider account.</p>
+<details><summary>Set up the source-only Rust trial</summary>
+
+Start in a new directory. These revisions identify the checked sources:
+
+
+<pre tabindex="0"><code class="language-bash">mkdir llmserde-trial
+cd llmserde-trial
+git clone https://github.com/llmserde/llmserde.git
+git -C llmserde checkout --detach 4baeb35cd64642fa8fd3c1d13feb648e3472aced
+git clone https://github.com/llmserde/llmserde-typed.git
+git -C llmserde-typed checkout --detach 3901f6f17b6549c6d40ff4a2523f1c7a44f4277e
+git clone https://github.com/llmserde/llmserde-providers.git
+git -C llmserde-providers checkout --detach a37bddbb9c24efdf77be5d6f1adc5d1c492e977f
+git clone https://github.com/llmserde/llmserde-jsonschema.git
+git -C llmserde-jsonschema checkout --detach f47938dc2ba89cb6c17ab1df7f60365f776962f6
+mkdir -p triage-demo/src
+cd triage-demo
+</code></pre>
+
+
+The source manifests reference the providers and schema repositories as optional
+path dependencies. Cargo needs those manifests present to resolve this checkout;
+the trial does not enable or compile those optional components.
+
+</details>
+
+<p>Already have those checkouts? Create <code>triage-demo/src</code> beside them. In
+<code>triage-demo</code>, save this as <code>Cargo.toml</code>:</p>
+<pre tabindex="0"><code class="language-toml">[package]
+name = &quot;triage-demo&quot;
+version = &quot;0.0.0&quot;
+edition = &quot;2021&quot;
+rust-version = &quot;1.88&quot;
+resolver = &quot;3&quot;
+
+[dependencies]
+llmserde-typed = { path = &quot;../llmserde-typed&quot; }
+serde = { version = &quot;1&quot;, features = [&quot;derive&quot;] }
+</code></pre>
+<p>Resolver 3 prefers dependencies compatible with the declared Rust minimum,
+not a guarantee of compatibility. Keep the generated <code>Cargo.lock</code> when
+repeating the trial; third-party versions are resolved when it is first created.</p>
+<p>Save this complete program as <code>src/main.rs</code>:</p>
+<pre tabindex="0"><code class="language-rust">fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    #[derive(Debug, serde::Deserialize)]
+    #[serde(rename_all = &quot;snake_case&quot;)]
+    enum IssueKind { Bug, Feature, Question }
+
+    #[derive(Debug, serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Triage { kind: IssueKind, urgent: bool }
+
+    let reply = r#&quot;Suggested triage:
+{&quot;kind&quot;:&quot;bug&quot;,&quot;urgent&quot;:true,}&quot;#;
+    let parsed = llmserde_typed::from_llm_with_report::&lt;Triage&gt;(
+        reply, Default::default(),
+    )?;
+    let triage: Triage = parsed.value;
+    let needs_review = matches!(triage.kind, IssueKind::Bug) &amp;&amp; triage.urgent;
+    assert!(needs_review);
+
+    println!(&quot;Triage: {:?}, urgent={}&quot;, triage.kind, triage.urgent);
+    println!(&quot;Needs review: {needs_review}&quot;);
+    println!(&quot;Operations: {}&quot;, parsed.report.transformations[&quot;operations&quot;]);
+    assert_eq!(parsed.report.transformations[&quot;operations&quot;][0][&quot;code&quot;], &quot;extract_candidate&quot;);
+    assert_eq!(parsed.report.transformations[&quot;operations&quot;][1][&quot;code&quot;], &quot;syntax_normalization&quot;);
+    assert_eq!(parsed.report.disposition, &quot;accepted&quot;);
+    assert_eq!(parsed.report.checks[&quot;schema&quot;], &quot;not_run&quot;);
+    assert_eq!(parsed.report.preservation[&quot;status&quot;], &quot;unknown&quot;);
+
+    let refusal = llmserde_typed::from_llm_with_report::&lt;Triage&gt;(
+        r#&quot;{&quot;kind&quot;:&quot;bug&quot;,&quot;urgent&quot;:&quot;yes&quot;}&quot;#, Default::default(),
+    ).unwrap_err();
+    assert_eq!(refusal.error[&quot;stage&quot;], &quot;deserialization&quot;);
+    println!(&quot;Wrong boolean: rejected at deserialization&quot;);
+
+    let ambiguous = llmserde_typed::from_llm_with_report::&lt;Triage&gt;(
+        r#&quot;{&quot;kind&quot;:&quot;bug&quot;,&quot;urgent&quot;:true} {&quot;kind&quot;:&quot;question&quot;,&quot;urgent&quot;:false}&quot;#,
+        Default::default(),
+    ).unwrap_err();
+    assert_eq!(ambiguous.error[&quot;code&quot;], &quot;ambiguous_candidates&quot;);
+    assert_eq!(ambiguous.report.checks[&quot;deserialization&quot;], &quot;not_run&quot;);
+    println!(&quot;Two objects: ambiguous_candidates, deserialization not_run&quot;);
+    Ok(())
+}
+</code></pre>
+<p>Acquire dependencies once (this step can use the network):</p>
+<pre tabindex="0"><code class="language-bash">cargo generate-lockfile
+cargo fetch --locked
+</code></pre>
+<p>With dependencies already cached, <code>cargo generate-lockfile --offline</code> also
+works. Run the trial without network access:</p>
+<pre tabindex="0"><code class="language-bash">cargo run --locked --offline
+</code></pre>
+<p>The first two output lines are:</p>
+<pre tabindex="0"><code class="language-text">Triage: Bug, urgent=true
+Needs review: true
+</code></pre>
+<p>The operations line lists <code>extract_candidate</code> and <code>syntax_normalization</code>, each
+with a span in the original text. The next two lines confirm the rejected
+boolean and the ambiguous reply. This fixture contains a trailing comma; normalization
+is permitted by the default policy and does not count as opt-in truncation
+recovery. No issue is created, no tool is called and no model is contacted.
+Re-running the same input with the same sources and configuration rechecks the
+parsing decision; it does not ask for a new classification.</p>
+<p>This is a local-source example, not evidence of a public registry install.
+The checked implementation is
+<a href="https://github.com/llmserde/llmserde-typed/blob/3901f6f17b6549c6d40ff4a2523f1c7a44f4277e/src/lib.rs">typed <code>3901f6f</code></a>
+over <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/src/acceptance.rs">core <code>4baeb35</code></a>.</p>
+<p>The report identifies the observed candidate span and pipeline operations, not
+every character edit or internal decoder effect. It does not run your JSON
+Schema, business rules or provider-completion check. Those stay yours; unrun
+checks remain visible instead of becoming an overall “everything passed.”</p>
+<h2 id="decide-what-your-application-permits"><a class="heading-link" href="#decide-what-your-application-permits" title="Link to this section">Decide what your application permits</a></h2>
+<p>Defaults permit extraction and syntax normalization but reject ambiguity and
+truncation. Decide what is appropriate for this job:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Default</th>
+<th>Your control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two JSON candidates in the text</td>
+<td>Rejected as <code>ambiguous_candidates</code></td>
+<td><code>candidate_selection: first</code> or <code>last</code>, recorded in the report</td>
+</tr>
+<tr>
+<td>Prose or fences around the value</td>
+<td>Extracted and recorded with its span</td>
+<td>Refuse extraction from the report evidence, as the MCP host recipe's <a href="valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies"><code>NativeStrict</code> profile</a> does</td>
+</tr>
+<tr>
+<td>Trailing comma, comment, BOM</td>
+<td>Normalized and recorded</td>
+<td>Read <code>checks.original_syntax</code> to know the text was not strict JSON</td>
+</tr>
+<tr>
+<td>Truncated value</td>
+<td>Rejected</td>
+<td>Rust/report policy <code>repair_truncated</code>, which marks the result <code>recovered</code></td>
+</tr>
+<tr>
+<td>Duplicate keys, unsafe integers</td>
+<td>Rejected before your type sees the value</td>
+<td>None; these are interoperability rules of the contract</td>
+</tr>
+<tr>
+<td>Original JSON Schema</td>
+<td>Not run by the parser</td>
+<td>Validate the value yourself with the validator and dialect you trust</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="examples.html">Compare five reference decisions with their complete envelopes →</a>
+· <a href="rfcs/0004-acceptance-report.html">The clauses behind each rule →</a></p>
+<p>Option spelling follows the API: Python uses <code>repair_truncation</code>, Node uses
+<code>repairTruncation</code>, and Rust/report policy uses <code>repair_truncated</code>.</p>
+<h2 id="own-the-contract-at-each-step"><a class="heading-link" href="#own-the-contract-at-each-step" title="Link to this section">Own the contract at each step</a></h2>
+<dl class="ownership-list">
+<div><dt>Your objects</dt><dd>Supply the Rust type or runtime decoder your application uses. Compose your existing validator through the <a href="getting-started.html#use-your-existing-runtime-validator">Pydantic or Zod recipes</a>.</dd></div>
+<div><dt>Your schema</dt><dd>Keep the original JSON Schema and your chosen validator. A provider-facing projection is a separate artifact; it does not replace the contract you check locally. <a href="guarantees.html">Follow the original schema →</a></dd></div>
+<div><dt>Your policy</dt><dd>Choose candidate selection and opt-in recovery. Use the report to decide whether an accepted parse meets your application's rules. <a href="examples.html">Compare the decisions →</a></dd></div>
+<div><dt>Your evidence</dt><dd>Retain captured input and identify the parser, configuration, decoder and validator. Rerun their checks without another model request. <a href="reproduce.html#recheck-captured-output">Recheck captured output →</a></dd></div>
+</dl>
+
+<h2 id="try-a-reply-from-your-application"><a class="heading-link" href="#try-a-reply-from-your-application" title="Link to this section">Try a reply from your application</a></h2>
+<p>Replace the captured reply and declare the type or decoder your code actually
+uses. Choose the expected decision first, then adapt the assertions to your
+case. Start with a small, non-sensitive example; keep generation settings fixed
+while you evaluate the parsing decision. Validate against your original JSON
+Schema separately if your application requires it.</p>
+<p>Found a surprising result? Keep the input, parser version, configuration,
+type/decoder and expected decision together. The report alone does not contain
+the raw text. <a href="examples.html#reproduce-or-challenge-the-result">Make a small reproducible case →</a>
+Remove credentials and personal data before sharing; confirm that the sanitized
+case still reproduces the result. Rechecking it needs no new model request.</p>
+<h2 id="when-you-do-not-need-it"><a class="heading-link" href="#when-you-do-not-need-it" title="Link to this section">When you do not need it</a></h2>
+<p>Other tools cover parts of this job well. The useful question is which decision
+you want to own, and what record you want of it. If your input is always one
+valid JSON value, your standard parser and a validator may be enough. If your
+SDK hands you a validated object of your own type and you never hold undecoded
+text, you may not need another parser. LLMSerde earns its place when text can
+arrive in prose or fences, when normalization must be visible, when ambiguity
+and recovery need an explicit policy, or when several integrations interpret
+responses: separate interpretations can accumulate inconsistent policies, and
+one explicit rule can reduce repeated integration work. It never certifies
+truth, intent, provider completion or permission to act.</p>
+<h3 id="compare-responsibilities"><a class="heading-link" href="#compare-responsibilities" title="Link to this section">Compare responsibilities</a></h3>
+<p>The external-tool rows summarize primary documentation checked on 14 October
+2026, not a pinned-version, executed comparison on shared inputs. LLMSerde's
+own behavior is exercised by the <a href="#run-the-triage-example">local-source trial above</a>;
+that does not establish another tool's result on the same reply.</p>
+<dl class="ownership-list">
+<div><dt>Anthropic Python SDK</dt><dd><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs"><code>messages.parse</code></a> prepares the provider-facing schema and validates the result against the original constraints; <code>transform_schema</code> is also independently available. It may be all you need when its validated object and existing diagnostics meet your application's needs.</dd></div>
+<div><dt>BAML</dt><dd>The <a href="https://docs.boundaryml.com/guide/baml-advanced/modular-api">modular <code>b.parse</code> API</a> parses responses obtained through other SDKs; <a href="https://docs.boundaryml.com/guide/baml-advanced/checks-and-asserts">checks and asserts</a> validate parsed values. It may be all you need when your types and validations already live in BAML.</dd></div>
+<div><dt>json_repair</dt><dd><a href="https://github.com/mangiucugna/json_repair">Repairs malformed JSON</a>, with a strictness option, repair logging and schema-guided standard and salvage modes. It may be all you need when you want repaired JSON and its log is the record you need.</dd></div>
+<div><dt>LLMSerde</dt><dd>The <a href="#decide-what-your-application-permits">parser</a> selects one candidate or refuses ambiguity, checks duplicate keys and unsafe integers before your type, and reports operations, spans and unrun checks. Consider it when you hold text and want that recorded decision in Rust, Python or Node, with your validator beside it.</dd></div>
+</dl>
+
+<p>Overlap is expected, and this is not a ranking. You can parse text with
+LLMSerde and keep validating with the tools you already use.</p>
+<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/use.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

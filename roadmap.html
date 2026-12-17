@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery milestones and integration priorities · LLMSerde</title>
+<meta name="description" content="Delivery milestones and integration priorities. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/roadmap.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/roadmap.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Delivery milestones and integration priorities · LLMSerde">
+<meta property="og:description" content="Delivery milestones and integration priorities. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Delivery milestones and integration priorities · LLMSerde">
+<meta name="twitter:description" content="Delivery milestones and integration priorities. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#what-010-delivers">What 0.1.0 delivers</a></li><li><a href="#first-work-existing-users-and-local-onboarding">First work: existing users and local onboarding</a></li><li><a href="#next-integrations-ordered-profiles-not-assumed-support">Next integrations: ordered profiles, not assumed support</a></li><li><a href="#gemini-native-state-design-checkpoint">Gemini native-state design checkpoint</a></li><li><a href="#community-milestones">Community milestones</a></li><li><a href="#evidence-integrations-after-the-first-sdk-bridge">Evidence integrations after the first SDK bridge</a></li><li><a href="#bounded-product-follow-ups-not-additional-release-gates">Bounded product follow-ups (not additional release gates)</a></li><li><a href="#updating-this-list">Updating this list</a></li></ol></nav><div class="doc-body"><p class="eyebrow">Project / Delivery</p><h1 id="delivery-milestones-and-integration-priorities">Delivery milestones and integration priorities</h1>
+<p>This is the maintained implementation list; the
+<a href="support.html">support policy</a> defines evidence and promotion rules. The 0.1.0 source is public.
+Package publication is pending. The order below guides work on integrations
+and leaves room for changes based on deployment evidence.</p>
+<p>The product remains independently usable: offline parsing first, local inference
+second, and the caller's hosted provider third. No proprietary runtime, project
+account or hosted llmserde service is required. Tool execution, authorization,
+routing and retry policy remain with the caller.</p>
+<h2 id="what-010-delivers"><a class="heading-link" href="#what-010-delivers" title="Link to this section">What 0.1.0 delivers</a></h2>
+<p>These are the capabilities the current source provides. Each one names its own
+limit; <a href="evidence.html">PUBLIC-EVIDENCE.md</a> says what the evidence behind
+them does and does not establish, and <a href="reproduce.html">REPRODUCE.md</a> has the
+commands.</p>
+<ul>
+<li><strong>Inspectable acceptance across core, typed, CLI, Python and Node.</strong> Report
+  <code>0.1</code>; 18 complete envelopes agree across the three language surfaces.
+  Selection precedes type checks; ambiguity, duplicate keys, unsafe integers and
+  explicit recovery stay visible. Preservation can be unknown.</li>
+<li><strong>Optional provider boundaries.</strong> Provider features are opt-in and compile
+  independently, on stable and on the 1.88 MSRV; a parsing-only build resolves
+  no HTTP or TLS dependency.</li>
+<li><strong>Native protocol paths, with their preservation limits.</strong> A separate OpenAI
+  Responses family, and Anthropic native content and continuation including
+  server tools, signatures and citations. Modelled projections and JSON-value
+  round-trips do not promise arbitrary metadata or original wire bytes. See
+  providers' <code>PROVIDER_MAINTENANCE.md</code>.</li>
+<li><strong>Bounded transport and explicit failures.</strong> The client and CLI suites
+  exercise framing, incomplete streams, size bounds, cancellation, credential
+  redaction and redirects over loopback HTTP. Live deployments are separate
+  evidence.</li>
+<li><strong>Explicit schema guarantees.</strong> Exact and Approximate grammar modes with issue
+  reporting, and bounded normalization with a projection report. Original-schema
+  validation stays distinct from provider constraints and from parser
+  acceptance. See <a href="guarantees.html">schema guarantees</a>.</li>
+<li><strong>A portable provider corpus.</strong> Format v1, 30 cases, including two synthetic
+  vLLM cases, with a
+  standard-library reference replay, a deterministic archive and negative
+  controls for the runner itself.</li>
+</ul>
+<p>All packages are 0.1.0; the acceptance report <code>0.1</code> and the provider corpus <code>v1</code>
+are independent axes. Do not infer public availability from a version number.
+Release-day gates are listed in <a href="launch.html">LAUNCH.md</a>.</p>
+<h2 id="first-work-existing-users-and-local-onboarding"><a class="heading-link" href="#first-work-existing-users-and-local-onboarding" title="Link to this section">First work: existing users and local onboarding</a></h2>
+<p>All rows below are OPEN unless explicitly updated with a source revision and
+execution evidence. Repository ownership is listed; individual owners are not
+assigned by this plan. Implement one bounded change at a time.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>ID / order</th>
+<th>Deliverable</th>
+<th>Owning repositories</th>
+<th>Completion evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L01 / implemented; scoped local execution recorded 9 October</td>
+<td>Native Ollama <code>/api/chat</code> transport using the existing adapter</td>
+<td>client, CLI; providers for actual conversion defects</td>
+<td>Loopback NDJSON lifecycle checks plus <a href="acceptance-evidence.html#local-qwen-deployment-check-9-october-2026">Qwen 3 8B on Ollama 0.33.3</a>: nonstream/stream, schema/type controls and truncation refusal. Compatible SSE was checked separately. Other models, live tool continuation and final release artifacts inherit no result.</td>
+</tr>
+<tr>
+<td>L02 / alongside L01</td>
+<td>Make LM Studio a tested local onboarding path</td>
+<td>client, CLI, core docs</td>
+<td>Named configuration reusing Chat conversion; fresh installed example with server/model/version recorded, stream/tool and failure cases, explicit limitations. A loopback imitation alone does not establish LM Studio compatibility.</td>
+</tr>
+<tr>
+<td>L03 / with first profiles</td>
+<td>Small reusable deployment profiles</td>
+<td>client/configuration, CLI/docs</td>
+<td>Endpoint construction, credential conventions, protocol identity and model-specific limitations tested without paid keys. Reuse existing configuration first; introduce only necessary shared code. No new generic routing framework or adapter per brand.</td>
+</tr>
+<tr>
+<td>L04 / before inviting newcomers</td>
+<td>Consistent offline → local → hosted quickstarts and release wording</td>
+<td>core, bindings, CLI, providers, reference site</td>
+<td>Executed examples show value, full report and useful rejection; value-only helpers disclose discarded evidence. Distinguish local <code>chat --schema</code> validation from requested provider constraints. Recheck READMEs against actual state rather than assuming old “scaffold” findings still apply. Review vLLM examples against pinned versions.</td>
+</tr>
+<tr>
+<td>L05 / before support promotion</td>
+<td>Strengthen existing integration evidence</td>
+<td>providers, client, CLI</td>
+<td>Google/Mistral: tool round-trips, schema limitations, reasoning where applicable, refusals and terminal states. OpenRouter/Groq/DeepSeek and existing vLLM paths: named configurations, ignored/unsupported parameters and deployment-specific results. No duplicate codec.</td>
+</tr>
+<tr>
+<td>L06 / before public release</td>
+<td>Reproduce the advertised standalone distribution</td>
+<td>all components</td>
+<td>The release's required checks, fresh installs for each advertised platform, public stranger journey and separate approved live observations. Use <a href="launch.html">existing release gates</a>, not a new gate system.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first two items precede expansion into the new hosted-provider list. Extra
+providers do not delay a truthful, usable release of the proven scope.</p>
+<h2 id="next-integrations-ordered-profiles-not-assumed-support"><a class="heading-link" href="#next-integrations-ordered-profiles-not-assumed-support" title="Link to this section">Next integrations: ordered profiles, not assumed support</a></h2>
+<p>These are planned investigation and implementation scopes. Re-read and date the
+primary contracts when implementing; the source links are starting points, not
+live-test evidence or a permanent endorsement of every current model.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>ID / rank</th>
+<th>Deployment</th>
+<th>Starting scope and discriminating checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P01 / 1 — implemented, live NOT RUN</td>
+<td><a href="https://huggingface.co/docs/inference-providers/index">Hugging Face Inference Providers</a></td>
+<td>Client and CLI: Chat profile, <code>HF_TOKEN</code>, explicit model/upstream forwarding and five HTTP/configuration regressions. 71 client / 38 CLI tests, strict Clippy and Rust 1.88 checks pass; deployment enforcement remains NOT RUN. Record router and actual provider; no implication that all Hub tasks/models work.</td>
+</tr>
+<tr>
+<td>P02 / 2 — implemented, live NOT RUN</td>
+<td><a href="https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope">Qwen / Alibaba Model Studio</a></td>
+<td>Client and CLI: explicit region/workspace Chat profile and dedicated credentials. Loopback tests cover options, continuation, UTF-8/tool fragments, errors and completion. Native Responses remains separately scoped; no live deployment claim.</td>
+</tr>
+<tr>
+<td>P03 / 3 — implemented, live NOT RUN</td>
+<td><a href="https://platform.kimi.ai/docs/guide/kimi-k3-quickstart">Kimi / Moonshot</a></td>
+<td>Client and CLI: Chat profile, dedicated Moonshot credentials, full tested assistant continuation and streamed reasoning/tool checks. Model-specific capabilities and live enforcement remain unverified.</td>
+</tr>
+<tr>
+<td>P04 / 4</td>
+<td><a href="https://docs.z.ai/guides/overview/quick-start">Z.AI / GLM</a></td>
+<td>Credential and endpoint profiles; distinguish general API and Coding Plan scope; model-specific capability and rejection tests.</td>
+</tr>
+<tr>
+<td>P05 / 5</td>
+<td><a href="https://platform.minimax.io/docs/api-reference/text-openai-api">MiniMax</a></td>
+<td>Compatible Chat first; full assistant continuation and streamed reasoning, including <code>reasoning_details</code> where used. Typed extension only if existing retention cannot meet a demonstrated recurring contract.</td>
+</tr>
+<tr>
+<td>P06 / 6</td>
+<td><a href="https://mimo.mi.com/docs/en-US/api/chat/openai-api">Xiaomi MiMo</a></td>
+<td>Reasoning/tool cases; check whether requested <code>tool_choice</code> semantics are enforced, rejected or ignored. Accepted fields are not enforcement proof.</td>
+</tr>
+<tr>
+<td>P07 / 7</td>
+<td><a href="https://docs.fireworks.ai/structured-responses/structured-response-formatting">Fireworks</a></td>
+<td>Structured-response profile; declare and test schema/grammar subset and local original-schema validation separately.</td>
+</tr>
+<tr>
+<td>P08 / 8</td>
+<td><a href="https://inference-docs.cerebras.ai/resources/openai">Cerebras</a></td>
+<td>Model-specific parameter restrictions, especially tools combined with response formats; explicit negative cases.</td>
+</tr>
+<tr>
+<td>P09 / 9</td>
+<td><a href="https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/">Cloudflare Workers AI</a></td>
+<td>Account-scoped endpoint/auth configuration and tested Chat example. Calling Workers AI does not establish execution of the Rust client inside Workers.</td>
+</tr>
+<tr>
+<td>P10 / 10</td>
+<td><a href="https://docs.sglang.ai/basic_usage/openai_api.html">SGLang</a></td>
+<td>Contributor-led compatible deployment profile, with pinned server/model and configuration.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="uncommitted-community-extension-lane"><a class="heading-link" href="#uncommitted-community-extension-lane" title="Link to this section">Uncommitted community extension lane</a></h3>
+<p>These targets remain outside the initial release scope. No owner,
+implementation or live/local result is claimed. Revalidate the primary contracts
+when a contributor proposes a concrete journey; reuse existing codecs first.
+They follow the existing local journey and Qwen/Kimi priorities.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Deployment</th>
+<th>Question and promotion evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P11</td>
+<td><a href="https://localai.io/">LocalAI</a></td>
+<td>Can a named server/backend/model complete the local journey? Require pinned configuration and actual local execution.</td>
+</tr>
+<tr>
+<td>P12</td>
+<td><a href="https://docs.docker.com/ai/model-runner/api-reference/">Docker Model Runner</a></td>
+<td>Test host/container endpoint configuration and a pinned engine/model recipe.</td>
+</tr>
+<tr>
+<td>P13</td>
+<td><a href="https://docs.deepinfra.com/">DeepInfra</a></td>
+<td>Investigate a direct Chat profile with explicit credentials, endpoint and model-specific evidence.</td>
+</tr>
+<tr>
+<td>P14</td>
+<td><a href="https://www.scaleway.com/en/docs/generative-apis/api-cli/using-chat-api/">Scaleway Generative APIs</a></td>
+<td>Investigate Chat parameter limitations; scope Responses separately.</td>
+</tr>
+<tr>
+<td>P15</td>
+<td><a href="https://docs.perplexity.ai/docs/sonar/openai-compatibility">Perplexity Sonar</a></td>
+<td>Prove citation/search-result retention on a named path; retained references do not establish factual truth.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cloud work follows a concrete user and an assigned integration owner:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Deployment</th>
+<th>Boundary to investigate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C01</td>
+<td><a href="https://learn.microsoft.com/en-us/azure/ai-foundry/openai/api-version-lifecycle">Azure OpenAI</a></td>
+<td>Deployment naming, v1 endpoint and token lifecycle; reuse conversion where the protocol matches.</td>
+</tr>
+<tr>
+<td>C02</td>
+<td><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html">Amazon Bedrock</a></td>
+<td>Optional native Converse/ConverseStream and AWS authentication; materially different protocol warrants separate design and owner.</td>
+</tr>
+<tr>
+<td>C03</td>
+<td><a href="https://cloud.google.com/vertex-ai/generative-ai/docs/start/gcp-auth">Google Cloud Gemini</a></td>
+<td>Reuse Google payload conversion; explicitly implement project/location routing and supported cloud authentication. API-key Gemini alone is not evidence for this path.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="gemini-native-state-design-checkpoint"><a class="heading-link" href="#gemini-native-state-design-checkpoint" title="Link to this section">Gemini native-state design checkpoint</a></h2>
+<p>G01 · The GenerateContent adapter now retains ordered signed text and
+complete function calls. The <a href="compatibility.html#google-generate-content">compatibility board</a>
+links to synthetic request, response and stream tests. Each tool result must
+match its call in the same order. Only native IDs go back to Gemini. The adapter
+rejects stale visible text and changed calls when the native snapshot is
+present. Clearing it relinquishes the signed history.</p>
+<p>For deployment evidence, capture the final Part, including an empty signed
+text Part, on the same model and endpoint. Compare the next request with the
+<a href="https://ai.google.dev/gemini-api/docs/thought-signatures?generate-content=true">GenerateContent signature rules</a>.
+Check the effects of reordered or absent signatures separately. A signature is
+opaque and cannot be authenticated locally. Thought summaries, compound media,
+Vertex partial arguments, server tools and the Interactions API need their own
+design and evidence.</p>
+<h2 id="community-milestones"><a class="heading-link" href="#community-milestones" title="Link to this section">Community milestones</a></h2>
+<p>The <a href="compatibility.html">compatibility and contribution board</a> gives
+U02 and U03 a place to inspect an existing result or pick a first contribution.
+Stewardship is open. The board assigns no volunteer and records no independent adoption.</p>
+<p>Additional language access is an open design discussion in
+<a href="rfcs/0006-typed-admission-across-languages.html">RFC 0006</a>, not another launch
+deliverable. The recommendation is one Rust core with thin consumers; a C ABI,
+Zig/C++ recipes and Wasm are proposals to evaluate against actual deployment
+needs and available maintainers. Feedback need not include an implementation.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Deliverable</th>
+<th>Completion evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U01</td>
+<td>One understandable contribution</td>
+<td>A newcomer contributes a redacted sample or synthetic case with provenance, independent expectation and limits using a narrow offline command; no seven-repository checkout or paid account required for fixture-only work.</td>
+</tr>
+<tr>
+<td>U02</td>
+<td>Visible evidence levels</td>
+<td>Public matrix distinguishes documented, fixture-tested, transport-tested and live-tested; every capability names model/deployment and scope. No blanket provider checkmark or universal structured-output flag.</td>
+</tr>
+<tr>
+<td>U03</td>
+<td>Lightweight provider stewardship</td>
+<td>Volunteer owner/reviewer recorded for promoted profiles; contribution remains open without maintainer permission or purchased credits. No external outreach implied by this plan.</td>
+</tr>
+<tr>
+<td>U04</td>
+<td>Independent adoption</td>
+<td>Owner-confirmed extraction/ingestion and tool-input trials, onboarding friction recorded. Samples and first-party consumers do not substitute for independent adoption.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="evidence-integrations-after-the-first-sdk-bridge"><a class="heading-link" href="#evidence-integrations-after-the-first-sdk-bridge" title="Link to this section">Evidence integrations after the first SDK bridge</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>State</th>
+<th>Bounded outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E01</td>
+<td>Implemented and executed</td>
+<td>OpenAI Python 3.10.0 parses/accumulates seven Chat cases; locked Linux/Python dependencies, SDK-level negative controls and a reproducible command. See <a href="evidence.html">public evidence</a>. The bridge is still maintained by llmserde; U04 external adoption remains open.</td>
+</tr>
+<tr>
+<td>E02</td>
+<td>Open; live capture needs applicable approval</td>
+<td>HF observation recipe records requested model/upstream separately from observed upstream (unknown when not disclosed); compare decoders on the same reviewed capture, not separate model generations. No routing policy added.</td>
+</tr>
+<tr>
+<td>E03</td>
+<td>Open</td>
+<td>Pin an Open Responses specification/test revision and map overlap with existing native Responses behavior. No neutrality/compliance renaming before tests. HF Responses beta is a separate prospective surface from delivered HF Chat.</td>
+</tr>
+<tr>
+<td>E04</td>
+<td>Open</td>
+<td>Promote reviewed stream-integrity regressions with versioned expectations and provider/defensive/application normative basis. Keep provider, parser-acceptance and schema suites and denominators separate.</td>
+</tr>
+<tr>
+<td>E06</td>
+<td>Rust MCP host recipe implemented and merged</td>
+<td><code>llmserde-client/recipes/mcp-host</code>: one Rust type is the tool contract at both ends; <code>rmcp 3.13.0</code>, protocol <code>2026-07-28</code> negotiated via <code>server/discover</code>; ten offline cases, three policy-flip controls, exactly-once <code>tools/call</code>; recipe excluded from every library graph. Supporting changes: <code>normalize_for_constrained_output_with_report</code> in jsonschema, streamed Chat tool-call corpus case in providers, <code>find_incomplete_reason</code> in both bindings. No adapter, no package, no MCP conformance claim. See <a href="rfcs/0005-mcp-acceptance-boundary.html">RFC 0005</a>.</td>
+</tr>
+<tr>
+<td>E05</td>
+<td>Recipes implemented and installed; showcase remains open</td>
+<td>Pydantic 2.13.5 and Zod 4.5.4 recipes execute against installed Linux binding artifacts. Strictness, unknown fields, numeric representation differences and recovery decisions are explicit. See <a href="evidence.html">public evidence</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>These outcomes do not postpone a truthful, scoped 0.1.0. HF directory
+outreach, a dataset mirror, producer review and independently maintained consumers
+need their own authorization/owners and evidence; no listing or endorsement is
+claimed. A future dataset export must remain generated from the canonical corpus.</p>
+<h2 id="bounded-product-follow-ups-not-additional-release-gates"><a class="heading-link" href="#bounded-product-follow-ups-not-additional-release-gates" title="Link to this section">Bounded product follow-ups (not additional release gates)</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>State</th>
+<th>Acceptance boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UX-01</td>
+<td>Implemented in the CLI</td>
+<td>Offline configuration preflight: distinguish missing feature, invalid endpoint, absent credential variable and unverified deployment. Never print secrets or call a model. The client rejects query/fragment/user-info/whitespace endpoints at construction; preflight reuses client configuration and never invokes a model. Owned by client/CLI.</td>
+</tr>
+<tr>
+<td>UX-02</td>
+<td>Implemented in the CLI</td>
+<td>JSONL records carrying model-output text produce one bounded acceptance/rejection envelope per record. Separate malformed record framing from parser rejection, preserve ordinal/ID and mixed-result exit semantics, forbid input overwrite. CLI delegates parsing to core; no provider Batch API.</td>
+</tr>
+</tbody>
+</table></div>
+<p>E04 additionally requires whitespace/framing equivalence, selected-choice
+consistency, tool identity, refusal/failure persistence and scoped continuation
+retention, with discriminating negative controls. Byte partitioning is not event
+reordering. Expected errors still require an explicit successor or separate suite.
+Clean consumer checks and first-contribution trials remain existing release and
+community work; they are not replaced by another mechanism or provider count.</p>
+<h2 id="updating-this-list"><a class="heading-link" href="#updating-this-list" title="Link to this section">Updating this list</a></h2>
+<p>Keep stable IDs. A completed item needs implementation SHA(s), exact artifact or
+fixture identity, command/run result, platform/model/version scope and known
+limits. “Implemented,” “built,” “installed,” “executed” and “publicly available”
+are separate facts. Documented/fixture-tested/live-tested are evidence dimensions,
+not a single score. Unsupported and NOT RUN remain visible.</p>
+<p>For each deployment record host/provider, upstream provider if routed, endpoint
+and region/workspace, wire surface, model/server/API version, date, owner,
+primary-source retrieval/revision, fixtures, commands and limitations. Record
+JSON mode, provider schema constraints, strict tool schemas and local validation
+separately. No credentials in records. Live calls require applicable approval;
+ordinary CI stays offline/loopback and credential-free.</p>
+<p>The native Ollama adapter and the OpenAI-compatible client are separate
+surfaces, and LM Studio is a configuration rather than an adapter. Primary
+<a href="https://docs.ollama.com/api/streaming">Ollama framing</a> and
+<a href="https://lmstudio.ai/docs/developer/openai-compat">LM Studio compatibility</a>
+documentation are the sources for that distinction; reading a vendor's
+documentation is not a deployment run. Other listed provider details remain
+implementation questions to revalidate.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/ROADMAP.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

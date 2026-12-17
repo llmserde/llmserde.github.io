@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFC 0003: Focused launch and native Responses transport · LLMSerde</title>
+<meta name="description" content="RFC 0003: Focused launch and native Responses transport. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/rfcs/0003-launch-scope-and-responses-transport.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/rfcs/0003-launch-scope-and-responses-transport.html">
+<meta property="og:type" content="website"><meta property="og:title" content="RFC 0003: Focused launch and native Responses transport · LLMSerde">
+<meta property="og:description" content="RFC 0003: Focused launch and native Responses transport. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="RFC 0003: Focused launch and native Responses transport · LLMSerde">
+<meta name="twitter:description" content="RFC 0003: Focused launch and native Responses transport. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="../index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="../index.html">Home</a>
+<a href="../use.html">Use</a>
+<a href="../ecosystem.html">Integrate</a>
+<a href="../contract.html">The contract</a>
+<a href="../implement.html">Implement</a>
+<a href="../evidence.html">Evidence</a>
+<a href="../project.html">Project</a>
+<a href="../contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#problem">Problem</a></li><li><a href="#proposal">Proposal</a></li><li><a href="#what-this-breaks">What this breaks</a></li><li><a href="#alternatives">Alternatives</a></li><li><a href="#unresolved">Unresolved</a></li><li><a href="#launch-hardening">Launch hardening</a></li><li><a href="#superseded-in-part">Superseded in part</a></li></ol></nav><div class="doc-body"><h1 id="rfc-0003-focused-launch-and-native-responses-transport">RFC 0003: Focused launch and native Responses transport</h1><div class="source-status" aria-label="RFC status from source"><p>Status: accepted</p></div><details class="document-meta"><summary>Source identity · core 0.1.0 · acceptance-report/0.1</summary><p>Core package <code>0.1.0</code> · Report contract <code>acceptance-report/0.1</code></p><p>Source <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/rfcs/0003-launch-scope-and-responses-transport.md"><code>4baeb35cd646</code></a> · package availability is a separate <a href="../launch.html">release check</a>.</p></details><aside class="limits chronology"><strong>Chronology unresolved</strong><p>Editorial review date: <code>2026-09-20</code>. At pinned core <code>4baeb35cd64642fa8fd3c1d13feb648e3472aced</code>, these acceptance records are future-dated relative to that review and require maintainer clarification. Source wording is unchanged; the passage of time does not establish a maintainer decision.</p><ul><li><a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/rfcs/0003-launch-scope-and-responses-transport.md">0003-launch-scope-and-responses-transport</a>: <code>2026-10-01</code></li></ul></aside>
+<ul>
+<li>Status: accepted</li>
+<li>Date: 2026-09-06</li>
+<li>Accepted: 2026-10-01, maintainer decision (theovert), recorded in this document on <code>main</code></li>
+<li>Implementation: native Responses transport, CLI <code>responses</code> command and the
+  scoped provider set are implemented in 0.1.0 (see the index).</li>
+</ul>
+<h2 id="problem"><a class="heading-link" href="#problem" title="Link to this section">Problem</a></h2>
+<p>The adapter corpus covers OpenAI Chat, OpenAI Responses and Anthropic, but
+Responses cannot yet be executed through the client or CLI. Available adapters
+are easily mistaken for equally verified deployment targets. Unpublished
+packages also prevent a fresh consumer from using the ecosystem even when local
+tests pass.</p>
+<h2 id="proposal"><a class="heading-link" href="#proposal" title="Link to this section">Proposal</a></h2>
+<p>Launch a deliberately scoped first release: OpenAI Chat Completions, OpenAI
+Responses, and Anthropic Messages. Preserve existing optional adapters, but describe
+Google, Mistral, Qwen, Kimi, Ollama and llama.cpp as expansion candidates until
+each has traceable compatibility evidence. Corpus v1 is a fixture format,
+not a claim that every provider feature is supported.</p>
+<p>Expose <code>ResponsesClient::respond</code> and <code>respond_stream</code> behind an independent
+<code>openai-responses</code> feature. They use the existing <code>ResponseRequest</code>, <code>Response</code>
+and <code>ResponseStreamEvent</code> types. Do not implement <code>ProviderClient</code>: that trait
+is the canonical Chat contract. Reuse the transport SSE pump with a decoder
+callback; Responses streams must report EOF before a terminal event as an error.
+Unknown events, output items, reasoning and lifecycle statuses remain visible.</p>
+<p>Add a <code>responses</code> CLI command accepting a native JSON request file, with optional
+streaming as JSON lines. Full objects are the default output. Chat remains the
+canonical cross-provider command. Request mode is selected by the method/flag,
+not an ambiguous stream field in a supplied request.</p>
+<p>Publish RFCs and the launch/support policies as a small static site for
+llmserde.org. Keep the source in the core repository, with no runtime service,
+analytics or paid hosting dependency. Release readiness requires clean CI,
+registry-consumer checks and public documentation, not merely local tests.</p>
+<p>Non-streaming HTTP bodies default to 16 MiB for success and 64 KiB for errors,
+configurable through <code>ResponseLimits</code>. Oversized
+assembled SSE events fail explicitly instead of disappearing. The shared pump
+also cancels a blocked socket read when its receiver is dropped.</p>
+<h2 id="what-this-breaks"><a class="heading-link" href="#what-this-breaks" title="Link to this section">What this breaks</a></h2>
+<p>No existing API or command is removed. Responses larger than the new HTTP
+body cap are rejected; oversized error bodies retain status and retry metadata
+with an explicit body-unavailable marker. The CLI's all-providers feature gains
+Responses. Additional adapters retain their features; their launch support
+claims become explicitly limited. New API names remain provisional until merge.</p>
+<h2 id="alternatives"><a class="heading-link" href="#alternatives" title="Link to this section">Alternatives</a></h2>
+<ul>
+<li>Flatten Responses into Chat: loses ordered heterogeneous output and status.</li>
+<li>Add every vendor before launch: increases promises faster than evidence.</li>
+<li>Remove optional adapters: unnecessary breakage for existing consumers.</li>
+<li>Launch a website first: leaves installation and execution gaps behind it.</li>
+</ul>
+<h2 id="unresolved"><a class="heading-link" href="#unresolved" title="Link to this section">Unresolved</a></h2>
+<p>Maintainer review, registry trusted-publisher configuration, sibling checkout
+credentials, public visibility, and domain DNS.</p>
+<h2 id="launch-hardening"><a class="heading-link" href="#launch-hardening" title="Link to this section">Launch hardening</a></h2>
+<p>Configuration structs gain a response-limit field; direct struct literals need
+to supply it or use the constructors/builders. Debug formatting redacts caller
+strings and credentials, and authenticated clients disable redirects. Provider
+traits gain default completion-policy hooks so clean HTTP EOF cannot silently
+accept partial output. Core framing exposes pending UTF-8/event state and
+revisits deferred carriage returns at EOF.</p>
+<p>Schema normalization now measures structural depth independently of reference
+cycles, preserves boolean references, and compiles container type unions before
+container specialization. Grammar construction charges a bounded work budget
+before large literal allocations. These changes correct the behaviour
+described above; they do not expand the documented JSON Schema subset.</p>
+<h2 id="superseded-in-part"><a class="heading-link" href="#superseded-in-part" title="Link to this section">Superseded in part</a></h2>
+<p>The static site this RFC proposed keeping in the core repository now lives in
+<a href="https://github.com/llmserde/llmserde.github.io"><code>llmserde/llmserde.github.io</code></a>,
+which builds the published pages from this repository's <code>docs/</code> and <code>docs/rfcs/</code>
+at a pinned revision. The reasoning above is retained as written; only the
+location of the site source changed. No runtime service, analytics or paid
+hosting dependency was added.</p><nav class="related" aria-label="Related documents"><a href="index.html">All project RFCs</a><a href="../examples.html">Inspect reference examples</a><a href="../reproduce.html">Reproduce or challenge evidence</a></nav></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/rfcs/0003-launch-scope-and-responses-transport.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="../project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="../contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

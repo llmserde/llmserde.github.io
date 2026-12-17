@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valid JSON is not an accepted action · LLMSerde</title>
+<meta name="description" content="Follow an MCP tool proposal through original-schema validation, typed conversion and the host&#x27;s dispatch decision. Replay the checks offline.">
+<link rel="canonical" href="https://llmserde.org/valid-json-is-not-an-accepted-action.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/valid-json-is-not-an-accepted-action.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Valid JSON is not an accepted action · LLMSerde">
+<meta property="og:description" content="Follow an MCP tool proposal through original-schema validation, typed conversion and the host&#x27;s dispatch decision. Replay the checks offline.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Valid JSON is not an accepted action · LLMSerde">
+<meta name="twitter:description" content="Follow an MCP tool proposal through original-schema validation, typed conversion and the host&#x27;s dispatch decision. Replay the checks offline."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#one-value-several-questions">One value, several questions</a></li><li><a href="#when-a-typed-value-is-not-enough">When a typed value is not enough</a></li><li><a href="#replay-the-decision-not-the-action">Replay the decision, not the action</a></li><li><a href="#the-same-evidence-can-support-different-policies">The same evidence can support different policies</a></li><li><a href="#complete-json-is-not-completed-generation">Complete JSON is not completed generation</a></li><li><a href="#preserve-the-original-schema">Preserve the original schema</a></li><li><a href="#a-tool-error-is-a-result-not-an-absence">A tool error is a result, not an absence</a></li><li><a href="#bring-this-boundary-into-your-application">Bring this boundary into your application</a></li></ol></nav><div class="doc-body"><p class="eyebrow">02 / Hosts and integrators · Worked example</p><h1 id="valid-json-is-not-an-accepted-action">Valid JSON is not an accepted action</h1>
+
+<p class="lede">The model proposes. Your application owns its contract.</p>
+
+<p>An MCP host receives model-proposed arguments as text. The forecast tool needs
+a <code>ForecastArgs</code> struct with a location and a number of days. LLMSerde handles
+the parsing step; the host keeps its own schema checks and dispatch decision.</p>
+<p>The <a href="https://github.com/llmserde/llmserde-client/tree/c5b00c87c68e8a8894e389179ac2deb3734008d7/recipes/mcp-host">Rust MCP host recipe</a>
+shows the whole path. In its accepted fixture, streamed text becomes:</p>
+<pre tabindex="0"><code class="language-json">{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3}
+</code></pre>
+<p>The host parses the arguments, checks its original schema, deserializes a
+<code>ForecastArgs</code>, and revalidates the serialized value it will send. That value
+reaches <code>tools/call</code> once; the tool returns a fixed offline forecast. The
+application now has useful data and a record of how it was admitted.</p>
+<p>The tool's original schema is derived from the same Rust type used by the host
+and server. It declares a nonempty location, one to fourteen days and no unknown
+fields. The host retains it even when preparing a separate schema projection
+for the model. This is a synthetic, in-process SDK exchange, with no model or
+external tool request.</p>
+<p>The recipe uses <code>rmcp 3.13.0</code> with protocol revision <code>2026-07-28</code>. It demonstrates
+one Rust host integration; there is no shipped LLMSerde MCP adapter or claim of
+general MCP conformance.</p>
+<h2 id="one-value-several-questions"><a class="heading-link" href="#one-value-several-questions" title="Link to this section">One value, several questions</a></h2>
+<p>The useful boundary connects application-owned decisions without pretending
+they are one automatic validator:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Who performs it</th>
+<th>What it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parsing and evidence</td>
+<td>LLMSerde under the selected parsing policy</td>
+<td>Which text became a value, and what normalization or recovery occurred?</td>
+</tr>
+<tr>
+<td>Original-schema validation</td>
+<td>The host's chosen validator</td>
+<td>Does that parsed value satisfy the original tool contract?</td>
+</tr>
+<tr>
+<td>Typed conversion</td>
+<td>Serde in this Rust recipe</td>
+<td>Can the value become the application's <code>ForecastArgs</code>?</td>
+</tr>
+<tr>
+<td>Dispatch-value revalidation</td>
+<td>The host's chosen validator</td>
+<td>Does the serialized typed value still satisfy the original schema?</td>
+</tr>
+<tr>
+<td>Acceptance and dispatch</td>
+<td>The host</td>
+<td>Did the required completion, parsing, schema and binding checks pass?</td>
+</tr>
+</tbody>
+</table></div>
+<p>The parser report remains intact beside the host's records. Its <code>schema: not_run</code>
+does not change when the host performs validation. Permissions and other
+application rules still belong to the application.</p>
+<p>For ordinary model text, the <a href="getting-started.html#rust-deserialize-and-inspect">Rust quickstart</a>
+can deserialize directly into your type. Python and Node compose synchronous
+runtime decoders; their native type checks are not identical to Rust's. The
+recipe deliberately parses a generic value first so schema validation runs
+before a decoder can drop a field, insert a default or coerce a type.</p>
+<h2 id="when-a-typed-value-is-not-enough"><a class="heading-link" href="#when-a-typed-value-is-not-enough" title="Link to this section">When a typed value is not enough</a></h2>
+<p>Now change the proposal:</p>
+<pre tabindex="0"><code class="language-json">{&quot;location&quot;:&quot;Boston&quot;,&quot;days&quot;:30}
+</code></pre>
+<p>The JSON is valid. A Rust <code>u8</code> holds thirty. Deserialization can succeed. The
+contract still says no.</p>
+<p>An ordinary schema validator can reject this value. LLMSerde's contribution is
+getting text into a usable value under an explicit parsing policy, with the
+report the application can inspect alongside its validation result.</p>
+<h2 id="replay-the-decision-not-the-action"><a class="heading-link" href="#replay-the-decision-not-the-action" title="Link to this section">Replay the decision, not the action</a></h2>
+<p>The <a href="https://github.com/llmserde/llmserde-client/tree/c5b00c87c68e8a8894e389179ac2deb3734008d7/recipes/mcp-host">pinned recipe</a>
+contains this thirty-day proposal as a synthetic streaming fixture. Its test checks
+that the original-schema validator refuses <code>/days</code> and that <strong>zero tool calls
+are dispatched</strong>. Parsing acceptance and schema refusal are separate records.</p>
+<p>From that client source checkout, with its pinned sibling dependencies prepared
+and Cargo dependencies already fetched, replay just this case:</p>
+<pre tabindex="0"><code class="language-bash">cargo test --locked --offline --manifest-path recipes/mcp-host/Cargo.toml --test cases case_4_is_still_refused_at_step_7_against_the_original_schema -- --exact
+</code></pre>
+<p>This runs an in-process test, not a model request or a call to an external tool.
+It checks the fixture against explicit assertions; this page itself executes
+nothing. For setup and the complete suite, follow the recipe README.</p>
+<p>In your application, retain the actual raw argument text, relevant completion
+evidence, original schema, and identified parser, policy, decoder and validator
+configuration. Run those checks <strong>before</strong> dispatch. You can re-evaluate the
+captured output without asking the model again. LLMSerde does not
+automatically intercept calls, sandbox tools, authorize operations, undo effects
+or reproduce a live model's next response. Do not reconstruct supposed raw
+evidence by re-serializing an already-decoded value.</p>
+<h2 id="the-same-evidence-can-support-different-policies"><a class="heading-link" href="#the-same-evidence-can-support-different-policies" title="Link to this section">The same evidence can support different policies</a></h2>
+<p>Suppose the raw proposed arguments are:</p>
+<pre tabindex="0"><code class="language-text">Here are the arguments: {&quot;location&quot;:&quot;Paris&quot;,&quot;days&quot;:2,}
+</code></pre>
+<p>The general-purpose parser extracts the object and normalizes the trailing
+comma. Its report records both operations. An application may permit that for
+model prose and refuse it when it requires native argument text to be strict JSON.</p>
+<p>The recipe makes the choice explicit. Its <code>NativeStrict</code> profile refuses the prose prefix
+and the syntax normalization. A separately selected <code>TextAdmission</code> profile
+admits both, then runs the remaining checks. Both decisions are made from the
+same, unchanged parser evidence. The tests assert the paired decisions rather
+than rewriting the upstream report to justify either one.</p>
+<p>Legal JSON whitespace is not prose. A newline before and after an otherwise
+valid object is permitted by the JSON grammar and is admitted by <code>NativeStrict</code>,
+which inspects the actual prefix and suffix bytes rather than assuming that any
+selected span shorter than the input is suspect.</p>
+<blockquote>
+<p>Evidence describes what happened. Policy decides what to permit. Neither
+should silently rewrite the other.</p>
+</blockquote>
+<h2 id="complete-json-is-not-completed-generation"><a class="heading-link" href="#complete-json-is-not-completed-generation" title="Link to this section">Complete JSON is not completed generation</a></h2>
+<p>A stream can carry a complete argument object without carrying the successful
+terminal state the host requires. The recipe tests identical argument fragments
+with different completion evidence. Removing the terminal check changes its
+dispatch decision. This isolates the completion check from syntax; it does not
+measure how often a provider fails.</p>
+<h2 id="preserve-the-original-schema"><a class="heading-link" href="#preserve-the-original-schema" title="Link to this section">Preserve the original schema</a></h2>
+<p>You own this contract: author the JSON Schema yourself or generate it from
+your application types. You choose the validator, dialect and application rules;
+the model's preferred schema representation does not replace them.</p>
+<p>A generation-facing schema can differ from the application schema. Keep the
+original contract for local validation rather than assuming a projection has
+identical constraints.</p>
+<p>llmserde's projection report exposes the structural changes made by its own
+normalizer, per JSON pointer, without generating a grammar. It does not claim to
+reveal any provider's internal enforcement. The application keeps the original
+schema and validates the actual value against it.</p>
+<p>In the recipe, <code>days: 30</code> reaches the original-schema check and is refused. A
+negative control disables that check and shows that deserialization alone would
+not enforce the maximum. When the original-schema check passes, the host
+deserializes, then reserializes and revalidates the typed value. The value being
+sent must satisfy the contract, not merely an earlier representation of it.
+The exact scope is in the
+<a href="guarantees.html">schema guarantees</a>.</p>
+<h2 id="a-tool-error-is-a-result-not-an-absence"><a class="heading-link" href="#a-tool-error-is-a-result-not-an-absence" title="Link to this section">A tool error is a result, not an absence</a></h2>
+<p>After a request is sent, another set of distinctions has to survive. A tool may
+need more input. It may return a completed result flagged as an error. That
+error content may help the model correct its next proposal without ever
+becoming successful application data.</p>
+<p>The <a href="https://github.com/llmserde/llmserde-providers/tree/a37bddbb9c24efdf77be5d6f1adc5d1c492e977f/conformance/boundary">boundary suite</a>
+records admission, dispatch, interaction, result availability and outcome as
+separate decisions. Its tool-error case is available and unsuccessful. Its
+input-required case is a sent request awaiting input, not a refused dispatch.
+Nine replayable cases, plain JSON, authored policy decisions rather than claims
+about live provider reliability or MCP conformance.</p>
+<p>The recipe and the suite are different artifacts and are never presented as one
+experiment.</p>
+<h2 id="bring-this-boundary-into-your-application"><a class="heading-link" href="#bring-this-boundary-into-your-application" title="Link to this section">Bring this boundary into your application</a></h2>
+<p>The <a href="getting-started.html">language quickstarts</a> use the same forecast arguments
+to build objects in Rust, Python and TypeScript. They demonstrate parsing and
+type conversion; this recipe adds original-schema validation, completion and
+dispatch checks. The standalone parser also works on ordinary model responses,
+with no MCP dependency.</p>
+<p>The report helps distinguish what the model supplied from the parser's recorded
+selection and transformations. It does not measure every decoder effect:
+preservation remains unknown. Reproducible checks do not certify factual truth,
+authenticate reports, prove honest execution or grant permission to act.
+Retain private captured inputs deliberately, outside ordinary logs.</p>
+<p>The <a href="rfcs/0004-acceptance-report.html">acceptance contract</a> defines the record;
+<a href="reproduce.html">reproduction instructions</a> identify the commands and their
+scope. These source-backed demonstrations run offline and make no claim about
+live-provider reliability.</p>
+<p><a href="getting-started.html">Start with your language →</a> · <a href="reproduce.html">Reproduce the evidence →</a> · <a href="rfcs/0004-acceptance-report.html">Read the acceptance contract →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/valid-json-is-not-an-accepted-action.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

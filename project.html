@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared libraries. Independent applications. · LLMSerde</title>
+<meta name="description" content="Shared libraries. Independent applications.. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/project.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/project.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Shared libraries. Independent applications. · LLMSerde">
+<meta property="og:description" content="Shared libraries. Independent applications.. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Shared libraries. Independent applications. · LLMSerde">
+<meta name="twitter:description" content="Shared libraries. Independent applications.. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html" aria-current="page">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#the-model-proposes-the-application-decides">The model proposes. The application decides.</a></li><li><a href="#a-boundary-more-languages-can-share">A boundary more languages can share</a></li><li><a href="#before-you-depend-on-it">Before you depend on it</a></li><li><a href="#contribute-to-the-component-that-owns-the-behavior">Contribute to the component that owns the behavior</a></li><li><a href="#rfcs-explain-decisions">RFCs explain decisions</a></li><li><a href="#ownership-licences-and-recovery">Ownership, licences and recovery</a></li></ol></nav><div class="doc-body"><p class="eyebrow">Project</p><h1 id="shared-libraries-independent-applications">Shared libraries. Independent applications.</h1>
+
+<p>LLMSerde is building a common layer for applications that use LLMs: parsing,
+schema tools, provider conversion and optional transport, with language bindings,
+a CLI and test cases other implementations can reuse. These are separate
+components, not a framework that takes over the application.</p>
+<p>The immediate result can be small: a model reply becomes your application's
+object. The wider purpose is that each SDK, host and agent builder should not
+have to rediscover the same wire-format behavior or invent an incompatible way
+to explain a parsing decision. Share those mechanics; keep application policy
+above them. <a href="ecosystem.html#repository-responsibilities">Find the component for your job →</a></p>
+<h2 id="the-model-proposes-the-application-decides"><a class="heading-link" href="#the-model-proposes-the-application-decides" title="Link to this section">The model proposes. The application decides.</a></h2>
+<p>You may get a response through a provider SDK today and a local model tomorrow.
+Keep your target type, parsing configuration and original schema checked by your
+chosen validator. For supported Chat paths, the Rust provider codecs can also
+translate requests and replies into shared types; the optional client handles
+transport. <a href="provider-contract.html">One offline trial checks the same contract through five adapters</a>.
+This is portability of application checks, not equivalence of models, features
+or provider lifecycle. Standalone parsing still works with text from your own SDK.</p>
+<p>A report makes selection, normalization and explicit recovery inspectable. With
+captured input and identified configuration, a developer can reproduce a check
+without asking a model again. This helps separate a model's supplied text from
+the processing around it, while leaving unmeasured conversion effects marked
+unknown. The <a href="valid-json-is-not-an-accepted-action.html">MCP host recipe</a> makes
+this concrete: one Rust <code>ForecastArgs</code> type at both ends, the original tool
+schema retained, and a record of the checks before dispatch. It is an offline
+Rust demonstration; the wider MCP integration remains a proposal.</p>
+<h2 id="a-boundary-more-languages-can-share"><a class="heading-link" href="#a-boundary-more-languages-can-share" title="Link to this section">A boundary more languages can share</a></h2>
+<p>Rust deserializes into the caller's type. Python and Node compose their own
+runtime decoders over the shared core. The next ambition is that developers in
+other languages can do the same in process; <a href="ecosystem.html#more-languages-the-same-boundary">the C ABI is a proposal</a>,
+with no shipped artifact yet. Each runtime keeps its own type semantics.</p>
+<p>The <a href="rfcs/0004-acceptance-report.html">versioned acceptance contract</a> is also
+available as a design for independent implementations. Shared reference cases
+give two parsers a way to expose and investigate a disagreement. A common
+record is useful without claiming a standard, certification or identical
+behavior in every language.</p>
+<p>The provider corpus is another independent entry point: plain-JSON inputs,
+expectations derived from named source contracts, and reports with explicit
+scope. An SDK can use those cases without adopting the Rust types or calling
+an LLMSerde service. Cases are authored in <code>llmserde-providers</code> and exported to
+<code>llmserde-conformance</code>; the <a href="reproduce.html">reproduction guide</a> identifies the
+snapshot being checked. Shared fixtures are useful even when implementations
+make different architectural choices.</p>
+<h2 id="before-you-depend-on-it"><a class="heading-link" href="#before-you-depend-on-it" title="Link to this section">Before you depend on it</a></h2>
+<ul>
+<li>The <a href="ecosystem.html#repository-responsibilities">source repositories</a> are public.
+  Packages for 0.1.0 are unpublished. <a href="launch.html">Check release status</a>.</li>
+<li>One maintainer looks after the project. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/GOVERNANCE.md">Governance</a>
+  describes ownership. The project claims no independent adoption or endorsement.</li>
+<li>During 0.x, minor releases may include breaking changes with migration notes.
+  See the <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/COMPATIBILITY_POLICY.md">compatibility and deprecation policy</a>
+  for exceptions covering vendor changes and security fixes.</li>
+<li>Use the <a href="contact.html">contact page</a> for general questions or confidential
+  vulnerability reports. No response-time commitment applies to general questions.</li>
+</ul>
+<h2 id="contribute-to-the-component-that-owns-the-behavior"><a class="heading-link" href="#contribute-to-the-component-that-owns-the-behavior" title="Link to this section">Contribute to the component that owns the behavior</a></h2>
+<p>Start with a small input your application needs to handle. Compare it with
+<a href="examples.html">the parsing examples</a>, or replay the provider corpus against
+your own implementation without building Rust. The
+<a href="ecosystem.html#repository-responsibilities">repository responsibilities</a> identify
+where each behavior belongs. A useful report
+includes the component and version, a small input, the observed value or
+rejection, the expected behavior and the reason for that expectation. Remove
+credentials and confidential application data from examples.</p>
+<p>For provider cases, distinguish the protocol from the implementation serving it.
+Record provenance and whether a payload is a copied example, a synthetic case
+derived from a contract or a redacted live capture. Add cases to the canonical
+corpus in providers; the conformance repository is generated from it.</p>
+<p>The <a href="contributing.html">contributor setup guide</a> describes local development.
+Open an issue or submit a pull request in the repository that owns the
+behavior. Send vulnerability reports privately through the <a href="contact.html#reporting-a-suspected-vulnerability">security contact</a>.</p>
+<h2 id="rfcs-explain-decisions"><a class="heading-link" href="#rfcs-explain-decisions" title="Link to this section">RFCs explain decisions</a></h2>
+<p>The <a href="rfcs/index.html">RFC series</a> explains decisions behind the APIs:
+<a href="rfcs/0004-acceptance-report.html">0004</a> defines the parsing report,
+<a href="rfcs/0005-mcp-acceptance-boundary.html">0005</a> proposes the wider MCP integration
+around the implemented Rust recipe, and
+<a href="rfcs/0006-typed-admission-across-languages.html">0006</a> proposes the C ABI.
+Read each document's status and implementation evidence. Future-dated decision
+records are flagged in the notebook; a planned date is not a historical event.</p>
+<p>Ordinary changes use pull-request review. Changes to public APIs, approximation
+policy or provider contracts should explain the compatibility impact and carry
+discriminating tests.</p>
+<h2 id="ownership-licences-and-recovery"><a class="heading-link" href="#ownership-licences-and-recovery" title="Link to this section">Ownership, licences and recovery</a></h2>
+<p><a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/GOVERNANCE.md">Governance</a> records maintainer responsibilities and how
+maintainership can expand. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/MAINTAINING.md">Maintenance procedures</a> describe
+release and recovery work. Those documents make ownership inspectable; they do
+not establish that every operational launch gate has already passed.</p>
+<p>Project code uses MIT OR Apache-2.0. Third-party examples and native dependencies
+retain their own attribution and notices; project licensing does not relicense
+that material. These licences permit independent use and forks, including
+commercial use subject to their terms. They do not prohibit proprietary
+derivatives.</p>
+<p><a href="contact.html">Contact and security routes</a> · <a href="launch.html">Current release status</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/project.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

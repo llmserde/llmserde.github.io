@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the boundary. · LLMSerde</title>
+<meta name="description" content="A reading map of the LLMSerde contract: the standards it relies on, the definitions it adds, the proposals still open, and the exact artifact set.">
+<link rel="canonical" href="https://llmserde.org/contract.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/contract.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Read the boundary. · LLMSerde">
+<meta property="og:description" content="A reading map of the LLMSerde contract: the standards it relies on, the definitions it adds, the proposals still open, and the exact artifact set.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Read the boundary. · LLMSerde">
+<meta name="twitter:description" content="A reading map of the LLMSerde contract: the standards it relies on, the definitions it adds, the proposals still open, and the exact artifact set."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html" aria-current="page">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#start-here">Start here</a></li><li><a href="#the-vocabulary-llmserde-uses">The vocabulary LLMSerde uses</a></li><li><a href="#the-acceptance-envelope">The acceptance envelope</a></li><li><a href="#fixtures-come-from-vendors-not-from-the-implementation">Fixtures come from vendors, not from the implementation</a></li><li><a href="#the-projection-report">The projection report</a></li><li><a href="#host-decisions-kept-apart">Host decisions, kept apart</a></li><li><a href="#in-process-by-construction">In process, by construction</a></li><li><a href="#what-remains-provisional">What remains provisional</a></li><li><a href="#evidence-boundary">Evidence boundary</a></li><li><a href="#exact-artifact-set">Exact artifact set</a></li></ol></nav><div class="doc-body"><p class="eyebrow">The contract / Reading map</p><h1 id="read-the-boundary">Read the boundary.</h1>
+
+<p class="lede">Existing standards. Definitions LLMSerde adds. Proposals still open. Keep all three distinct.</p>
+
+<div class="status-block">
+<p>See the <a href="#exact-artifact-set">exact artifact set</a> for the package, report and corpus versions. The normative documents are the <a href="rfcs/index.html">project RFCs</a> and the contract files they cite; a contradiction here is a website defect, not a change to the contract. Project RFCs are decisions of this project, not IETF standards or certification.</p>
+</div>
+
+<h2 id="start-here"><a class="heading-link" href="#start-here" title="Link to this section">Start here</a></h2>
+<p>Read one input and its report on the <a href="examples.html">examples notebook</a>. Then
+read <a href="rfcs/0004-acceptance-report.html">RFC 0004</a>, the acceptance contract, in
+this order: the <a href="rfcs/0004-acceptance-report.html#promise">promise</a>, <a href="rfcs/0004-acceptance-report.html#select-once-then-decode">select
+once, then decode</a>,
+<a href="rfcs/0004-acceptance-report.html#check-before-conversion">check before conversion</a>,
+<a href="rfcs/0004-acceptance-report.html#inspect-the-evidence">inspect the evidence</a>.
+Then choose the evidence for your role on <a href="implement.html">Implement</a>.</p>
+<h3 id="take-the-parser-contract-with-you"><a class="heading-link" href="#take-the-parser-contract-with-you" title="Link to this section">Take the parser contract with you</a></h3>
+<p>The <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/contract/README.md#use-the-standalone-bundle">standalone bundle instructions</a>
+build a ZIP from an identified source checkout. It includes RFC 0004, the
+JSON Schema, fixture inputs, complete expected envelopes, licenses and
+checksums. With Python alone you can inspect a reference rejection or compare
+one record produced by your own implementation.</p>
+<p><strong>What does a match prove?</strong> The supplied record agrees with the reference for
+that input and policy. Copying the expected envelope also passes. To establish
+who ran the checks and what they observed, retain separate execution evidence.
+The same truncated input has two expectations because callers can choose strict
+rejection or explicit repair. <a href="examples.html#truncation">Compare the two policies →</a></p>
+<p class="category">A / Existing standards and tools LLMSerde relies on</p>
+
+<h2 id="the-vocabulary-llmserde-uses"><a class="heading-link" href="#the-vocabulary-llmserde-uses" title="Link to this section">The vocabulary LLMSerde uses</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Defined by</th>
+<th>How LLMSerde uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSON text, including the whitespace a value may carry</td>
+<td>RFC 8259</td>
+<td>The parser's effective syntax; strict whole-input JSON is a policy a host applies from the report, not a new grammar</td>
+</tr>
+<tr>
+<td>JSON Schema validation</td>
+<td>JSON Schema, including Draft 2020-12</td>
+<td>Report-returning parsing leaves <code>checks.schema: not_run</code>; choose your validator and dialect. Python/Node also have a separate <code>validate()</code> convenience API without a report</td>
+</tr>
+<tr>
+<td>Typed deserialization in Rust</td>
+<td>Serde</td>
+<td><code>from_llm_with_report::&lt;T&gt;</code> hands the selected, checked value to your <code>Deserialize</code> type</td>
+</tr>
+<tr>
+<td>Provider structured output and strict tool schemas</td>
+<td>Each provider's own API contract</td>
+<td>Codecs convert requests and replies. The separate schema normalizer reports its projection changes; codecs do not automatically run it</td>
+</tr>
+<tr>
+<td>Tool and context exchange</td>
+<td>Model Context Protocol, revision 2026-07-28, through the official Rust SDK</td>
+<td>Used by one host recipe; the parser has no MCP dependency</td>
+</tr>
+<tr>
+<td>Event streams</td>
+<td>WHATWG server-sent events; newline-delimited JSON</td>
+<td>Framing and assembly with explicit size limits; provider semantics are layered above</td>
+</tr>
+</tbody>
+</table></div>
+<p>These standards and tools remain distinct from the application's acceptance
+policy. Parsing can extract and normalize text, and can reject otherwise valid
+JSON for duplicate keys, numeric limits or resource limits. Schema conformance
+is a separate check. The <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/INTEGRATION-REFERENCE.md#python-and-node-entry-points">integration reference</a>
+distinguishes the report APIs from the bindings' value-only schema helpers.</p>
+<p class="category">B / Definitions LLMSerde adds</p>
+
+<h2 id="the-acceptance-envelope"><a class="heading-link" href="#the-acceptance-envelope" title="Link to this section">The acceptance envelope</a></h2>
+<p>A value comes back with a report, and the report is a versioned JSON contract
+with golden cases, so it can cross a process, a language or an implementation
+boundary unchanged.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>What it fixes</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Select once, then decode</td>
+<td>More than one discovered candidate is refused before any is tried; explicit <code>first</code> or <code>last</code> selects by source order; a type rejection never triggers a search for another value</td>
+<td><a href="rfcs/0004-acceptance-report.html#select-once-then-decode">RFC 0004 §select once</a></td>
+</tr>
+<tr>
+<td>Check before conversion</td>
+<td>Duplicate decoded names, including escaped equivalents, and integers outside the safe range are rejected before a map or your type is built</td>
+<td><a href="rfcs/0004-acceptance-report.html#check-before-conversion">RFC 0004 §check before conversion</a></td>
+</tr>
+<tr>
+<td>Inspect the evidence</td>
+<td>Byte spans for the selection, stable operation codes for extraction, normalization, salvage and repair, and per-check results that distinguish <code>passed</code>, <code>failed</code> and <code>not_run</code></td>
+<td><a href="rfcs/0004-acceptance-report.html#inspect-the-evidence">RFC 0004 §inspect the evidence</a></td>
+</tr>
+<tr>
+<td>Recovery is opt-in and reported</td>
+<td>Truncation repair and nested salvage are off by default; a recovered value carries the <code>recovered</code> disposition through serialization</td>
+<td><a href="rfcs/0001-approximations-are-opt-in.html">RFC 0001</a> · <a href="rfcs/0004-acceptance-report.html#recovery-and-consumer-boundaries">RFC 0004 §recovery</a></td>
+</tr>
+<tr>
+<td>Preservation is unknown unless proven</td>
+<td>A custom decoder can drop or coerce; the report says <code>unknown</code> rather than implying no loss</td>
+<td><a href="rfcs/0004-acceptance-report.html#inspect-the-evidence">RFC 0004 §inspect the evidence</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The same envelope is produced by the Rust core, the Python and Node bindings and
+the CLI, and checked against eighteen reference cases.</p>
+<h2 id="fixtures-come-from-vendors-not-from-the-implementation"><a class="heading-link" href="#fixtures-come-from-vendors-not-from-the-implementation" title="Link to this section">Fixtures come from vendors, not from the implementation</a></h2>
+<p>Every provider case records its provenance and an expectation stated
+independently of what the code returns. Cases include synthetic payloads derived
+from named vendor contracts, not only copied vendor examples or live captures.
+Assertions are structural or executable,
+never substring matches, and every harness carries a case that proves it can
+fail. The replay report vocabulary is <code>pass</code>, <code>fail</code>, <code>unsupported</code> and
+<code>not_run</code>, with preservation reported on a separate axis.
+<a href="rfcs/0002-fixtures-come-from-vendors.html">RFC 0002</a> · <a href="reproduce.html#replay-the-provider-corpus">Replay the corpus →</a></p>
+<h2 id="the-projection-report"><a class="heading-link" href="#the-projection-report" title="Link to this section">The projection report</a></h2>
+<p>A provider-facing schema is a projection of yours. LLMSerde's normalizer can
+seal objects, rewrite required sets and remove keywords a strict subset does not
+support, and it reports observed changes at JSON pointers without generating a
+grammar. Reference expansion is summarized; changes inside the expanded subtree
+are not exhaustively itemized. Keep the original schema for instance validation.
+The report describes this normalizer, not a provider's internal
+enforcement, and it is not validation. Keep the original schema for that.
+<a href="guarantees.html">Schema guarantees →</a></p>
+<h2 id="host-decisions-kept-apart"><a class="heading-link" href="#host-decisions-kept-apart" title="Link to this section">Host decisions, kept apart</a></h2>
+<p>Two definitions live in the recipe and the boundary suite rather than in the
+parser contract, and are labelled as such. A host's <strong>argument profile</strong> applies
+strictness from the report's own evidence: <code>NativeStrict</code> admits a value only
+with JSON whitespace around it and no normalization; <code>TextAdmission</code> lifts that
+for model prose. The <strong>boundary suite</strong> records five separate decisions for a
+tool call: admission, dispatch, interaction, result availability and outcome, so
+that a request awaiting input is never mistaken for a refused one, and an error
+result is available yet unsuccessful.
+<a href="valid-json-is-not-an-accepted-action.html">Walk through the recipe →</a> · <a href="rfcs/0005-mcp-acceptance-boundary.html">RFC 0005</a></p>
+<h2 id="in-process-by-construction"><a class="heading-link" href="#in-process-by-construction" title="Link to this section">In process, by construction</a></h2>
+<p>The parser crates carry no HTTP client and no async runtime. Transport lives in
+exactly one crate, and a layering test fails if that ever changes. Nothing
+routes traffic through a gateway the application does not own.
+<a href="architecture.html">Architecture →</a></p>
+<p class="category">C / Proposals, not shipped</p>
+
+<h2 id="what-remains-provisional"><a class="heading-link" href="#what-remains-provisional" title="Link to this section">What remains provisional</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Proposal</th>
+<th>Status</th>
+<th>What exists today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A wider MCP integration beyond one recipe</td>
+<td><a href="rfcs/0005-mcp-acceptance-boundary.html">RFC 0005</a>, draft</td>
+<td>One offline Rust host recipe with <code>rmcp 3.13.0</code>; no <code>llmserde-mcp</code> package, no MCP conformance claim</td>
+</tr>
+<tr>
+<td>Typed admission in C++, Java, Go and C# through a C ABI</td>
+<td><a href="rfcs/0006-typed-admission-across-languages.html">RFC 0006</a>, draft</td>
+<td>Rust, Python and Node only; the envelope's structural-equivalence rule is defined, no header or library is built</td>
+</tr>
+<tr>
+<td>The acceptance envelope as a contract a second, independent parser implements</td>
+<td>Direction stated in <a href="project.html">Project</a></td>
+<td>The contract files and reference cases; no independent implementation exists</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="evidence-boundary"><a class="heading-link" href="#evidence-boundary" title="Link to this section">Evidence boundary</a></h2>
+<p>Passing the reference cases establishes that an implementation produces the
+expected envelope for those inputs. Replaying the corpus establishes that a
+decoder observes what the vendor's documented wire format says. Passing the
+boundary suite establishes that a host records the five decisions the suite
+expects. None of it establishes live provider behaviour, preservation through an
+opaque decoder, external adoption or conformance to any external standard.
+<a href="reproduce.html#what-passing-does-and-does-not-establish">What passing does and does not establish →</a></p>
+<h2 id="exact-artifact-set"><a class="heading-link" href="#exact-artifact-set" title="Link to this section">Exact artifact set</a></h2>
+<p class="digest">Core revision <a href="https://github.com/llmserde/llmserde/tree/4baeb35cd64642fa8fd3c1d13feb648e3472aced"><code>4baeb35cd64642fa8fd3c1d13feb648e3472aced</code></a> · package <code>0.1.0</code> · report contract <code>acceptance-report/0.1</code> · corpus format <code>v1</code>. The revisions each package was validated against are pinned in every repository's <code>release/manifest.json</code>.</p>
+
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Count</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance contract reference cases</td>
+<td>18 inputs with expected envelopes</td>
+<td><code>contract/</code> in the core repository</td>
+</tr>
+<tr>
+<td>Provider corpus, format v1</td>
+<td>30 authoring cases, 5 wire protocols, 7 implementations. Reference replay returned 27 pass and 3 unsupported.</td>
+<td><a href="reproduce.html#replay-the-provider-corpus">Reproduce from the identified mirror or its authoring source</a></td>
+</tr>
+<tr>
+<td>MCP-boundary suite</td>
+<td>9 cases, a sibling suite never added to the corpus count</td>
+<td><code>llmserde-providers/conformance/boundary</code></td>
+</tr>
+<tr>
+<td>MCP host recipe</td>
+<td>33 offline host tests on the 26 November candidate</td>
+<td><a href="reproduce.html#run-the-mcp-host-recipe">Recipe revision and commands</a></td>
+</tr>
+<tr>
+<td>External SDK bridge</td>
+<td>7 Chat cases, including 2 synthetic vLLM cases. The other 23 corpus cases were outside this replay.</td>
+<td><a href="https://github.com/llmserde/llmserde-conformance/tree/62bd44309a81e82e246d7f430b227ac910ecdb6c/examples/openai_sdk">Project-maintained SDK bridge and its mock transport</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Counts describe the current artifacts, not certification strength.
+<a href="reproduce.html">Reproduce every one of them →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/contract.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

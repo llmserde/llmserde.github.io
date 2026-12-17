@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://llmserde.org/examples.html</loc></url>
+<url><loc>https://llmserde.org/</loc></url>
+<url><loc>https://llmserde.org/ecosystem.html</loc></url>
+<url><loc>https://llmserde.org/contact.html</loc></url>
+<url><loc>https://llmserde.org/valid-json-is-not-an-accepted-action.html</loc></url>
+<url><loc>https://llmserde.org/project.html</loc></url>
+<url><loc>https://llmserde.org/use.html</loc></url>
+<url><loc>https://llmserde.org/contract.html</loc></url>
+<url><loc>https://llmserde.org/implement.html</loc></url>
+<url><loc>https://llmserde.org/provider-contract.html</loc></url>
+<url><loc>https://llmserde.org/getting-started.html</loc></url>
+<url><loc>https://llmserde.org/support.html</loc></url>
+<url><loc>https://llmserde.org/compatibility.html</loc></url>
+<url><loc>https://llmserde.org/evidence.html</loc></url>
+<url><loc>https://llmserde.org/roadmap.html</loc></url>
+<url><loc>https://llmserde.org/guarantees.html</loc></url>
+<url><loc>https://llmserde.org/contributing.html</loc></url>
+<url><loc>https://llmserde.org/launch.html</loc></url>
+<url><loc>https://llmserde.org/acceptance-evidence.html</loc></url>
+<url><loc>https://llmserde.org/architecture.html</loc></url>
+<url><loc>https://llmserde.org/reproduce.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/index.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/0000-template.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/0001-approximations-are-opt-in.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/0002-fixtures-come-from-vendors.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/0003-launch-scope-and-responses-transport.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/0004-acceptance-report.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/0005-mcp-acceptance-boundary.html</loc></url>
+<url><loc>https://llmserde.org/rfcs/0006-typed-admission-across-languages.html</loc></url>
+</urlset>

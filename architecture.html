@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · LLMSerde</title>
+<meta name="description" content="Architecture. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/architecture.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/architecture.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Architecture · LLMSerde">
+<meta property="og:description" content="Architecture. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Architecture · LLMSerde">
+<meta name="twitter:description" content="Architecture. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#why-one-crate-per-concern">Why one crate per concern?</a></li><li><a href="#crate-boundaries">Crate boundaries</a></li><li><a href="#dependency-graph">Dependency graph</a></li><li><a href="#design-principles">Design principles</a></li><li><a href="#recommended-streaming-composition">Recommended streaming composition</a></li><li><a href="#license">License</a></li></ol></nav><div class="doc-body"><p class="eyebrow">02 / Integrators · Components</p><h1 id="architecture">Architecture</h1>
+<h2 id="why-one-crate-per-concern"><a class="heading-link" href="#why-one-crate-per-concern" title="Link to this section">Why one crate per concern?</a></h2>
+<p><code>llmserde</code> started as a single crate that did two things:</p>
+<ol>
+<li><strong>Sanitization</strong> — extract, normalize, and parse the messy JSON that LLMs produce.</li>
+<li><strong>Provider adapters</strong> — convert between canonical Rust types and provider-specific wire formats (OpenAI, Anthropic, Google, etc.).</li>
+</ol>
+<p>These two concerns have different audiences, dependency footprints, and release cadences. Combining them forced every user to pay the compile-time cost of provider types even when they only needed the sanitizer, and it made the crate's identity confusing: was it a JSON-repair library or an LLM API compatibility layer?</p>
+<p>The split separates these concerns into five focused library crates, with the binary and the language bindings alongside them:</p>
+<pre tabindex="0"><code>llmserde                  ← broken LLM JSON in, typed Rust value out
+llmserde-typed            ← smallest ergonomic typed API over llmserde
+llmserde-providers        ← canonical chat types + provider adapters
+llmserde-client           ← HTTP transport: actually send the request
+llmserde-jsonschema       ← JSON Schema generation for structured outputs
+llmserde-cli              ← the human surface over the libraries
+llmserde-bindings         ← the Python and Node parsing surface
+</code></pre>
+<h2 id="crate-boundaries"><a class="heading-link" href="#crate-boundaries" title="Link to this section">Crate boundaries</a></h2>
+<h3 id="llmserde"><a class="heading-link" href="#llmserde" title="Link to this section"><code>llmserde</code></a></h3>
+<p>The core crate. Owns the three-stage sanitization pipeline (extract → normalize → parse), protocol-neutral SSE field parsing, SSE event assembly, protocol-shaped reconnect policy, and incompleteness/truncation tooling. Zero-copy where possible, no HTTP, no async.</p>
+<p>Dependencies: <code>serde</code>, <code>serde_json</code>, <code>memchr</code>, <code>thiserror</code>, <code>tracing</code>. Optional: <code>json5</code>.</p>
+<p>Provider features (<code>openai</code>, <code>anthropic</code>, etc.) are convenience re-exports that pull in <code>llmserde-providers</code> as an optional dependency. With <code>default-features = false</code>, the crate compiles with only the sanitizer.</p>
+<p>The facade preserves existing imports; it does not move provider implementation
+into core. Features name protocol groups, not every deployment: <code>openai</code> also
+exposes llama.cpp and vLLM. <code>all-providers</code> here enables the five Chat groups;
+native Responses is selected directly in <code>llmserde-providers</code> or
+<code>llmserde-client</code> with <code>openai-responses</code>. Core disables provider dependency
+defaults, so <code>anthropic</code>-only and <code>schema</code>-only consumers do not acquire OpenAI
+adapters. <code>scripts/verify-feature-consumers.py</code> checks isolated consumer graphs;
+core's own all-provider dev dependencies must not mask a feature leak.</p>
+<h3 id="llmserde-typed"><a class="heading-link" href="#llmserde-typed" title="Link to this section"><code>llmserde-typed</code></a></h3>
+<p>Thin ergonomic wrapper over <code>llmserde</code>. Exposes the smallest intended developer-facing API for typed parsing without owning any parsing internals, provider logic, schema generation, or runtime orchestration.</p>
+<p>Depends on <code>llmserde</code> and reuses its <code>ParseConfig</code> and <code>SanitizeError</code> directly.</p>
+<h3 id="llmserde-providers"><a class="heading-link" href="#llmserde-providers" title="Link to this section"><code>llmserde-providers</code></a></h3>
+<p>Owns all provider logic:</p>
+<ul>
+<li>Canonical types: <code>ChatRequest</code>, <code>ChatResponse</code>, <code>ChatStreamChunk</code>, <code>Message</code>, <code>ToolCall</code>, etc.</li>
+<li>Conversion traits: <code>IntoProviderRequest</code>, <code>FromProviderResponse</code>, <code>FromProviderStreamEvent</code>.</li>
+<li>Stream decoding and accumulation: <code>GenericStreamDecoder</code>, <code>StreamDecoder</code>, <code>StreamAccumulator</code>.</li>
+<li>Provider adapters: OpenAI, Anthropic, Google Gemini, Mistral, Ollama, llama.cpp and vLLM Chat.</li>
+</ul>
+<p><code>llmserde-providers</code> intentionally does <strong>not</strong> own transport or transcript concerns. No HTTP, no auth, no retry loops, no UI event model, no transcript persistence, and no resume-time repair logic. Transport lives one crate up, in <code>llmserde-client</code>.</p>
+<p>For vLLM, native <code>reasoning</code> fields map to canonical <code>reasoning_content</code> here,
+including streamed deltas and the reverse conversion for request messages.
+The existing stream accumulator consumes those canonical fields; the client
+does not duplicate the mapping. The CLI selects the client and presents its
+results. Core parsing, typed conversion, schema utilities and Python/Node
+decoders require no vLLM-specific behavior.</p>
+<p><code>llmserde-providers</code> has no runtime dependency on <code>llmserde</code> (only a path-only dev-dependency for tests), so the two crates are independent at runtime and cannot form a cycle. Provider conversion errors are explicit (<code>ConvertError</code>) rather than silently coercing unsupported features.</p>
+<h3 id="llmserde-client"><a class="heading-link" href="#llmserde-client" title="Link to this section"><code>llmserde-client</code></a></h3>
+<p>The transport layer, and the only crate in the family permitted an HTTP dependency. Owns the reqwest/rustls client, endpoint and header assembly, status and <code>Retry-After</code> classification, and the SSE pump that feeds <code>llmserde</code>'s frame parser into a provider's stream decoder.</p>
+<p>Providers whose chat endpoint is a single POST URL share one generic <code>ChatCompletionsClient&lt;P&gt;</code>; Anthropic and Google get their own clients because they differ in ways the generic shape cannot express — <code>x-api-key</code> auth, and a model encoded in the URL path.</p>
+<p>It stops at one interaction. No retry loops (<code>ClientError::should_retry</code> classifies, the caller decides), no model aliases, no conversation state, no tools, no graph. Composing model calls into application behaviour belongs above this crate, and keeping it out is what lets the transport be embedded on its own.</p>
+<p>Depends on <code>llmserde</code> and <code>llmserde-providers</code>.</p>
+<p>Its human surface is <code>llmserde-cli</code>, which depends on both <code>llmserde-client</code> and <code>llmserde</code> — a diamond, deliberately: <code>sanitize</code> and <code>validate</code> need no network and start no async runtime, while <code>chat</code> and <code>stream</code> go through the client. The CLI implements no transport and stops short of orchestration; <code>chat</code> belongs there, <code>agent</code>/<code>graph</code>/<code>workflow</code> do not.</p>
+<h3 id="llmserde-jsonschema"><a class="heading-link" href="#llmserde-jsonschema" title="Link to this section"><code>llmserde-jsonschema</code></a></h3>
+<p>Standalone JSON Schema generation. Owns <code>json_schema_for::&lt;T&gt;()</code> and the raw schema-generation dependency on <code>schemars</code>. Provider-facing <code>ResponseFormat::JsonSchema</code> construction lives in <code>llmserde-providers::schema</code> and reuses this crate behind the <code>schema</code> feature.</p>
+<p>It also owns the constrained-output projection and its report: <code>normalize_for_constrained_output_with_report</code> returns the projected schema together with the structural diff against the original, without compiling a grammar. See <a href="guarantees.html">schema guarantees</a>.</p>
+<h3 id="llmserde-cli"><a class="heading-link" href="#llmserde-cli" title="Link to this section"><code>llmserde-cli</code></a></h3>
+<p>The single binary over the libraries: offline <code>sanitize</code>, <code>validate</code>, <code>batch</code> and <code>preflight</code> need no network, while <code>chat</code>, <code>stream</code> and <code>responses</code> go through <code>llmserde-client</code>. It implements no transport and no orchestration of its own.</p>
+<h3 id="llmserde-bindings"><a class="heading-link" href="#llmserde-bindings" title="Link to this section"><code>llmserde-bindings</code></a></h3>
+<p>The Python wheel and npm addon. They expose the core parsing subset and the <code>acceptance-report/0.1</code> envelope over the native library. They do not expose the Rust client's provider APIs, call models or execute tools.</p>
+<h3 id="recipes"><a class="heading-link" href="#recipes" title="Link to this section">Recipes</a></h3>
+<p>Executable recipes live in a <code>recipes/</code> directory in the repository whose surface they demonstrate, never in a library graph: <code>llmserde-client/recipes/mcp-host</code> for the Rust MCP host boundary, and <code>llmserde-bindings/recipes/</code> for the Pydantic and Zod callback recipes. A recipe is excluded from its host workspace, is never published, and no llmserde library depends on one.</p>
+<h2 id="dependency-graph"><a class="heading-link" href="#dependency-graph" title="Link to this section">Dependency graph</a></h2>
+<pre tabindex="0"><code>llmserde-typed ───────────────→ llmserde ──(optional)──→ llmserde-providers ──(optional)──→ llmserde-jsonschema
+                                     │                         │                                   │
+                                     └── serde                 └── serde, serde_json, thiserror    └── schemars, serde, serde_json
+                                     ↑                         ↑
+                                     └──── llmserde-client ────┘
+                                                │
+                                                └── reqwest, rustls, tokio  ← the family's only transport dependencies
+</code></pre>
+<p>There are no circular dependencies. Each crate can be published and consumed independently. <code>llmserde-cli</code> sits on top of this graph and <code>llmserde-bindings</code> on top of the core; neither is depended on by a library.</p>
+<h2 id="design-principles"><a class="heading-link" href="#design-principles" title="Link to this section">Design principles</a></h2>
+<ol>
+<li><strong>Transport is opt-in, and lives in exactly one crate.</strong> Every crate here except <code>llmserde-client</code> is pure data transformation or thin ergonomic delegation: no HTTP, no async, no runtime. A caller who wants to bring their own HTTP client still can, and pays nothing for the one shipped here. <code>llmserde-client</code> is the single place <code>reqwest</code>, <code>rustls</code> and <code>tokio</code> are allowed, which is what keeps that choice available -- and <code>llmserde-client/tests/layering.rs</code> fails if a transport crate ever appears in <code>llmserde-providers</code>.</li>
+<li><strong>Explicit over silent.</strong> Provider conversions that cannot preserve caller intent return errors, not fallbacks.</li>
+<li><strong>Zero-copy where possible.</strong> The normalizer returns <code>Cow::Borrowed</code> when input is already clean. The SSE frame parser minimizes allocations, and provider-aware decoding is layered above it.</li>
+<li><strong>Feature-gated compilation.</strong> Unused providers add zero compile-time cost.</li>
+</ol>
+<h2 id="recommended-streaming-composition"><a class="heading-link" href="#recommended-streaming-composition" title="Link to this section">Recommended streaming composition</a></h2>
+<p>The intended streaming stack is:</p>
+<pre tabindex="0"><code class="language-text">transport / HTTP client        &lt;- llmserde-client, or your own
+  -&gt; llmserde::SseFrameParser + SseEventAssembler
+  -&gt; llmserde_providers::stream::GenericStreamDecoder
+  -&gt; ChatStreamChunk (canonical deltas)
+  -&gt; llmserde_providers::stream::StreamAccumulator
+  -&gt; ChatResponse
+</code></pre>
+<p>Everything above the transport line is crate scope. Everything below it is downstream application scope:</p>
+<ul>
+<li>reconnect orchestration beyond protocol policy</li>
+<li>heartbeat/liveness timers</li>
+<li>transcript or resume repair</li>
+<li>UI-specific stream state such as “thinking” or “tool-input”</li>
+</ul>
+<h2 id="license"><a class="heading-link" href="#license" title="Link to this section">License</a></h2>
+<p>Dual-licensed under <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/LICENSE-MIT">MIT</a> or <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/LICENSE-APACHE">Apache-2.0</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/ARCHITECTURE.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · LLMSerde</title>
+<meta name="description" content="Parse model-proposed JSON arguments into your own application objects. Runnable Rust, Python and TypeScript examples, with explicit runtime checks.">
+<link rel="canonical" href="https://llmserde.org/getting-started.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/getting-started.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Getting started · LLMSerde">
+<meta property="og:description" content="Parse model-proposed JSON arguments into your own application objects. Runnable Rust, Python and TypeScript examples, with explicit runtime checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Getting started · LLMSerde">
+<meta name="twitter:description" content="Parse model-proposed JSON arguments into your own application objects. Runnable Rust, Python and TypeScript examples, with explicit runtime checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#from-proposed-json-arguments-to-your-object">From proposed JSON arguments to your object</a></li><li><a href="#install">Install</a></li><li><a href="#rust-deserialize-and-inspect">Rust: deserialize and inspect</a></li><li><a href="#python-compose-a-runtime-decoder">Python: compose a runtime decoder</a></li><li><a href="#typescript-infer-from-runtime-validation">TypeScript: infer from runtime validation</a></li><li><a href="#use-your-existing-runtime-validator">Use your existing runtime validator</a></li><li><a href="#own-your-contract">Own your contract</a></li><li><a href="#read-the-report">Read the report</a></li><li><a href="#recovery-requires-a-decision">Recovery requires a decision</a></li><li><a href="#inspect-a-cli-result">Inspect a CLI result</a></li><li><a href="#call-a-model">Call a model</a></li><li><a href="#use-native-responses">Use native Responses</a></li><li><a href="#rust-entry-points">Rust entry points</a></li><li><a href="#competing-actions-and-numeric-identities">Competing actions and numeric identities</a></li><li><a href="#more-offline-and-existing-provider-paths">More offline and existing-provider paths</a></li></ol></nav><div class="doc-body"><p class="eyebrow">01 / Application authors · Guide</p><h1 id="getting-started">Getting started</h1>
+<p>Your model speaks text. Your application speaks types. LLMSerde brings the
+model's JSON into your application's objects, with an inspectable report beside
+each result. Keep your model SDK; supply the text where your code needs it.</p>
+<h2 id="from-proposed-json-arguments-to-your-object"><a class="heading-link" href="#from-proposed-json-arguments-to-your-object" title="Link to this section">From proposed JSON arguments to your object</a></h2>
+<p>The existing
+<a href="https://github.com/llmserde/llmserde-client/tree/main/recipes/mcp-host">MCP host recipe</a>
+uses <code>ForecastArgs</code> for a tool's arguments. Its first offline fixture assembles
+this model proposal:</p>
+<pre tabindex="0"><code class="language-json">{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3}
+</code></pre>
+<p>Start with the parsing step: turn those arguments into a <code>ForecastArgs</code> object
+and access <code>location</code> and <code>days</code> in your code. The examples below print
+<code>Boston, MA: 3 days</code> and reject <code>days: "three"</code> at the type boundary.</p>
+<p>The full recipe adds checks before <code>tools/call</code>: it retains the tool's original
+schema, validates the parsed arguments, converts them to <code>ForecastArgs</code>, then
+revalidates the object intended for dispatch. For example, <code>days: 30</code> fits the
+Rust <code>u8</code> field but fails the original schema's maximum of 14. These standalone
+quickstarts run parsing and type conversion; they do not run that schema check
+or call the tool.</p>
+<p>All three examples parse supplied text offline: no model request, provider
+account or hosted LLMSerde service. Rust deserializes into a Serde type;
+Python and TypeScript use runtime decoders you supply. These paths share the
+parsing contract while retaining their language's type semantics.</p>
+<h2 id="install"><a class="heading-link" href="#install" title="Link to this section">Install</a></h2>
+<p>Choose just one path: <a href="#rust-deserialize-and-inspect">Rust</a>,
+<a href="#python-compose-a-runtime-decoder">Python</a>,
+<a href="#typescript-infer-from-runtime-validation">TypeScript / Node</a>, or
+<a href="#inspect-a-cli-result">CLI</a>. Each section puts its dependencies next to its task.
+Provider conversion, model transport and schema utilities are optional; none is
+needed for these parsing examples.</p>
+<p><strong>The source is public. Packages for 0.1.0 are unpublished.</strong> Use the
+<a href="contributing.html">source setup</a> and matching source-built artifacts.
+The registry commands below apply after publication is verified.
+For Python and Node, read <code>release/manifest.json</code> in the bindings checkout you
+are building. Its <code>siblings.llmserde.sha</code> identifies the exact core revision. Cloning default branches is workspace
+setup, not evidence that those heads are the graph an artifact was built from.
+Registry verification is recorded in <a href="launch.html">LAUNCH.md</a>.</p>
+<p>The current contract is <code>acceptance-report/0.1</code>. Every crate, the Python package
+and the npm package are version 0.1.0; report 0.1 and corpus v1 are independent
+axes. The <a href="acceptance-evidence.html">verification record</a> lists the checks the
+source passes and the platform they were run on.</p>
+<h2 id="rust-deserialize-and-inspect"><a class="heading-link" href="#rust-deserialize-and-inspect" title="Link to this section">Rust: deserialize and inspect</a></h2>
+<p>After <a href="#install">package publication is verified</a>, create a minimal consumer:</p>
+<pre tabindex="0"><code class="language-bash">cargo new llmserde-example
+cd llmserde-example
+cargo add 'llmserde-typed@=0.1.0'
+cargo add serde --features derive
+</code></pre>
+<p>Replace <code>src/main.rs</code> with this example, then run <code>cargo run</code>:</p>
+<pre tabindex="0"><code class="language-rust">use llmserde_typed::{from_llm_with_report, ParseConfig};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ForecastArgs { location: String, days: u8 }
+
+fn main() -&gt; Result&lt;(), Box&lt;llmserde_typed::ParseRejection&gt;&gt; {
+    let raw = r#&quot;{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3}&quot;#;
+    let accepted = from_llm_with_report::&lt;ForecastArgs&gt;(raw, ParseConfig::new())?;
+    let args: ForecastArgs = accepted.value;
+    println!(&quot;{}: {} days&quot;, args.location, args.days);
+    assert_eq!(accepted.report.checks[&quot;deserialization&quot;], &quot;passed&quot;);
+    assert_eq!(accepted.report.checks[&quot;schema&quot;], &quot;not_run&quot;);
+    assert_eq!(accepted.report.preservation[&quot;status&quot;], &quot;unknown&quot;);
+
+    let invalid = r#&quot;{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:&quot;three&quot;}&quot;#;
+    let rejected = from_llm_with_report::&lt;ForecastArgs&gt;(invalid, ParseConfig::new())
+        .err().expect(&quot;days must be an integer&quot;);
+    assert_eq!(rejected.error[&quot;code&quot;], &quot;parse_failed&quot;);
+    assert_eq!(rejected.error[&quot;stage&quot;], &quot;deserialization&quot;);
+    println!(&quot;rejected at deserialization&quot;);
+
+    let duplicate = r#&quot;{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3,&quot;days&quot;:30}&quot;#;
+    let rejected = from_llm_with_report::&lt;ForecastArgs&gt;(duplicate, ParseConfig::new())
+        .err().expect(&quot;duplicate members are ambiguous&quot;);
+    assert_eq!(rejected.error[&quot;code&quot;], &quot;duplicate_key&quot;);
+    assert_eq!(rejected.report.checks[&quot;deserialization&quot;], &quot;not_run&quot;);
+    println!(&quot;rejected duplicate before deserialization&quot;);
+    Ok(())
+}
+</code></pre>
+<p>Expected output: <code>Boston, MA: 3 days</code>, <code>rejected at deserialization</code>, then
+<code>rejected duplicate before deserialization</code>. A lossy JSON decoder would keep
+one of the two <code>days</code> values; the parser refuses the input instead.
+<code>accepted.value</code> is your <code>ForecastArgs</code>, ready for ordinary Rust functions.
+Serde checks the required fields, string and <code>u8</code>; <code>deny_unknown_fields</code> refuses
+extra fields. The type permits days from 0 to 255. The recipe's narrower 1–14
+schema constraint requires separate validation. Custom deserializer effects
+remain outside the report's observation.</p>
+<p>The <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/INTEGRATION-REFERENCE.md">integration reference</a> covers the Rust integration
+path and distinguishes the Python/Node parsing and validation entry points.
+It is a focused reference, not a complete API inventory.</p>
+<h2 id="python-compose-a-runtime-decoder"><a class="heading-link" href="#python-compose-a-runtime-decoder" title="Link to this section">Python: compose a runtime decoder</a></h2>
+<p>After <a href="#install">package publication is verified</a>, in a fresh directory:</p>
+<pre tabindex="0"><code class="language-bash">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install llmserde==0.1.0
+</code></pre>
+<p>Save as <code>example.py</code> and run <code>python example.py</code> (the activation command above
+is for a POSIX shell). Before publication, install the matching source-built
+wheel into this environment instead.</p>
+<pre tabindex="0"><code class="language-python">from dataclasses import dataclass
+import llmserde
+
+@dataclass(frozen=True)
+class ForecastArgs:
+    location: str
+    days: int
+
+def decode_forecast(value) -&gt; ForecastArgs:
+    if not isinstance(value, dict) or set(value) != {&quot;location&quot;, &quot;days&quot;}:
+        raise ValueError(&quot;expected location and days&quot;)
+    if type(value[&quot;location&quot;]) is not str or type(value[&quot;days&quot;]) is not int:
+        raise ValueError(&quot;expected a string location and integer days&quot;)
+    if not 0 &lt;= value[&quot;days&quot;] &lt;= 255:
+        raise ValueError(&quot;days must fit the recipe's u8 field&quot;)
+    return ForecastArgs(value[&quot;location&quot;], value[&quot;days&quot;])
+
+raw = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3}'
+result = llmserde.parse_with_report(raw, decoder=decode_forecast)
+assert result[&quot;status&quot;] == &quot;accepted&quot;
+args = result[&quot;value&quot;]
+print(f&quot;{args.location}: {args.days} days&quot;)
+assert result[&quot;report&quot;][&quot;checks&quot;][&quot;application_type&quot;] == &quot;passed&quot;
+assert result[&quot;report&quot;][&quot;checks&quot;][&quot;schema&quot;] == &quot;not_run&quot;
+assert result[&quot;report&quot;][&quot;preservation&quot;][&quot;status&quot;] == &quot;unknown&quot;
+invalid = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:&quot;three&quot;}'
+rejected = llmserde.parse_with_report(invalid, decoder=decode_forecast)
+assert rejected[&quot;error&quot;][&quot;code&quot;] == &quot;application_type_rejected&quot;
+print(rejected[&quot;error&quot;][&quot;code&quot;])
+duplicate = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3,&quot;days&quot;:30}'
+refused = llmserde.parse_with_report(duplicate, decoder=decode_forecast)
+assert refused[&quot;report&quot;][&quot;checks&quot;][&quot;application_type&quot;] == &quot;not_run&quot;
+print(refused[&quot;error&quot;][&quot;code&quot;])
+</code></pre>
+<p>Expected output: <code>Boston, MA: 3 days</code>, <code>application_type_rejected</code>, then
+<code>duplicate_key</code>; the decoder never sees the ambiguous input. The callback validates fields and constructs your
+dataclass; annotations alone do not validate. It requires an exact Python
+<code>int</code>, excluding booleans and floats, within the Rust field's range. It does not
+check the schema's maximum of 14. Callback rejection retains the parsing
+evidence. When recording this result, serialize the dataclass explicitly;
+arbitrary Python objects are not automatically JSON envelopes.</p>
+<h2 id="typescript-infer-from-runtime-validation"><a class="heading-link" href="#typescript-infer-from-runtime-validation" title="Link to this section">TypeScript: infer from runtime validation</a></h2>
+<p>After <a href="#install">package publication is verified</a>, in a fresh directory:</p>
+<pre tabindex="0"><code class="language-bash">npm init -y
+npm install --save-exact llmserde@0.1.0
+</code></pre>
+<p>Save as <code>example.mts</code> and run <code>node example.mts</code> with Node 24. This uses Node's
+type stripping, not static type checking; the callback supplies the runtime
+check. Before publication, install the matching source-built npm artifacts
+from the <a href="contributing.html">contributor setup</a> instead.</p>
+<pre tabindex="0"><code class="language-typescript">import { parseWithReport } from 'llmserde/report.js'
+
+type ForecastArgs = { location: string; days: number }
+
+function decodeForecast(value: unknown): ForecastArgs {
+  if (typeof value !== 'object' || value === null
+      || !('location' in value) || !('days' in value)
+      || Object.keys(value).length !== 2
+      || typeof value.location !== 'string' || typeof value.days !== 'number'
+      || !Number.isInteger(value.days) || value.days &lt; 0 || value.days &gt; 255) {
+    throw new Error('expected a string location and integer days in 0..255')
+  }
+  return { location: value.location, days: value.days }
+}
+
+const raw = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3}'
+const result = parseWithReport(raw, decodeForecast)
+if (result.status === 'accepted') {
+  const args: ForecastArgs = result.value
+  console.log(`${args.location}: ${args.days} days`)
+  console.log(result.report.checks.application_type, result.report.checks.schema)
+} else {
+  throw new Error('expected acceptance')
+}
+const invalid = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:&quot;three&quot;}'
+const rejected = parseWithReport(invalid, decodeForecast)
+if (rejected.status === 'rejected') {
+  console.log(rejected.error.code)
+} else {
+  throw new Error('expected runtime decoder rejection')
+}
+const duplicate = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3,&quot;days&quot;:30}'
+const refused = parseWithReport(duplicate, decodeForecast)
+if (refused.status === 'rejected') {
+  console.log(refused.error.code, refused.report.checks.application_type)
+} else {
+  throw new Error('expected duplicate rejection')
+}
+</code></pre>
+<p>Expected output: <code>Boston, MA: 3 days</code>, <code>passed not_run</code>,
+<code>application_type_rejected</code>, then <code>duplicate_key not_run</code>.
+A type assertion alone performs no runtime check. This callback accepts integer
+JavaScript Numbers from 0 to 255; <code>3</code> and <code>3.0</code> are the same Number, unlike the
+Python decoder's distinction between <code>int</code> and <code>float</code>. The schema's maximum of
+14 is still a separate check. These examples keep each language's native type
+semantics. Synchronous decoder effects remain opaque to the report.</p>
+<p>In all three languages an accepted report is evidence, not the final decision.
+The application still decides whether to act: for example, refusing a value whose
+<code>disposition</code> is <code>recovered</code>, or one whose <code>transformations.operations</code> show
+extraction from surrounding prose when it requires whole-input JSON. Keep that
+decision next to the unchanged report rather than editing the report.</p>
+<h2 id="use-your-existing-runtime-validator"><a class="heading-link" href="#use-your-existing-runtime-validator" title="Link to this section">Use your existing runtime validator</a></h2>
+<p>Already use Pydantic or Zod? The executable
+<a href="https://github.com/llmserde/llmserde-bindings/blob/main/recipes/README.md">runtime-validator recipes</a>
+show the same callback boundary with strict validation and explicit application
+refusal of recovery. Rust, Python and Node are the available language surfaces;
+<a href="rfcs/0006-typed-admission-across-languages.html">RFC 0006</a> proposes a C ABI for more
+languages. That ABI has not shipped.</p>
+<h2 id="own-your-contract"><a class="heading-link" href="#own-your-contract" title="Link to this section">Own your contract</a></h2>
+<p>The model proposes a forecast request; your type defines the object your code
+uses. Your original schema restricts <code>days</code> to 1–14, and your application decides
+whether to invoke the tool. Each part has a concrete owner:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Your choice</th>
+<th>Where it takes effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Declared type or runtime decoder</td>
+<td>Serde in Rust; your callback in Python/Node</td>
+</tr>
+<tr>
+<td>Parsing policy</td>
+<td>Candidate selection, bounded input and explicit recovery controls</td>
+</tr>
+<tr>
+<td>Original JSON Schema and validator</td>
+<td>A separate local check when your contract requires it</td>
+</tr>
+<tr>
+<td>Application rules</td>
+<td>Your decision after parsing, such as permission to invoke the tool</td>
+</tr>
+</tbody>
+</table></div>
+<p>The default normalized policy accepts the clean JSON above. It can also extract
+JSON from surrounding prose and remove trailing commas, while rejecting competing
+candidates, duplicate keys and unsafe integers. The MCP recipe adds a
+<code>NativeStrict</code> host profile for native tool arguments because parser acceptance
+alone does not require whole-input strict JSON. Recovery is a separate opt-in,
+described <a href="#recovery-requires-a-decision">below</a>.</p>
+<p>Keep an original schema when preparing a provider-facing projection. Validate
+against that original, and revalidate a transformed value before dispatch when
+the schema must hold there. The <a href="guarantees.html">schema guide</a> connects
+these checks; the <a href="rfcs/0005-mcp-acceptance-boundary.html">MCP recipe</a> executes the
+sequence with a real SDK exchange offline. Parser reports do not automatically
+run schema or application-rule checks, and their <code>not_run</code> fields should stay
+visible beside your separate results.</p>
+<h2 id="read-the-report"><a class="heading-link" href="#read-the-report" title="Link to this section">Read the report</a></h2>
+<p>For <code>prefix {"a":1,} suffix</code>, the accepted value is <code>{"a":1}</code>. This excerpt
+from the <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/contract/expected-envelopes.json">complete reference envelope</a>
+shows why acceptance and preservation are different claims (other fields omitted):</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;status&quot;: &quot;accepted&quot;,
+  &quot;value&quot;: {&quot;a&quot;: 1},
+  &quot;report&quot;: {
+    &quot;disposition&quot;: &quot;accepted&quot;,
+    &quot;outcome&quot;: {&quot;was_repaired&quot;: false, &quot;was_salvaged&quot;: false, &quot;was_extracted&quot;: false},
+    &quot;checks&quot;: {&quot;deserialization&quot;: &quot;passed&quot;, &quot;schema&quot;: &quot;not_run&quot;},
+    &quot;selection&quot;: {&quot;input_span&quot;: [7, 15]},
+    &quot;transformations&quot;: {&quot;coverage&quot;: &quot;observed_pipeline&quot;, &quot;operations&quot;: [
+      {&quot;code&quot;: &quot;extract_candidate&quot;, &quot;input_span&quot;: [7, 15]},
+      {&quot;code&quot;: &quot;syntax_normalization&quot;, &quot;input_span&quot;: [7, 15]}
+    ]},
+    &quot;preservation&quot;: {&quot;status&quot;: &quot;unknown&quot;, &quot;scope&quot;: null, &quot;losses&quot;: null},
+    &quot;provider&quot;: {&quot;status&quot;: &quot;unavailable&quot;}
+  }
+}
+</code></pre>
+<p><code>was_repaired: false</code> only says truncation repair was not used. It does not say
+that the comma or surrounding prose survived. <code>was_extracted</code> specifically
+records fence origin, not all text extraction. Unknown coverage must not be
+interpreted as verified preservation or successful provider completion.</p>
+<p>To investigate a result later, retain the supplied text and identify the parser
+configuration and decoder. <a href="reproduce.html#recheck-captured-output">Replay a captured input</a>
+shows a local recheck without another model request; the
+<a href="reproduce.html#replay-the-acceptance-contract-envelopes">portable fixtures</a> let you
+compare the parser contract across Rust, Python and Node.</p>
+<h2 id="recovery-requires-a-decision"><a class="heading-link" href="#recovery-requires-a-decision" title="Link to this section">Recovery requires a decision</a></h2>
+<p>Python uses independent <code>repair_truncation</code> and <code>salvage_nested</code> options;
+TypeScript uses <code>repairTruncation</code> and <code>salvageNested</code>. Both default off on the
+report API. Inspect <code>report.disposition == "recovered"</code> before accepting a repair.
+CLI: <code>sanitize --report --repair-truncation</code>, with separate <code>--salvage-nested</code>.
+Rejections emit an envelope and exit 1. The default normalized policy refuses
+multiple candidates, duplicate keys, and unsafe integers before conversion. See <a href="rfcs/0004-acceptance-report.html">the contract</a>.</p>
+<h2 id="inspect-a-cli-result"><a class="heading-link" href="#inspect-a-cli-result" title="Link to this section">Inspect a CLI result</a></h2>
+<p>After <a href="#install">package publication is verified</a>, install only the CLI:</p>
+<pre tabindex="0"><code class="language-bash">cargo install llmserde-cli@0.1.0 --locked
+</code></pre>
+<p>These commands assume the source-built CLI binary is installed on your PATH.
+They do not imply that a public registry package is available.</p>
+<pre tabindex="0"><code class="language-bash">printf '%s' '{&quot;ok&quot;: true,}' | llmserde-cli sanitize --report
+</code></pre>
+<p>Expected: an accepted envelope with <code>value: {"ok": true}</code>, recorded
+normalization, <code>schema: not_run</code> and preservation <code>unknown</code>. No model call runs.</p>
+<p>Core parsing removes prose fences, comments and trailing commas. Truncation
+repair is explicit (<code>--repair-truncation</code>) and reported; inspect approximation
+flags in the Rust API when exactness matters.</p>
+<h2 id="call-a-model"><a class="heading-link" href="#call-a-model" title="Link to this section">Call a model</a></h2>
+<p>Export your own <code>OPENAI_API_KEY</code> or <code>ANTHROPIC_API_KEY</code> in the shell. Substitute
+a model available to your account; llmserde forwards model IDs without aliases.</p>
+<pre tabindex="0"><code class="language-bash">llmserde-cli chat --provider openai --model &quot;$OPENAI_MODEL&quot; 'Say hello.'
+llmserde-cli stream --provider anthropic --model &quot;$ANTHROPIC_MODEL&quot; 'Say hello.'
+</code></pre>
+<p><code>chat --request FILE</code> accepts a canonical ChatRequest. <code>--schema FILE</code> validates
+the answer locally; it does not itself ask a provider for constrained output.
+Configure the request's response format to request provider-side constraints.</p>
+<h2 id="use-native-responses"><a class="heading-link" href="#use-native-responses" title="Link to this section">Use native Responses</a></h2>
+<p>Create <code>request.json</code> with a model available to your account:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;model&quot;: &quot;YOUR_MODEL_ID&quot;,
+  &quot;input&quot;: &quot;Return a short greeting.&quot;,
+  &quot;store&quot;: false
+}
+</code></pre>
+<pre tabindex="0"><code class="language-bash">llmserde-cli responses --request request.json
+llmserde-cli responses --request request.json --stream
+</code></pre>
+<p>The first prints the full response JSON; the second prints one native event per
+line. Unknown tool items and events remain visible. The command selects the
+stream mode even if the file says otherwise. <code>--base-url</code> includes <code>/v1</code>.
+Credentials come from <code>LLMSERDE_OPENAI_API_KEY</code> then <code>OPENAI_API_KEY</code>, or a variable
+named by <code>--api-key-env</code>. No API key is needed to run offline tests.</p>
+<p>Provider failures, incomplete/cancelled responses and truncated streams exit 4;
+request-file/configuration/output failures exit 3. A queued background response
+is returned as queued; this CLI does not poll it to completion.</p>
+<h2 id="rust-entry-points"><a class="heading-link" href="#rust-entry-points" title="Link to this section">Rust entry points</a></h2>
+<ul>
+<li><code>llmserde::parse_llm_json::&lt;T&gt;</code> parses into your own deserializable type.</li>
+<li><code>llmserde-providers</code> converts canonical Chat types without networking.</li>
+<li><code>llmserde-client::ProviderClient</code> provides <code>chat</code> and <code>chat_stream</code>.</li>
+<li><code>llmserde-client::ResponsesClient</code> provides <code>respond</code> and <code>respond_stream</code> over
+  <code>llmserde_client::responses::ResponseRequest</code> and native Responses types.</li>
+</ul>
+<p>The client defaults to a 16 MiB success-body limit and a 64 KiB error-body limit,
+configurable independently through <code>ResponseLimits</code>. Redirects are disabled.
+Streaming uses the core parser/assembler limits and a bounded channel. Oversized
+assembled events are errors, and dropping the receiver cancels the transfer.
+Retries and conversation/tool loops belong to your application.</p>
+<p>See <a href="support.html">provider support</a>, <a href="launch.html">launch gates</a> and
+<a href="architecture.html">architecture</a> before choosing an integration surface.</p>
+<h2 id="competing-actions-and-numeric-identities"><a class="heading-link" href="#competing-actions-and-numeric-identities" title="Link to this section">Competing actions and numeric identities</a></h2>
+<p><code>{"workspace":"x"} {"workspace":7}</code> is rejected as <code>ambiguous_candidates</code>.
+Choosing <code>first</code> explicitly selects the first object even if a runtime decoder
+rejects its workspace type. There is no fallback to the second action.</p>
+<p>Duplicate names (including escaped equivalents) are rejected before map
+conversion. Integral values beyond ±9,007,199,254,740,991 are rejected. Fractions
+use binary64, not exact decimal arithmetic; preservation remains unknown.
+See the <a href="rfcs/0004-acceptance-report.html">contract</a> before relying on numeric IDs.</p>
+<h2 id="more-offline-and-existing-provider-paths"><a class="heading-link" href="#more-offline-and-existing-provider-paths" title="Link to this section">More offline and existing-provider paths</a></h2>
+<p>The installed CLI now offers <code>batch</code> for JSONL records carrying model-output text,
+and <code>preflight</code> for offline configuration inspection. Both commands exist in a
+parsing-only build; preflight reports unavailable model features explicitly.
+The model-enabled build includes named Qwen and Kimi Chat profiles alongside HF.
+See the <a href="https://github.com/llmserde/llmserde-cli/blob/main/README.md">CLI guide</a>
+for exact record format, bounds, exit behavior and credential conventions.</p>
+<p>Keep an existing Python/Node SDK and use the
+<a href="https://github.com/llmserde/llmserde-bindings/blob/main/recipes/README.md">Pydantic/Zod callback recipes</a>
+for application-type validation. They preserve parsing evidence and put later
+application refusal outside the upstream envelope. What the release has evidence
+for, and what it does not, is in <a href="evidence.html">public evidence</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/GETTING_STARTED.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

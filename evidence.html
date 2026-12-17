@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public evidence · LLMSerde</title>
+<meta name="description" content="Public evidence. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/evidence.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/evidence.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Public evidence · LLMSerde">
+<meta property="og:description" content="Public evidence. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Public evidence · LLMSerde">
+<meta name="twitter:description" content="Public evidence. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html" aria-current="page">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#follow-a-claim-to-its-evidence">Follow a claim to its evidence</a></li><li><a href="#what-the-tests-established">What the tests established</a></li><li><a href="#what-the-release-has-no-evidence-for">What the release has no evidence for</a></li></ol></nav><div class="doc-body"><p class="eyebrow">Evidence / Scope</p><h1 id="public-evidence">Public evidence</h1>
+<p>Start with a typed object your code can use, then inspect why it was accepted.
+The <a href="getting-started.html">Rust, Python and TypeScript quickstarts</a> parse proposed
+JSON tool arguments into <code>ForecastArgs</code>, the object used by the existing MCP
+host recipe. The full recipe checks the original schema before dispatch. This
+page connects each step to executable evidence.</p>
+<h2 id="follow-a-claim-to-its-evidence"><a class="heading-link" href="#follow-a-claim-to-its-evidence" title="Link to this section">Follow a claim to its evidence</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>What you want to build</th>
+<th>Start here</th>
+<th>What the check establishes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application logic that consumes your own types</td>
+<td><a href="getting-started.html">Typed quickstarts</a> and <a href="https://github.com/llmserde/llmserde-bindings/blob/main/recipes/README.md">runtime-validator recipes</a></td>
+<td>Serde conversion or the selected Python/Node callback accepts the value; native type semantics can differ</td>
+</tr>
+<tr>
+<td>A contract that survives provider projection</td>
+<td><a href="guarantees.html">Original-schema guide</a> and <a href="reproduce.html#inspect-a-projection-report">projection example</a></td>
+<td>Which schema changes were reported; validation against the original schema is a separate step</td>
+</tr>
+<tr>
+<td>A reproducible check on captured model output</td>
+<td><a href="reproduce.html#recheck-captured-output">Captured-input recheck</a> and <a href="reproduce.html#replay-the-acceptance-contract-envelopes">complete-envelope replay</a></td>
+<td>Identified local parsing behavior, without another model request</td>
+</tr>
+<tr>
+<td>An MCP host that checks arguments before dispatch</td>
+<td><a href="reproduce.html#run-the-mcp-host-recipe">Run the host recipe</a></td>
+<td>The recipe validates the parsed value and the typed value intended for dispatch against the original tool schema</td>
+</tr>
+</tbody>
+</table></div>
+<p>The model supplies a proposal; your code owns these choices. Evidence explains
+which checks ran and what remained unknown. It does not certify factual truth,
+authenticate the reporter or authorize execution.</p>
+<h2 id="what-the-tests-established"><a class="heading-link" href="#what-the-tests-established" title="Link to this section">What the tests established</a></h2>
+<p>Dated observations identify the development snapshots used in each test.
+The public source starts with fresh Git history.</p>
+<p>Evaluating the parser shown in the quickstart? Start with the complete-envelope
+comparison below. It checks the parsing contract; provider replay and the MCP
+suites answer different questions, and their counts are not combined.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>What 0.1.0 runs</th>
+<th>Where it is described</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Parser acceptance envelopes</td>
+<td>18 reference cases compared across the Rust CLI, Python and Node with JSON-kind-aware structural equality; independently specified expectations</td>
+<td><a href="reproduce.html#replay-the-acceptance-contract-envelopes">Commands and expected output</a>, <a href="rfcs/0004-acceptance-report.html">acceptance contract</a></td>
+</tr>
+<tr>
+<td>Bindings packaging rehearsal</td>
+<td>29 November 2026 at bindings <code>933ab37ef20b7b2ae73ab229823d7212ef035396</code>: eight Node targets and five wheels built. Nine installed-archive jobs each matched 18 parser envelopes on Linux x64, macOS arm64 and Windows x64.</td>
+<td>Historical packaging rehearsal <code>46316906592</code>. Other architectures have build evidence only.</td>
+</tr>
+<tr>
+<td>Provider corpus</td>
+<td>30 cases; reference replay 27 pass / 3 unsupported, including two synthetic vLLM cases; SDK bridge has its own stated scope</td>
+<td><a href="reproduce.html">REPRODUCE.md</a>, <a href="support.html">SUPPORT.md</a></td>
+</tr>
+<tr>
+<td>vLLM Chat integration</td>
+<td>Synthetic codec/HTTP/CLI checks. Separate historical deployment on 13 October with vLLM 0.31.0+rocm723 and Qwen3-4B BF16. Current-candidate live check not run.</td>
+<td><a href="support.html#vllm-chat">Deployment and capture boundaries</a></td>
+</tr>
+<tr>
+<td>Local Qwen inference</td>
+<td>9 October 2026: Qwen 3 8B through Ollama 0.33.3 native/compatible Chat and its bundled llama-server; bounded nonstream/stream, schema/type checks and truncation controls</td>
+<td><a href="acceptance-evidence.html#local-qwen-deployment-check-9-october-2026">Exact deployment identities and limits</a>; not general model or upstream llama.cpp compatibility</td>
+</tr>
+<tr>
+<td>Local AirLLM generation</td>
+<td>30 November 2026 · AirLLM 4.0.1, Qwen3-4B BF16, Radeon RX 9070 XT. Five captured replies from the PyTorch allocator-limited run. A presence check accepted an invented reference. A lookup in the example order register sent the same draft for review.</td>
+<td><a href="reproduce.html#replay-an-airllm-receiving-note">Generated text, token IDs, parser reports and reproduction</a></td>
+</tr>
+<tr>
+<td>MCP-boundary suite</td>
+<td>9 authored cases, decided in full with an importable <code>jsonschema</code></td>
+<td><a href="rfcs/0005-mcp-acceptance-boundary.html">rfcs/0005-mcp-acceptance-boundary.md</a></td>
+</tr>
+<tr>
+<td>MCP host recipe</td>
+<td><code>rmcp 3.4.0</code>, MCP <code>2026-07-28</code>. The 26 November candidate passed 33 offline tests of the host recipe, including handler-call controls.</td>
+<td><a href="reproduce.html#run-the-mcp-host-recipe">Reproduce the host checks</a></td>
+</tr>
+<tr>
+<td>Projection report</td>
+<td><code>normalize_for_constrained_output_with_report</code>: the structural diff between an original schema and its constrained-output projection</td>
+<td><a href="guarantees.html">SCHEMA-GUARANTEES.md</a></td>
+</tr>
+<tr>
+<td>Cost record</td>
+<td>Scoped <code>cargo bench</code> comparison of strict parsing, sanitizing, report-returning parsing and schema validation, on one identified machine</td>
+<td><a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/BENCHMARKS.md">BENCHMARKS.md</a></td>
+</tr>
+<tr>
+<td>Assistant integration check</td>
+<td>An integration built from the reference alone, with what it got right and wrong recorded</td>
+<td><a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/ASSISTANT-INTEGRATION-CHECK.md">ASSISTANT-INTEGRATION-CHECK.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The October Qwen deployments and November AirLLM capture describe local
+inference on the identified machines and model configurations. The provider
+corpus and SDK bridge replay fixtures. Public registry installation has its
+own release gate.
+Hosted artifact smoke tests cover their runner architectures, not every
+cross-compiled target. Live deployment verification and
+registry installation remain planned release checks; see
+<a href="launch.html">LAUNCH.md</a>.</p>
+<h2 id="what-the-release-has-no-evidence-for"><a class="heading-link" href="#what-the-release-has-no-evidence-for" title="Link to this section">What the release has no evidence for</a></h2>
+<p>These are stated so they are not mistaken for the rows above:</p>
+<ul>
+<li><strong>Unlisted live deployments and universal enforcement.</strong> The named local Qwen
+  checks do not transfer to other models, versions or hosted endpoints. Corpus
+  fixtures remain recorded or synthetic payloads, not fresh model calls. A
+  provider accepting a field is not evidence that it enforces its meaning.</li>
+<li><strong>Public registry installation and native execution on every target.</strong> Local
+  Linux checks and the hosted packaging rehearsal install built artifacts, not
+  published packages. Cross-compiled targets without a matching smoke host
+  remain build-only evidence.</li>
+<li><strong>Preservation through an opaque conversion.</strong> It stays reported as unknown
+  rather than asserted.</li>
+<li><strong>External adoption or endorsement.</strong> The OpenAI SDK bridge evaluates
+  externally maintained software; it is maintained here, and no provider has
+  reviewed or endorsed any expectation in the corpus.</li>
+<li><strong>Conformance to an external standard.</strong> The provider corpus and the
+  MCP-boundary suite are this project's own cases, not a certification.</li>
+</ul></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/PUBLIC-EVIDENCE.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

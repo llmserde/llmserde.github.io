@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reproduce the evidence · LLMSerde</title>
+<meta name="description" content="Reproduce the evidence. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/reproduce.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/reproduce.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Reproduce the evidence · LLMSerde">
+<meta property="og:description" content="Reproduce the evidence. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Reproduce the evidence · LLMSerde">
+<meta name="twitter:description" content="Reproduce the evidence. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#recheck-captured-output">Recheck captured output</a></li><li><a href="#replay-an-airllm-receiving-note">Replay an AirLLM receiving note</a></li><li><a href="#replay-the-acceptance-contract-envelopes">Replay the acceptance contract envelopes</a></li><li><a href="#replay-the-provider-corpus">Replay the provider corpus</a></li><li><a href="#replay-the-boundary-suite">Replay the boundary suite</a></li><li><a href="#run-the-mcp-host-recipe">Run the MCP host recipe</a></li><li><a href="#run-the-sdk-bridge">Run the SDK bridge</a></li><li><a href="#inspect-a-projection-report">Inspect a projection report</a></li><li><a href="#measure-the-cost">Measure the cost</a></li><li><a href="#what-passing-does-and-does-not-establish">What passing does and does not establish</a></li></ol></nav><div class="doc-body"><p class="eyebrow">03 / Implementers · Procedures</p><h1 id="reproduce-the-evidence">Reproduce the evidence</h1>
+<p>You can check how model JSON becomes an application object without asking the
+model to generate it again. Start with captured text and an identified parsing
+configuration, then inspect the same acceptance or rejection locally. The
+<a href="getting-started.html">typed quickstarts</a> show the object used by application code;
+this page shows how to revisit a decision and check the published fixtures.</p>
+<p>Suite commands come from the README or script each section cites. Nothing on
+this page needs an account, an API key, a paid call or a network request to a model. The
+runs recorded below were executed locally on one Linux x64 machine: AMD Ryzen 9
+7900, rustc 1.98.1, Linux.</p>
+<h2 id="prerequisites"><a class="heading-link" href="#prerequisites" title="Link to this section">Prerequisites</a></h2>
+<ul>
+<li><strong>Rust 1.88 or newer</strong> for the Rust checks, with <code>cargo</code>. The family's MSRV is
+  1.88; newer stable toolchains also work.</li>
+<li><strong><code>python3</code> 3.10 or newer</strong> for the corpus and boundary replays. The reference
+  replay needs the standard library and nothing else.</li>
+<li><strong>Optional: an importable <code>jsonschema</code> module</strong>, to decide every boundary case
+  rather than reporting its schema stage <code>unsupported</code>.</li>
+<li><strong>Optional: <code>uv</code></strong> (or <code>venv</code> plus <code>pip</code>) to build the SDK bridge environment
+  and to install <code>jsonschema</code> without touching the system interpreter.</li>
+<li>Source checkouts laid out as in <a href="contributing.html">CONTRIBUTING-SETUP.md</a>.
+  Paths below are relative to those checkouts.</li>
+</ul>
+<h2 id="recheck-captured-output"><a class="heading-link" href="#recheck-captured-output" title="Link to this section">Recheck captured output</a></h2>
+<p>With the identified Python wheel installed as in the
+<a href="getting-started.html#python-compose-a-runtime-decoder">quickstart</a>, run this
+example. The string stands in for model output your application already holds:</p>
+<pre tabindex="0"><code class="language-python">import json
+import llmserde
+
+raw = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3}'
+options = {
+    &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+    &quot;repair_truncation&quot;: False,
+    &quot;salvage_nested&quot;: False,
+}
+record = {&quot;raw&quot;: raw, &quot;options&quot;: options,
+          &quot;envelope&quot;: llmserde.parse_with_report(raw, **options)}
+# Serialize only this JSON-valued example; no custom decoder objects are present.
+captured = json.loads(json.dumps(record))
+replayed = llmserde.parse_with_report(captured[&quot;raw&quot;], **captured[&quot;options&quot;])
+assert json.dumps(replayed, sort_keys=True) == json.dumps(captured[&quot;envelope&quot;], sort_keys=True)
+assert replayed[&quot;report&quot;][&quot;checks&quot;][&quot;schema&quot;] == &quot;not_run&quot;
+print(replayed[&quot;status&quot;], replayed[&quot;report&quot;][&quot;disposition&quot;])
+
+# Keep a changed-policy run separate from the captured result.
+incomplete = '{&quot;location&quot;:&quot;Boston, MA&quot;,&quot;days&quot;:3'
+refused = llmserde.parse_with_report(incomplete, **options)
+recovered = llmserde.parse_with_report(incomplete, **{**options, &quot;repair_truncation&quot;: True})
+assert refused[&quot;status&quot;] == &quot;rejected&quot;
+assert recovered[&quot;report&quot;][&quot;disposition&quot;] == &quot;recovered&quot;
+print(refused[&quot;status&quot;], recovered[&quot;report&quot;][&quot;disposition&quot;])
+</code></pre>
+<p>Expected output: <code>accepted accepted</code>, then <code>rejected recovered</code>. The first
+assertion compares the complete JSON result under the same installed parser;
+the second part makes the effect of opting into truncation repair visible.
+Recovery does not decide whether your application should use the result.</p>
+<p>For a durable application record, also retain the exact package artifact or
+source revision, report version, effective <code>report.policy</code>, and identities of
+any decoder, original schema, validator, options and application rules used.
+Recheck those additional stages with their own retained inputs and results.
+The parser report does not capture the original text for you or contain all
+those dependencies. Captured text can contain sensitive data; keep it under
+your application's retention and access policy.</p>
+<p>Replay means rerunning identified local checks over retained input. It does
+not rerun a model, automatically intercept SDK traffic, sandbox a tool, undo an
+action or reproduce external side effects. Reports are inspectable records,
+not authenticated proofs that the recorded checks ran honestly.</p>
+<p>For a shared oracle across implementations, continue with
+<a href="#replay-the-acceptance-contract-envelopes">the eighteen complete envelopes</a>.
+For original-schema and before-dispatch checks, run
+<a href="#run-the-mcp-host-recipe">the MCP host recipe</a>. The provider suites below
+exercise separate optional provider-conversion surfaces.</p>
+<h2 id="replay-an-airllm-receiving-note"><a class="heading-link" href="#replay-an-airllm-receiving-note" title="Link to this section">Replay an AirLLM receiving note</a></h2>
+<p>“Eight cartons came on the afternoon truck. Order number to follow.”
+Qwen3-4B, running locally through AirLLM, returned
+<code>{"order_ref":"ORDERNUMBERTOFOLLOW","cartons":8}</code> for this fictional note.
+A Python <code>DeliveryDraft</code> accepts the proposed string. Replay applies two rules
+to the same draft. Presence qualifies it for human confirmation. Looking up
+the reference in an example register containing only <code>00417</code> sends it for
+review. A matching register entry would still need to belong to this delivery.</p>
+<p>For launch replay, install the Python wheel built against this core. Run the
+command below from the matching core checkout. The script checks for
+<code>acceptance-report/0.1</code> and prints the installed binding’s identity. With
+<code>--reports</code> it prints five proposal envelopes and one joined-prompt control.
+The two captured generations remain usable offline with Python 3.10+.</p>
+<p>The November execution used the replay script at core <code>a2bd9eaade84</code>
+and a Linux x64 wheel from bindings <code>933ab37ef20b</code>. The historical wheel
+is outside this public distribution. Its SHA-256 is
+<code>3d992a7d34c4b43fa11dc656426a4a49b523dddbbda75690229d2d615db2f639</code>.
+Its <code>llmserde.abi3.so</code> has SHA-256
+<code>c041e9f833fdbe8c5c944207a68de5fe8127f5ac20040bf05bb9b02e326c5f58</code>.
+The wheel came from rehearsal <code>46316906592</code>. Use the <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/replay.py">public replay script</a> for a new check.</p>
+<pre tabindex="0"><code class="language-sh">python3 examples/airllm_receiving/replay.py --reports
+</code></pre>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Captured generation</th>
+<th>Parser</th>
+<th>Receiving application</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Twelve cartons for order <code>00417</code>, ending in EOS</td>
+<td>Typed draft preserves the leading zeros</td>
+<td>Ready for human confirmation</td>
+</tr>
+<tr>
+<td>Eight cartons with an invented reference</td>
+<td>Typed draft</td>
+<td>Presence check accepts it. The order register sends it for review.</td>
+</tr>
+<tr>
+<td>No count supplied. Asked to reply <code>UNKNOWN</code>, the model returned <code>{"cartons": "UNKNOWN"}</code>.</td>
+<td>Decoder rejects the string count</td>
+<td>Review the reply</td>
+</tr>
+<tr>
+<td>One token of the twelve-carton reply</td>
+<td>Extraction fails</td>
+<td>Hold the incomplete generation</td>
+</tr>
+<tr>
+<td>Sixteen tokens through the closing brace of that reply</td>
+<td>Same text, value and complete parser envelope as the EOS case</td>
+<td>Hold it. The token budget ended before EOS.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The application reads the new token IDs and the configured end-of-sequence
+(EOS) IDs. LLMSerde receives only the decoded new tokens. Feeding the entire
+sequence to the parser in the missing-count case included the prompt's example
+order and produced <code>ambiguous_candidates</code>. Schema and application rules stay
+<code>not_run</code> in the parser report. The host owns both the order lookup and the
+decision to advance a draft. The prompt requested both a JSON object and a
+bare <code>UNKNOWN</code> for a missing count. The capture shows the model's response to
+those competing instructions. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/capture.json">Historical capture</a> · <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/replay.py">Decoder, routing rules and replay checks</a></p>
+<p><strong>Generation conditions, 30 November 2026.</strong> AirLLM 4.0.1 ran Qwen3-4B BF16
+on a Radeon RX 9070 XT using ROCm. PyTorch saw 15.92 GiB of device memory.
+The three original weight shards totaled 7.49 GiB. With a 4 GiB allocator
+limit, PyTorch reserved at most 1.03 GiB. The 17-token reply, including EOS,
+took 50.65 seconds. The allocator figure excludes memory outside PyTorch.
+The historical generator requested greedy decoding and the checkpoint's chat
+template with thinking disabled. A preliminary run supplied the sixteen-token
+cutoff. That particular closing brace depends on the observed generation.
+<a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/generate.py">Generator source</a> · <a href="https://github.com/lyogavin/airllm/releases/tag/v4.0.1">AirLLM release</a> · <a href="https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c">Pinned model and tokenizer</a></p>
+<p><strong>A second GPU run</strong> recorded the exact prompt IDs, the SHA-256 of the three
+example scripts and 8,044,982,000 bytes of verified weight files. All five
+generated token sequences matched the first run, including the invented
+order reference. Replay either capture with the same binding.
+<a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/verified-run.json">Second capture</a> · <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/generate.py">Generator source</a></p>
+<pre tabindex="0"><code class="language-sh">python3 examples/airllm_receiving/replay.py examples/airllm_receiving/verified-run.json
+</code></pre>
+<p><strong>To make a fresh observation</strong>, use Python 3.11+, AirLLM, GPU-enabled PyTorch
+and the pinned local checkpoint. Point <code>TMPDIR</code> at a disk with room for roughly
+15 GiB of temporary data in addition to the checkpoint. The generator copies
+the ten listed input files, verifies the copies and lets AirLLM split those
+weights in a separate empty directory. New captures include exact prompt
+token IDs. The historical capture retained counts, and the tokenizer can
+reconstruct those prompts from the recorded messages. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/generate.py">Generator and settings</a> · <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/examples/airllm_receiving/checkpoint.py">Checkpoint and tokenizer verification</a></p>
+<pre tabindex="0"><code class="language-sh">python3 examples/airllm_receiving/generate.py /path/to/Qwen3-4B new-capture.json
+python3 examples/airllm_receiving/replay.py new-capture.json --observe /path/to/Qwen3-4B --reports
+</code></pre>
+<p>Use Python 3.11+, the binding and Transformers together for the second command.
+It needs only the six tokenizer/configuration files from the checkpoint.
+It reconstructs the prompts, checks any saved prompt IDs and decodes the
+returned IDs. It also parses the joined prompt and reply as a separate
+control. You see every routing decision, including a legitimate answer that
+differs from the historical run. To require agreement with the recorded tokens,
+text and outcomes, omit <code>--observe</code>. The checks establish what the supplied
+data says. Authenticating who ran the model requires separate evidence.</p>
+<h2 id="replay-the-acceptance-contract-envelopes"><a class="heading-link" href="#replay-the-acceptance-contract-envelopes" title="Link to this section">Replay the acceptance contract envelopes</a></h2>
+<p><code>contract/acceptance-cases.json</code> holds 18 portable inputs;
+<code>contract/expected-envelopes.json</code> holds the complete, independently specified
+reference report for each one. They are compared across all three language
+surfaces at once. Build the CLI and the Node addon, install the matching wheel
+into the interpreter you run it with, put Node on PATH, then from the core
+checkout:</p>
+<pre tabindex="0"><code class="language-sh">python3 scripts/verify-acceptance-parity.py
+</code></pre>
+<p>A passing run prints <code>18 complete envelopes agree across Rust, Python and Node</code>.
+The comparison is of complete envelopes, not selected fields, and it distinguishes
+JSON kinds: a boolean never equals a number. Expected envelopes are reviewed
+independently and are never regenerated from actual output to make a test pass.</p>
+<p>The bindings carry their own installed-artifact smoke checks, run from the
+<code>llmserde-bindings</code> checkout after its packed artifacts are built:</p>
+<pre tabindex="0"><code class="language-sh">node scripts/smoke-node.mjs
+python3 scripts/smoke-python.py
+</code></pre>
+<p>Each installs the packed artifact into a fresh consumer outside the source tree
+and checks the report entry points, a structured rejection and the boundary
+cases there.</p>
+<h2 id="replay-the-provider-corpus"><a class="heading-link" href="#replay-the-provider-corpus" title="Link to this section">Replay the provider corpus</a></h2>
+<p>The <a href="https://github.com/llmserde/llmserde-conformance/blob/62bd44309a81e82e246d7f430b227ac910ecdb6c/SOURCE.json">current mirrored source record</a>
+identifies the provider commit and fixture index digest. The public snapshot
+retains the 30 provider cases and nine MCP boundary cases. <a href="compatibility.html">Explore the board</a>.</p>
+<p>Reproduce the 17 December 2026 offline run with Python 3.10 or later.
+Start in an empty directory.</p>
+<pre tabindex="0"><code class="language-sh">git clone https://github.com/llmserde/llmserde-conformance.git
+cd llmserde-conformance
+git checkout --detach 62bd44309a81e82e246d7f430b227ac910ecdb6c
+</code></pre>
+<p>Run the following commands at the root of that checkout.</p>
+<pre tabindex="0"><code class="language-sh">python3 examples/replay.py --report independent-report.json
+python3 examples/validate_report.py independent-report.json
+</code></pre>
+<p>The first command prints:</p>
+<pre tabindex="0"><code class="language-json">{&quot;fail&quot;: 0, &quot;not_run&quot;: 0, &quot;pass&quot;: 27, &quot;unsupported&quot;: 3}
+</code></pre>
+<p>and the validator prints <code>"selected_cases": 30</code> with no missing cases. The
+canonical corpus is <strong>30 cases</strong>; the reference implementation passes 27 and
+reports 3 unsupported — the two Google cases and the one native Ollama case.</p>
+<p>The negative control is the same run under a stricter question:</p>
+<pre tabindex="0"><code class="language-sh">python3 examples/replay.py --require-complete
+</code></pre>
+<p>It exits <strong>unsuccessfully, by design</strong>, because three cases are unsupported. A
+normal successful exit means a nonempty scoped run without failed assertions; it
+does not mean complete-suite conformance.</p>
+<p>Report and companion destinations must both be new — existing files, symlinks
+and hardlink aliases are refused, and there is no overwrite flag. Choose a new
+filename for each run and keep <code>independent-report.json.execution.json</code>
+alongside the report: it binds the report bytes to the runner, schema and index
+identity. It is an execution record, not an attestation.</p>
+<h2 id="replay-the-boundary-suite"><a class="heading-link" href="#replay-the-boundary-suite" title="Link to this section">Replay the boundary suite</a></h2>
+<p>The MCP-boundary suite is a <strong>sibling suite, not part of the corpus</strong>: a corpus
+case says what a provider payload means, a boundary case says what a host should
+do about a tool call a model proposed. It has its own schema, its own index and
+its own count of <strong>9 cases</strong>. From the same conformance root:</p>
+<pre tabindex="0"><code class="language-sh">python3 examples/replay.py --suite boundary --require-complete --report boundary-report.json
+python3 examples/validate_report.py boundary-report.json --suite boundary
+</code></pre>
+<p>With an importable <code>jsonschema</code>, the replay prints:</p>
+<pre tabindex="0"><code class="language-json">{&quot;fail&quot;: 0, &quot;not_run&quot;: 0, &quot;pass&quot;: 9, &quot;unsupported&quot;: 0}
+</code></pre>
+<p>Without one, the reference decoder marks the schema stage <code>unsupported</code> and the
+run prints <code>{"fail": 0, "not_run": 0, "pass": 3, "unsupported": 6}</code>. That is a
+different fact from deciding a case wrongly: six cases were not decided, not
+decided incorrectly.</p>
+<p>Two negative controls show the suites cannot stand in for each other. A report
+names the index it was produced against, so both of these are refused with
+<code>INVALID: report names a different corpus</code>:</p>
+<pre tabindex="0"><code class="language-sh">python3 examples/validate_report.py boundary-report.json
+python3 examples/validate_report.py independent-report.json --suite boundary
+</code></pre>
+<p>From the <strong>providers repository root</strong>, the same nine cases are replayed through
+the Rust parser and the <code>jsonschema</code> crate, so the two implementations are
+checked against the cases rather than against each other:</p>
+<pre tabindex="0"><code class="language-sh">cargo test --test boundary_tests
+</code></pre>
+<p>Passing this suite is <strong>not</strong> MCP conformance. It says that one implementation
+reached the same decisions the suite's authors argue for, on nine authored
+synthetic cases, and nothing wider.</p>
+<h2 id="run-the-mcp-host-recipe"><a class="heading-link" href="#run-the-mcp-host-recipe" title="Link to this section">Run the MCP host recipe</a></h2>
+<p>From <code>llmserde-client/recipes/mcp-host</code>:</p>
+<pre tabindex="0"><code class="language-sh">cargo test
+cargo clippy --all-targets -- -D warnings
+</code></pre>
+<p>At the 26 November client candidate, <code>cargo test</code> runs <strong>33 tests</strong>. The
+18 tests in <code>cases.rs</code> exercise the ten hashed fixtures, host controls and
+protocol assertions. The 15 in <code>admission.rs</code> vary refusals, identities and
+finish states while counting actual handler calls.
+<a href="https://github.com/llmserde/llmserde-client/tree/main/recipes/mcp-host">Public recipe source</a></p>
+<p><code>cargo fetch</code> needs the network once; after that <code>cargo test --offline</code> passes.
+Nothing here opens a socket, starts a server, spawns a child process or calls a
+model, and <code>Cargo.lock</code> is committed.</p>
+<p>The November recipe used <code>rmcp 3.4.0</code>. The December refresh uses <code>rmcp 3.13.0</code>
+and passed the same 33 offline tests on Rust 1.88 and stable. Both runs
+negotiated MCP revision <code>2026-07-28</code> over the in-process transport.</p>
+<p>What the fixtures show:</p>
+<ul>
+<li><strong>Cases 1 and 10</strong> are the only two whose argument text is a strict JSON text —
+  case 1 plainly, case 10 with JSON whitespace around the value, which RFC 8259
+  permits. Both are admitted, validated against the <strong>original</strong> advertised
+  schema, deserialized and dispatched. Across the ten cases <code>tools/call</code> reaches
+  the server exactly twice, and the test asserts that count alongside a per-case
+  expected disposition, so a wrong dispatch cannot be absorbed by a right one.</li>
+<li><strong>Cases 9, 11, 12 and 13</strong> are the refusals the parser will not make for you.
+  Case 9 is prose-wrapped with a trailing comma: the parser <em>accepts</em> it, and the
+  <code>NativeStrict</code> argument profile refuses it at <code>checks.original_syntax</code>. Case 11
+  isolates the wrapper alone (<code>non_whitespace_prefix</code>), case 12 the trailing
+  comma alone (<code>checks.original_syntax</code>), and case 13 never reaches the profile
+  at all, because two complete values are rejected by the parser as
+  <code>ambiguous_candidates</code>. Each has its own fixture so that a broken check cannot
+  hide behind a working one.</li>
+</ul>
+<h2 id="run-the-sdk-bridge"><a class="heading-link" href="#run-the-sdk-bridge" title="Link to this section">Run the SDK bridge</a></h2>
+<p>The bridge replays the seven <code>openai_chat</code> cases through an installed <strong>OpenAI
+Python 3.10.0</strong>, using its real response parser and stream accumulator. The lock
+resolves for CPython 3.12 on Linux x86_64; other environments need their own
+reviewed lock and do not inherit this result. From the corpus/distribution root:</p>
+<pre tabindex="0"><code class="language-sh">python3.12 -m venv /tmp/llmserde-sdk-consumer
+/tmp/llmserde-sdk-consumer/bin/python -m pip install --require-hashes -r examples/openai_sdk/requirements.lock
+</code></pre>
+<p><code>uv venv /tmp/llmserde-sdk-consumer</code> followed by
+<code>uv pip install --python /tmp/llmserde-sdk-consumer/bin/python --require-hashes -r examples/openai_sdk/requirements.lock</code>
+produces the same environment. Then the three commands:</p>
+<pre tabindex="0"><code class="language-sh">/tmp/llmserde-sdk-consumer/bin/python examples/replay.py --adapter examples/openai_sdk/adapter.py --reporter openai-python@3.10.0 --protocol openai_chat --dependency-lock examples/openai_sdk/requirements.lock --report /tmp/sdk-report.json
+python3 examples/validate_report.py /tmp/sdk-report.json --protocol openai_chat --require-complete --execution /tmp/sdk-report.json.execution.json --adapter examples/openai_sdk/adapter.py --dependency-lock examples/openai_sdk/requirements.lock
+/tmp/llmserde-sdk-consumer/bin/python examples/openai_sdk/verify.py --out /tmp/sdk-negative-controls
+</code></pre>
+<p>The selected result is <strong>7 passes with 23 cases not run</strong>: a complete selected
+Chat scope, not a complete 30-case corpus result. <code>verify.py</code> observes <strong>seven
+calls to the SDK's create method and three calls to its stream finalizer</strong>, then
+corrupts the returned SDK objects at those entry points — corrupting
+non-streaming SDK content fails four cases, corrupting the accumulated stream
+text fails all three stream cases, and corrupting only SDK-returned reasoning
+fails both vLLM cases. That is what makes this a test of the SDK rather
+than of a new parser wearing its name. Patches are process-local and restored.</p>
+<p>The output directory must be new. Initial wheel acquisition uses the network;
+replay and verification need none, use a synthetic key and an in-memory
+transport, and never dispatch to a network endpoint. This evaluates externally
+maintained software; it is not independent adoption, a provider endorsement or a
+live OpenAI observation.</p>
+<h2 id="inspect-a-projection-report"><a class="heading-link" href="#inspect-a-projection-report" title="Link to this section">Inspect a projection report</a></h2>
+<p><code>normalize_for_constrained_output_with_report</code> runs the constrained-output
+projection and returns the structural diff against the original schema, without
+compiling a grammar. Against <code>llmserde-jsonschema</code> 0.1.0:</p>
+<pre tabindex="0"><code class="language-rust">use llmserde_jsonschema::{normalize_for_constrained_output_with_report, NormalizeBudget};
+
+let original = serde_json::json!({
+    &quot;title&quot;: &quot;ForecastArgs&quot;,
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+        &quot;location&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;minLength&quot;: 1},
+        &quot;days&quot;: {&quot;type&quot;: &quot;integer&quot;, &quot;minimum&quot;: 1, &quot;maximum&quot;: 14}
+    },
+    &quot;required&quot;: [&quot;location&quot;, &quot;days&quot;]
+});
+let report = normalize_for_constrained_output_with_report(original.clone(), NormalizeBudget::default())?;
+for issue in &amp;report.issues {
+    println!(&quot;{:?} {} {} {:?}&quot;, issue.scope, issue.pointer, issue.code, issue.effect);
+}
+</code></pre>
+<p>prints exactly two issues:</p>
+<pre tabindex="0"><code class="language-text">InputSchema /title normalizer_keyword_removed AnnotationOmitted
+InputSchema /additionalProperties object_sealed Strengthened
+</code></pre>
+<p><code>report.schema</code> is what you send to a provider; <code>original</code> is what you keep for
+instance validation. Note what is <strong>not</strong> reported: <code>maximum: 14</code> survives the
+projection byte-identically, so the report says nothing about whether a provider
+told <code>strict: true</code> will actually refuse <code>days: 30</code>. The report diffs schemas. It
+is not validation, and it describes llmserde's normalizer rather than any
+vendor's enforcement. <code>required</code> is compared as a set, so the normalizer's sorted
+rewrite of <code>required</code> is not reported as a change.</p>
+<h2 id="measure-the-cost"><a class="heading-link" href="#measure-the-cost" title="Link to this section">Measure the cost</a></h2>
+<p>From the core checkout:</p>
+<pre tabindex="0"><code class="language-sh">cargo bench --bench core_benchmarks -- cost/
+</code></pre>
+<p>This compares <code>serde_json::from_str</code>, <code>parse_llm_json</code>, <code>parse_with_report</code> and
+<code>jsonschema</code> original-schema validation on matched clean, messy and ambiguous
+inputs. Criterion output lands under <code>target/criterion</code>. Absolute numbers are
+hardware-dependent: the recorded medians, the machine identity and the claim
+limits are in <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/BENCHMARKS.md">BENCHMARKS.md</a>, and the fast <code>serde_json</code> rows on
+messy input are fast because they fail immediately, not because they did
+equivalent work.</p>
+<h2 id="what-passing-does-and-does-not-establish"><a class="heading-link" href="#what-passing-does-and-does-not-establish" title="Link to this section">What passing does and does not establish</a></h2>
+<p>A full pass means the source at these revisions does what its own documentation
+says, on the inputs recorded here, on the machine you ran it on. The corpus
+replay establishes that 27 of 30 vendor-derived payloads are interpreted as their
+independently written expectations require, and names the other three as
+unsupported rather than hiding them. The boundary suite and the MCP host recipe
+establish that one implementation reaches nine, respectively ten, recorded
+decisions about tool-call admission. The SDK bridge establishes that an
+externally maintained SDK, not a stand-in, produced the observations for the seven
+Chat cases. The contract replay establishes that Rust, Python and Node emit
+structurally equivalent acceptance envelopes for the same eighteen inputs,
+with JSON-kind-aware comparison; serialized byte equality is not required.</p>
+<p>None of it is a live-provider result: every fixture here is a recorded or
+synthetic payload, and no command on this page contacts a model. A fixture cannot
+prove that a deployment honours a guarantee its payload format cannot even
+express. Passing the boundary suite is not MCP conformance, passing the corpus is
+not complete vendor API coverage, and a projection report is not schema
+validation. Parser acceptance, original-schema validation and provider completion
+stay three separate claims — see
+<a href="guarantees.html">SCHEMA-GUARANTEES.md</a>. Registry installation and
+cross-platform installs are not established by anything here; they are performed
+and recorded on release day in <a href="launch.html">LAUNCH.md</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/REPRODUCE.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

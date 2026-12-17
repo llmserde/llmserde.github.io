@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch readiness · LLMSerde</title>
+<meta name="description" content="Launch readiness. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/launch.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/launch.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Launch readiness · LLMSerde">
+<meta property="og:description" content="Launch readiness. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Launch readiness · LLMSerde">
+<meta name="twitter:description" content="Launch readiness. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#release-identity">Release identity</a></li><li><a href="#product-requirements">Product requirements</a></li><li><a href="#initial-provider-scope">Initial provider scope</a></li><li><a href="#release-gates">Release gates</a></li><li><a href="#after-010">After 0.1.0</a></li></ol></nav><div class="doc-body"><p class="eyebrow">Project / Release</p><h1 id="launch-readiness">Launch readiness</h1>
+<p><strong>The source is public. Packages for 0.1.0 are unpublished.</strong> Use the
+<a href="contributing.html">source setup</a> to build locally. Registry installation,
+public CI on the selected commits and live checks on the priority provider
+surfaces have separate gates below.</p>
+<p>For general questions, write to <a href="mailto:hello@llmserde.org">hello@llmserde.org</a>.
+For confidential vulnerability reports, use <a href="mailto:security@llmserde.org">security@llmserde.org</a>.
+The project owner has confirmed both addresses are active.</p>
+<p>The first release makes a small, testable promise: turn supplied model output
+into the application's types, with explicit parsing policy and inspectable
+decisions. Provider conversion and HTTP transport are optional layers; they
+do not own the application's original schema or acceptance rules. The three
+priority wire surfaces have their own verification gates. A website or a passing
+fixture suite alone does not establish production readiness.</p>
+<p>Reproduce the evidence behind that promise with <a href="reproduce.html">REPRODUCE.md</a>.
+The verification that the source passes its own checks is in
+<a href="acceptance-evidence.html">ACCEPTANCE-VERIFICATION.md</a>, and what each piece of
+evidence does and does not establish is indexed in
+<a href="evidence.html">PUBLIC-EVIDENCE.md</a>.</p>
+<h2 id="release-identity"><a class="heading-link" href="#release-identity" title="Link to this section">Release identity</a></h2>
+<p>The planned package release tag is <code>v0.1.0</code>. The six Rust packages, Python distribution and nine
+npm packages use <code>0.1.0</code>. The wire identifier is <code>acceptance-report/0.1</code>.
+Published dependencies between family crates select exactly <code>=0.1.0</code>.
+The provider corpus retains its own format version, <code>v1</code>.
+The eight repositories are <code>llmserde</code>, <code>llmserde-providers</code>, <code>llmserde-client</code>,
+<code>llmserde-jsonschema</code>, <code>llmserde-typed</code>, <code>llmserde-cli</code>, <code>llmserde-bindings</code> and
+<code>llmserde-conformance</code>.</p>
+<p>Each implementation repository's <code>release/manifest.json</code> pins its sibling inputs. Core's
+manifest pins providers and jsonschema. At release time the workflow records
+the actual tagged source commit and dependency commits in
+<code>release-resolved.json</code>. Those two files identify a package release.
+The dated checks below refer to the development revisions they exercised.
+The public repositories begin with new source snapshots. Earlier revision and
+run identifiers are historical references outside this public Git history.</p>
+<p>A pinned revision identifies the source a release is built from. It is not by
+itself evidence that the corresponding package was published, installed from a
+registry, or executed on any platform.</p>
+<p>The 3 October bindings rehearsal built eight Node and five Python targets at
+<code>841b0bd3522e810434ee9fb59e77bf8753430047</code>. It installed archives on Linux,
+macOS and Windows smoke hosts. Gate 1.3 below records the later rehearsal
+on the November bindings candidate. The October run was <code>37112134938</code>.</p>
+<h2 id="product-requirements"><a class="heading-link" href="#product-requirements" title="Link to this section">Product requirements</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Acceptance evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Predictable parsing</td>
+<td>Hostile-input regressions, bounded allocations, opt-in and reported repair</td>
+</tr>
+<tr>
+<td>Faithful provider conversion</td>
+<td>Vendor-derived fixtures assert text, reasoning, tool identity, arguments and retained metadata</td>
+</tr>
+<tr>
+<td>Complete execution path</td>
+<td>Real loopback HTTP tests for client and CLI, including native Responses events</td>
+</tr>
+<tr>
+<td>Explicit failure</td>
+<td>HTTP status/retry data retained; incomplete provider streams fail; oversized bodies/events fail</td>
+</tr>
+<tr>
+<td>Small dependency surface</td>
+<td>Core and adapters have no HTTP dependencies; provider features compile independently</td>
+</tr>
+<tr>
+<td>Fresh installation</td>
+<td>Published artifacts install in an empty consumer project without sibling paths</td>
+</tr>
+<tr>
+<td>Auditable support</td>
+<td>Per-surface support policy, fixture sources, limits and extension criteria</td>
+</tr>
+<tr>
+<td>Public reference</td>
+<td>Readable RFCs, getting started, source links and release status at llmserde.org</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="initial-provider-scope"><a class="heading-link" href="#initial-provider-scope" title="Link to this section">Initial provider scope</a></h2>
+<p>OpenAI Chat Completions, OpenAI Responses and Anthropic Messages are the release
+priorities. Existing optional adapters remain available. Their existence is not
+an assertion that every deployment or feature has been verified. See the
+<a href="support.html">support policy</a> for the evidence and expansion sequence.</p>
+<p>The Rust libraries and CLI are the initial adoption path. Python and Node expose
+core parsing; they are not claimed to expose the Rust client's provider APIs.
+Bindings ship only after their wheel/npm-platform install gates pass.</p>
+<h2 id="release-gates"><a class="heading-link" href="#release-gates" title="Link to this section">Release gates</a></h2>
+<p>The 26 November packaged-source rehearsal used core <code>3638e9574c4d</code> and the
+manifest-selected inputs of each component. The provider test harness has its
+own development-only core pin. The 29 November follow-up checked hosted CI,
+bindings packaging, the vendor canary and registry metadata. Each run identifies
+its source. Later documentation commits have separate identities.
+<a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/release/manifest.json">Current core manifest</a> · <a href="https://github.com/llmserde/llmserde-providers/blob/main/release/manifest.json">Current provider manifest</a></p>
+<p>Run the phases in order on the revisions proposed for release. Record a run
+URL, artifact hash or dated observation for each gate. PASS and FAIL describe
+executed checks, BLOCKED identifies a missing prerequisite, NOT_RUN identifies
+an outstanding check, and N/A requires a reason. Keep the corresponding logs and package checksums with each run.</p>
+<p>npm provenance and npm trusted publishing are not available from private
+repositories, and the bindings release workflow refuses to run while its source
+is private. Public source therefore precedes package publication. Do not remove
+that guard to change the order.</p>
+<h3 id="phase-1-source-qualification-and-owner-configuration"><a class="heading-link" href="#phase-1-source-qualification-and-owner-configuration" title="Link to this section">Phase 1 — source qualification and owner configuration</a></h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Requirement</th>
+<th>Latest evidence</th>
+<th>Remaining action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.1</td>
+<td>Rust fmt, tests, strict Clippy, docs and MSRV 1.88 on the manifest-selected graphs</td>
+<td>The 12 December graph at core <code>3fa8265f0f76</code> passed locally. All six crates passed formatting, all-feature tests, strict Clippy, warning-denied docs and the 1.88 check. Cargo reported 31 ignored in providers: 29 opt-in deployment tests and two documentation examples. The separate Linux packaged-source rehearsal completed all 57 steps.</td>
+<td>Repeat on changed package inputs.</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Hosted CI completes all substantive jobs on the candidate commits</td>
+<td>On 12 December, six suites stopped at sibling checkout after the organization transfer. JSON Schema passed.</td>
+<td>Run CI on the public revisions and confirm each sibling checkout matches its manifest.</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>Bindings suites, recipes and packaging rehearsal on installed artifacts</td>
+<td>The previous candidate passed at bindings <code>933ab37ef20b</code>. The November rehearsal <code>46316906592</code> passed all 24 jobs. It built eight Node targets and five wheels. Nine installed-archive jobs each matched 18 reference envelopes across Linux x64, macOS arm64 and Windows x64. An earlier November rehearsal ran as <code>46311732707</code>.</td>
+<td>Repeat the hosted matrix on the public revisions. Public registry installs belong to gate 4.1.</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>Review vendor drift with regressions and regenerate the provider mirror</td>
+<td>PASS on 12 December. The local <a href="https://github.com/llmserde/llmserde-providers/blob/main/scripts/check-vendor-contracts.py">upstream comparison</a> reported no remaining differences after review. See the <a href="https://github.com/llmserde/llmserde-conformance/blob/main/SOURCE.json">current mirror record</a> for the provider revision and fixture index digest. The <a href="compatibility.html">board</a> records replay limits for signed turns, native tool IDs and opaque fields.</td>
+<td>Continue scheduled checks. Review behavior separately from declaration changes.</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>Confirm crates.io, PyPI and npm publishers and first-publication route</td>
+<td>BLOCKED pending owner verification.</td>
+<td>Configure publishers and decide the bootstrap route.</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td>Downstream manifests select the reviewed upstream commits</td>
+<td>The release manifests pin CLI and bindings to the launch core.</td>
+<td>Reconcile manifests and qualify again if the release graph changes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>An earlier providers CI run completed conformance tooling, the offline vendor baseline
+and the SDK replay. The provider reference decoder reported <strong>27 pass and
+3 unsupported</strong> across its 30 fixtures. The separate nine-case MCP boundary
+replay reported 3 pass and 6 unsupported without its optional Python schema
+validator. The Rust MCP host recipe passed 33 offline tests.
+<a href="reproduce.html">Replay instructions</a> · <a href="https://github.com/llmserde/llmserde-providers/blob/main/PROVIDER_MAINTENANCE.md">Reviewed vendor dispositions</a></p>
+<h3 id="phase-2-public-source-checks"><a class="heading-link" href="#phase-2-public-source-checks" title="Link to this section">Phase 2 — public source checks</a></h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Requirement</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.1</td>
+<td>Check the exposed source and history of every implementation repository and the site</td>
+<td>Public source snapshots. Review each final commit before tagging.</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td>Verify anonymous access to every pinned sibling and rerun hosted CI with the default job token</td>
+<td>Verify on the selected public commits.</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td>Confirm branch protection and confidential vulnerability reporting</td>
+<td>Security email is active. Check repository protections separately.</td>
+</tr>
+<tr>
+<td>2.4</td>
+<td>Configure each publishing repository’s protected <code>release</code> environment with a required reviewer, deployments limited to <code>v*</code> tags, no administrator bypass and only the required publishing credentials</td>
+<td>Pending owner verification.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="phase-3-publication-from-verified-source"><a class="heading-link" href="#phase-3-publication-from-verified-source" title="Link to this section">Phase 3 — publication from verified source</a></h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Requirement</th>
+<th>Latest evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1</td>
+<td>Check registry state before publication to prevent overwrites</td>
+<td>On 29 November anonymous metadata requests returned HTTP 404 for the six crate names, the PyPI name and all nine npm names. Known-package controls returned 200 at each registry. Repeat immediately before publication.</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td>First-publication bootstrap for names that do not exist yet (crates.io trusted publishing applies only after a first release)</td>
+<td>BLOCKED: owner decision</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td>Tag <code>v0.1.0</code> and publish in dependency order derived from manifests: jsonschema → providers → core → typed → client → CLI → bindings. Each release verifies the packaged artifact before upload</td>
+<td>NOT_RUN</td>
+</tr>
+<tr>
+<td>3.4</td>
+<td>Conformance distribution: providers release asset, SHA-256, mirror commit and immutable tag</td>
+<td>NOT_RUN</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="phase-4-anonymous-verification"><a class="heading-link" href="#phase-4-anonymous-verification" title="Link to this section">Phase 4 — anonymous verification</a></h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Requirement</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1</td>
+<td>Fresh registry consumers for Rust feature sets, Python wheels and Node root/platform packages on each promised platform, without sibling paths or credentials</td>
+<td>NOT_RUN. The November consumers installed local files.</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td>Site served over HTTPS at llmserde.org; navigation, RFC, source and install links work anonymously</td>
+<td>NOT_RUN</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td>Confirm general and confidential mail delivery and check the advisory route from outside the organization</td>
+<td>The owner confirms that <code>hello@llmserde.org</code> and <code>security@llmserde.org</code> are active. An external advisory test remains unverified.</td>
+</tr>
+<tr>
+<td>4.4</td>
+<td>Opt-in live request and stream per priority surface, with date, model, protocol and sanitized provenance</td>
+<td>NOT_RUN</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="phase-5-announcement"><a class="heading-link" href="#phase-5-announcement" title="Link to this section">Phase 5 — announcement</a></h3>
+<p>Announce package availability only after phases 1–4 pass for the published versions. Wording follows
+verified results, including stated limitations.</p>
+<h3 id="partial-publication"><a class="heading-link" href="#partial-publication" title="Link to this section">Partial publication</a></h3>
+<p>If publication stops part-way: pause any announcement; list which immutable
+versions exist on which registries; keep the run logs, artifacts and
+<code>release-resolved.json</code>; and propose either a reviewed follow-up version or an
+owner-authorized registry action (yank/deprecate). Never move or recreate a
+tag, and never re-upload a version.</p>
+<p>Loopback tests claim no live provider verification, and a successful HTTP
+response is not evidence that a deployment honours a guarantee.</p>
+<p>The 29 November candidate selected providers <code>3e5c6077033f</code> and packaged core <code>31b925c8c95c</code>. For the public snapshot, use the <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/release/manifest.json">current release manifest</a> and <a href="compatibility.html">compatibility board</a>.</p>
+<h2 id="after-010"><a class="heading-link" href="#after-010" title="Link to this section">After 0.1.0</a></h2>
+<p>Stabilize public API names from actual consumers before a stable version. Add
+compatibility evidence in the order documented in SUPPORT.md. Track regressions,
+provider drift and fresh-install failures continuously. Do not expand into
+agents, orchestration, model routing or automatic retries to increase the
+launch feature list.</p>
+<p>Additional language bindings are a community design question, not a missing
+0.1.0 requirement. <a href="rfcs/0006-typed-admission-across-languages.html">RFC 0006</a>
+proposes reusing the Rust core through a C ABI; Zig/C++, other target languages,
+packaging and maintenance ownership remain open for review. Launch the bounded
+existing surfaces, collect real integration needs, and choose the next surface
+with contributors. No parser rewrite or cross-language speed claim follows.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/LAUNCH.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

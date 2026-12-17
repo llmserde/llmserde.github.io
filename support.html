@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider support and expansion · LLMSerde</title>
+<meta name="description" content="Provider support and expansion. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/support.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/support.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Provider support and expansion · LLMSerde">
+<meta property="og:description" content="Provider support and expansion. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Provider support and expansion · LLMSerde">
+<meta name="twitter:description" content="Provider support and expansion. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#priority-surfaces">Priority surfaces</a></li><li><a href="#available-adapters-with-limited-evidence">Available adapters with limited evidence</a></li><li><a href="#named-compatible-profiles">Named compatible profiles</a></li><li><a href="#vllm-chat">vLLM Chat</a></li><li><a href="#extension-sequence">Extension sequence</a></li><li><a href="#promotion-checklist">Promotion checklist</a></li></ol></nav><div class="doc-body"><p class="eyebrow">02 / Integrators · Provider support</p><h1 id="provider-support-and-expansion">Provider support and expansion</h1>
+<p><strong>The public 0.1.0 source covers specific provider endpoints and protocols.</strong>
+Registry packages remain unpublished.
+Live deployment verification and registry installation require separate
+execution and records in <a href="launch.html">LAUNCH.md</a>.</p>
+<p>Coverage is recorded per wire surface and named configuration. Fixture replay,
+loopback transport checks and live deployment checks establish different
+claims. Request acceptance does not establish schema enforcement or continuation
+compatibility. A test definition is not evidence that the test was executed.</p>
+<h2 id="priority-surfaces"><a class="heading-link" href="#priority-surfaces" title="Link to this section">Priority surfaces</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Rust execution</th>
+<th>CLI</th>
+<th>Evidence at the launch baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI Chat protocol, including selected compatible implementations</td>
+<td><code>OpenAiClient</code> and compatible Chat codecs, <code>openai</code> feature</td>
+<td><code>chat</code>, <code>stream</code></td>
+<td>7 authoring cases: 3 OpenAI, 1 Mistral, 1 llama.cpp, 2 vLLM; shared transport regressions</td>
+</tr>
+<tr>
+<td>OpenAI Responses</td>
+<td><code>ResponsesClient</code>, <code>openai-responses</code> feature</td>
+<td><code>responses</code>, optionally <code>--stream</code></td>
+<td>12 corpus cases; native HTTP and CLI regressions</td>
+</tr>
+<tr>
+<td>Anthropic Messages</td>
+<td><code>AnthropicClient</code>, <code>anthropic</code> feature</td>
+<td><code>chat</code>, <code>stream</code></td>
+<td>8 corpus cases; request-contract and transport regressions</td>
+</tr>
+</tbody>
+</table></div>
+<p>The vendor-derived corpus contains 30 cases: these 27 plus 2 Google and
+1 native Ollama case. Counts describe selected fixtures, not comprehensive API
+coverage. Source:
+<a href="https://github.com/llmserde/llmserde-providers/blob/main/conformance/index.json">conformance index</a>.
+Corpus format v1 and the crate's 0.1.0 version are separate contracts.</p>
+<p>Responses preserves native output items and lifecycle status. Built-in tools
+and future event/item types can be retained without claiming that llmserde
+executes or semantically understands those tools. Chat uses canonical types.
+The conversion between these contracts is not implicit.</p>
+<p>For Anthropic, structured schema output maps to <code>output_config.format</code>.
+Schema-less <code>json_object</code> mode is refused. Thinking signatures, tool-call IDs,
+strict flags and text citations must survive the documented conversion paths.
+A native Anthropic tool result with a status or other extension round-trips as
+an opaque block. The application still owns asynchronous tools and waits.</p>
+<h2 id="available-adapters-with-limited-evidence"><a class="heading-link" href="#available-adapters-with-limited-evidence" title="Link to this section">Available adapters with limited evidence</a></h2>
+<p>Gemini GenerateContent can return <a href="https://ai.google.dev/gemini-api/docs/thought-signatures?generate-content=true">thought signatures</a>
+on text and function calls. Keep the assistant message intact, including
+<code>google_parts</code> and <code>google_call_ids</code>. Read the entire stream even when the last
+visible text has arrived. An empty Part can carry the signature. For a tool
+turn, provide the matching names and call IDs in the original order. Signed
+snapshots require a successful <code>STOP</code> before replay. The adapter checks visible
+text and calls against the retained Parts. It cannot authenticate signatures,
+recover discarded metadata or prove delivery of the full response.</p>
+<p>Google, Mistral, Ollama and llama.cpp remain optional features. Their adapter
+tests and the small Google/Ollama corpus are useful evidence, but do not grant
+the same launch priority or claim complete compatibility. Native Ollama
+<code>/api/chat</code> now has <code>OllamaNativeClient</code> and CLI <code>ollama-native</code>, with bounded
+NDJSON transport and installed loopback verification. <code>OllamaClient</code> / CLI
+<code>ollama</code> remain the separate OpenAI-compatible SSE surface. Both surfaces are
+covered by loopback NDJSON and SSE tests and by installed-CLI checks against a
+local listener; structured JSON, streaming, truncation refusal and tool
+continuation with synthetic result data are exercised there. Separately,
+<a href="acceptance-evidence.html#local-qwen-deployment-check-9-october-2026">9 October local Qwen checks</a>
+executed native and compatible Chat on Ollama 0.33.3, plus its bundled
+llama-server through the CLI's <code>llama-cpp</code> route. The record names exact
+weights/configuration, schema/type checks, completion and authentication limits.
+It is not an upstream llama.cpp release test or live tool-continuation evidence.
+Release-day checks on the final artifacts remain in <a href="launch.html">LAUNCH.md</a>.</p>
+<p>An OpenAI-compatible base URL is configuration, not certification. Qwen, Kimi,
+DeepSeek, OpenRouter, vLLM and other gateways may accept fields while ignoring
+semantics. Never infer structured-output or strict-tool guarantees merely from
+a successful HTTP response.</p>
+<h2 id="named-compatible-profiles"><a class="heading-link" href="#named-compatible-profiles" title="Link to this section">Named compatible profiles</a></h2>
+<p>oMLX Chat has an explicit <code>omlx_config(base_url)</code> profile in the Rust client,
+reusing OpenAI Chat conversion and transport. Source-derived tests cover absent
+content, reasoning and tool replies; loopback tests cover forwarding and stream
+failure behavior. See the <a href="https://github.com/llmserde/llmserde-client/blob/main/docs/OMLX.md">oMLX guide</a>.
+Live oMLX/model verification is <strong>NOT RUN</strong>. This adds neither a dedicated CLI
+selector nor a new protocol/corpus count, and does not cover oMLX's other APIs.</p>
+<p>Hugging Face Inference Providers now has a named Rust client configuration and
+CLI <code>--provider hugging-face</code>, reusing OpenAI Chat conversion. HF credential
+selection, explicit model/upstream forwarding and errors are covered by synthetic
+HTTP tests and the installed CLI. See the
+<a href="evidence.html">public evidence</a> and
+<a href="https://github.com/llmserde/llmserde-client/blob/main/docs/HUGGING_FACE.md">profile guide</a>.
+Live model/provider enforcement is <strong>NOT RUN</strong>. This is not a new wire protocol,
+a corpus case, or a claim that every Hub model/task is supported.</p>
+<p>Qwen / Alibaba Model Studio and Kimi / Moonshot have named Chat profiles in the
+client and the CLI, with dedicated credentials and no OpenAI-key fallback. Qwen requires the selected region/workspace endpoint; Kimi has an
+explicitly overridable international endpoint. Synthetic HTTP tests cover
+request options, full tested assistant continuation, fragmented reasoning/tool
+arguments, usage and terminal errors. See the
+<a href="https://github.com/llmserde/llmserde-client/blob/main/docs/QWEN_KIMI.md">profile guide</a>.
+Live deployment enforcement remains <strong>NOT RUN</strong>. These tests do not add cases to
+the canonical corpus or claim every model/API offered by either vendor.
+CLI <code>preflight</code> describes local configuration only; it never promotes deployment
+support based on successful construction.</p>
+<h2 id="vllm-chat"><a class="heading-link" href="#vllm-chat" title="Link to this section">vLLM Chat</a></h2>
+<p>vLLM has a named Chat adapter in <code>llmserde-providers</code>, a <code>VllmClient</code> and explicit
+<code>vllm_config(base_url)</code> in <code>llmserde-client</code>, and CLI <code>--provider vllm</code>. All use
+the existing <code>openai</code> feature group; no new transport or model-server dependency
+is added. The corpus identifies the protocol as <code>openai_chat</code> and the
+implementation as <code>vllm</code>; the client's <code>wire_surface: vllm</code> identifies its codec.</p>
+<p>The provider adapter maps native <code>reasoning</code> into canonical <code>reasoning_content</code>
+for responses and streamed deltas, and maps it back for outgoing messages.
+Legacy spelling is accepted; conflicting dual spellings and malformed reasoning
+are rejected. The client reuses generic HTTP/SSE transport. The CLI requires an
+explicit server URL and reads only dedicated vLLM credentials unless another
+credential variable is explicitly selected. Core parsing and Python/Node
+runtime decoders remain independent of this model transport.</p>
+<p>Two synthetic corpus fixtures cover reasoning/text and streamed reasoning/tool
+arguments, with independent expectations. Codec, loopback HTTP and CLI tests
+exercise conversion, completion, refusal and truncation separately from local
+schema acceptance. The vendor canary monitors the selected upstream fields.
+These are not live model results or evidence that a server enforces generation
+constraints. The <a href="https://github.com/llmserde/llmserde-client/blob/main/docs/VLLM.md">integration guide</a>
+identifies exact mappings, server/template requirements and retention limits.</p>
+<p>Use current <code>response_format</code> or documented <code>structured_outputs</code> settings.
+The existing <code>guided_json</code>/<code>guided_grammar</code> helpers target legacy field names,
+removed from vLLM in 0.12.0; they have not been silently repurposed. Keep the
+original schema and validate locally. Responses, embeddings and other vLLM APIs
+are outside this Chat adapter's tested scope. On 13 October 2026 the project
+exercised vLLM <code>0.31.0+rocm723</code> with Qwen/Qwen3-4B BF16, its Qwen3 reasoning
+parser and Hermes tool parser. The <a href="https://github.com/llmserde/llmserde-client/blob/main/docs/TRANSPORT-VERIFICATION.md#local-qwen-matrix-13-october-2026">deployment record</a>
+identifies the source graph and capture limits. Live verification on the
+current candidate remains <strong>NOT RUN</strong>.</p>
+<h2 id="extension-sequence"><a class="heading-link" href="#extension-sequence" title="Link to this section">Extension sequence</a></h2>
+<p>The maintained <a href="roadmap.html">delivery and integration list</a> owns ordering,
+stable task IDs and completion criteria. Do not maintain a second provider
+backlog here.</p>
+<p>The <a href="compatibility.html">provider compatibility and contribution board</a>
+links each selected surface to its evidence, limitations and next contribution.</p>
+<p>Native Ollama transport and the HF/Qwen/Kimi Chat profiles already exist.
+Their remaining live-deployment evidence is not an instruction to implement
+them again. The roadmap tracks LM Studio onboarding and later compatible
+profiles; a documented route alone is not tested support. Cloud-specific Azure,
+Bedrock and Google deployment work still needs a concrete use case and owner.</p>
+<p>Google's signed history support covers text and complete function calls
+with object arguments. Native IDs are echoed only when provided. Non-null
+<code>partialArgs</code> or <code>willContinue</code>, server tool Parts, thought summaries, signed
+media and <code>speechMetadata</code> remain unsupported. The adapter refuses explicit
+request-level cache or logging settings it cannot send. A native
+<code>continuationToken</code> does not trigger a new request.
+<a href="roadmap.html#gemini-native-state-design-checkpoint">Remaining Gemini checks</a></p>
+<p>Strengthen existing Google/Mistral and compatible gateway evidence before
+promoting their support. Prefer configuration to a new codec; typed extensions
+need recurring representational evidence, and a native adapter needs a materially
+different contract. Planned profiles are not newly verified integrations.</p>
+<h2 id="promotion-checklist"><a class="heading-link" href="#promotion-checklist" title="Link to this section">Promotion checklist</a></h2>
+<p>Each new supported deployment needs a named maintainer, an identified source contract,
+model/server identifiers, redacted fixtures with provenance, independent
+expected values, regression tests that fail for the defect they guard, and a
+fresh client/CLI smoke result. Test errors, truncation and unknown fields as well
+as the happy path. Publish known limitations alongside successful cases.</p>
+<p>Keep live tests opt-in: normal CI must be reproducible without paid API calls.
+Conformance reports identify both protocol and implementation and must disclose
+skipped cases. A fixture cannot prove a provider honors a guarantee that its
+payload format cannot express.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/SUPPORT.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

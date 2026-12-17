@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change the provider. Keep your application contract. · LLMSerde</title>
+<meta name="description" content="Change the provider. Keep your application contract. Run one original schema, Rust type and acceptance function through five adapters, offline; inspect the limits.">
+<link rel="canonical" href="https://llmserde.org/provider-contract.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/provider-contract.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Change the provider. Keep your application contract. · LLMSerde">
+<meta property="og:description" content="Change the provider. Keep your application contract. Run one original schema, Rust type and acceptance function through five adapters, offline; inspect the limits.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Change the provider. Keep your application contract. · LLMSerde">
+<meta name="twitter:description" content="Change the provider. Keep your application contract. Run one original schema, Rust type and acceptance function through five adapters, offline; inspect the limits."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#one-application-function-five-adapters">One application function, five adapters</a></li><li><a href="#run-the-offline-check">Run the offline check</a></li><li><a href="#what-a-provider-switch-still-changes">What a provider switch still changes</a></li><li><a href="#reuse-the-parts-not-a-mandatory-stack">Reuse the parts, not a mandatory stack</a></li></ol></nav><div class="doc-body"><p class="eyebrow">02 / Integrators · Runnable example</p><h1 id="change-the-provider-keep-your-application-contract">Change the provider. Keep your application contract.</h1>
+
+<p class="lede">Your issue-triage code needs a <code>Triage</code>. It should not need to know which provider wrote the reply.</p>
+
+<p>Provider-specific request fields, response blocks and stream events belong in
+an adapter. What counts as an acceptable object belongs in your application.
+LLMSerde gives those jobs separate APIs: use its Rust codecs with your transport,
+add the optional client, or keep your existing SDK and use only the parser.</p>
+<p>This example holds one original JSON Schema, Rust type, parsing policy and
+application rule fixed. Five adapters encode the request and decode synthetic
+replies; <strong>the application checks do not branch on the provider</strong>.
+No request is sent and no issue is created.</p>
+<h2 id="one-application-function-five-adapters"><a class="heading-link" href="#one-application-function-five-adapters" title="Link to this section">One application function, five adapters</a></h2>
+<p>The application code is the same after each adapter decodes its reply:</p>
+<pre tabindex="0"><code class="language-rust">let parsed = accept_triage(&amp;response, validator)?;
+let triage: Triage = parsed.value;
+let needs_review = matches!(triage.kind, IssueKind::Bug) &amp;&amp; triage.urgent;
+</code></pre>
+<p><code>accept_triage</code> is <strong>application code defined below</strong>, not an all-in-one
+LLMSerde API. It checks the response shape and finish reason, parses into
+<code>Triage</code>, validates the serialized object against the original schema with a
+separate validator, and applies a rule: only a bug may be marked urgent.
+The parsing report remains a parsing report; its schema and application-rule
+states are still <code>not_run</code>.</p>
+<p>This small text-only policy is not a complete provider refusal or lifecycle
+guard. Those checks remain in the provider-facing integration; a canonical
+finish reason alone is not evidence that every native status is consistent.</p>
+<p>The adapters put the supplied schema in different request fields:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Adapter used in this trial</th>
+<th>Native request's schema location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenAI Chat · <code>OpenAi</code></td>
+<td><code>response_format.json_schema.schema</code></td>
+</tr>
+<tr>
+<td>Anthropic Messages · <code>Anthropic</code></td>
+<td><code>output_config.format.schema</code></td>
+</tr>
+<tr>
+<td>Mistral Chat · <code>Mistral</code></td>
+<td><code>response_format.json_schema.schema</code></td>
+</tr>
+<tr>
+<td>Native Ollama · <code>OllamaChat</code></td>
+<td><code>format</code></td>
+</tr>
+<tr>
+<td>vLLM Chat · <code>Vllm</code></td>
+<td><code>response_format.json_schema.schema</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The program asserts that each field contains the original schema, unchanged,
+and that each decoded sample reaches the same <code>Triage { kind: Bug, urgent: true }</code>.
+vLLM's reasoning is kept separate from the answer. These are <strong>local codec
+checks</strong>, not proof that five servers enforce identical constraints or that five
+models would produce this answer. The <code>fixture-only</code> model ID is deliberately
+not a real model selection.</p>
+<h2 id="run-the-offline-check"><a class="heading-link" href="#run-the-offline-check" title="Link to this section">Run the offline check</a></h2>
+<p>Use Rust 1.88+ and Git. This trial builds from public source. Fetch the
+dependencies once before running offline. No provider credentials, model
+server or LLMSerde client is needed.</p>
+<p>Use the <a href="use.html#run-the-triage-example">four pinned source checkouts from the Rust trial</a>.
+Alongside those directories, create <code>provider-contract-demo/src</code>. Save the
+manifest below as <code>provider-contract-demo/Cargo.toml</code> and the complete program
+as <code>provider-contract-demo/src/main.rs</code>.</p>
+<details><summary>Manifest and complete program · no hidden application helper</summary>
+
+
+<pre tabindex="0"><code class="language-toml">[package]
+name = &quot;provider-contract-demo&quot;
+version = &quot;0.0.0&quot;
+edition = &quot;2021&quot;
+rust-version = &quot;1.88&quot;
+resolver = &quot;3&quot;
+
+[dependencies]
+llmserde-typed = { path = &quot;../llmserde-typed&quot; }
+llmserde-providers = { path = &quot;../llmserde-providers&quot;, default-features = false, features = [&quot;openai&quot;, &quot;anthropic&quot;, &quot;mistral&quot;, &quot;ollama&quot;] }
+serde = { version = &quot;1&quot;, features = [&quot;derive&quot;] }
+serde_json = &quot;1&quot;
+jsonschema = { version = &quot;0.49&quot;, default-features = false }
+</code></pre>
+
+
+<p>The Rust type uses no coercions, defaults or custom deserializer. This example
+checks the application object. For validation <strong>before and after</strong>
+typed conversion, see the <a href="valid-json-is-not-an-accepted-action.html">MCP host recipe</a>.</p>
+
+
+<pre tabindex="0"><code class="language-rust">use llmserde_providers::{
+    convert::{FromProviderResponse, IntoProviderRequest},
+    providers::{anthropic::Anthropic, mistral::Mistral, ollama::OllamaChat,
+                openai::OpenAi, vllm::Vllm},
+    types::{ChatRequest, ChatResponse, Content, FinishReason, Role},
+};
+use llmserde_typed::{from_llm_with_report, Acceptance};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+type Error = Box&lt;dyn std::error::Error&gt;;
+
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = &quot;snake_case&quot;)]
+enum IssueKind { Bug, Feature, Question }
+
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Triage { kind: IssueKind, urgent: bool }
+
+// Application checks: deliberately separate from provider conversion.
+fn accept_triage(
+    response: &amp;ChatResponse, validator: &amp;jsonschema::Validator,
+) -&gt; Result&lt;Acceptance&lt;Triage&gt;, Error&gt; {
+    let [choice] = response.choices.as_slice() else {
+        return Err(&quot;expected one choice&quot;.into());
+    };
+    if choice.finish_reason != Some(FinishReason::Stop)
+        || choice.message.role != Role::Assistant
+        || !choice.message.tool_calls.is_empty()
+        || choice.message.extra.get(&quot;refusal&quot;).is_some_and(|v| !v.is_null())
+    {
+        return Err(&quot;not a completed text answer for this trial&quot;.into());
+    }
+    let Content::Text(text) = &amp;choice.message.content else {
+        return Err(&quot;expected text&quot;.into());
+    };
+    let parsed = from_llm_with_report::&lt;Triage&gt;(text, Default::default())?;
+    if !validator.is_valid(&amp;serde_json::to_value(&amp;parsed.value)?) {
+        return Err(&quot;original schema rejected the application object&quot;.into());
+    }
+    if parsed.value.urgent &amp;&amp; !matches!(parsed.value.kind, IssueKind::Bug) {
+        return Err(&quot;application rule: only a bug may be urgent&quot;.into());
+    }
+    Ok(parsed)
+}
+
+// Synthetic text replies, not live captures or model-quality measurements.
+fn chat_reply(text: &amp;str) -&gt; Value {
+    json!({&quot;model&quot;:&quot;fixture-only&quot;, &quot;choices&quot;:[{
+        &quot;index&quot;:0, &quot;finish_reason&quot;:&quot;stop&quot;,
+        &quot;message&quot;:{&quot;role&quot;:&quot;assistant&quot;, &quot;content&quot;:text}
+    }]})
+}
+fn anthropic_reply(text: &amp;str) -&gt; Value {
+    json!({&quot;id&quot;:&quot;fixture&quot;, &quot;model&quot;:&quot;fixture-only&quot;, &quot;stop_reason&quot;:&quot;end_turn&quot;,
+        &quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;, &quot;text&quot;:text}]})
+}
+fn ollama_reply(text: &amp;str) -&gt; Value {
+    json!({&quot;model&quot;:&quot;fixture-only&quot;, &quot;done&quot;:true, &quot;done_reason&quot;:&quot;stop&quot;,
+        &quot;message&quot;:{&quot;role&quot;:&quot;assistant&quot;, &quot;content&quot;:text}})
+}
+fn vllm_reply(text: &amp;str) -&gt; Value {
+    let mut reply = chat_reply(text);
+    reply[&quot;choices&quot;][0][&quot;message&quot;][&quot;reasoning&quot;] = json!(&quot;Separate reasoning.&quot;);
+    reply
+}
+
+fn check&lt;P: IntoProviderRequest + FromProviderResponse&gt;(
+    name: &amp;str, request: &amp;ChatRequest, schema_path: &amp;str, native: Value,
+    original: &amp;Value, validator: &amp;jsonschema::Validator,
+) -&gt; Result&lt;(), Error&gt; {
+    let wire = serde_json::to_value(P::into_provider_request(request)?)?;
+    assert_eq!(wire.pointer(schema_path), Some(original));
+    let response = P::from_provider_response(serde_json::from_value(native)?)?;
+    let parsed = accept_triage(&amp;response, validator)?;
+    let triage: Triage = parsed.value;
+    let needs_review = matches!(triage.kind, IssueKind::Bug) &amp;&amp; triage.urgent;
+    assert!(needs_review);
+    // The separate validator/rule checks do not rewrite the parser's report.
+    assert_eq!(parsed.report.checks[&quot;schema&quot;], &quot;not_run&quot;);
+    assert_eq!(parsed.report.checks[&quot;application_rules&quot;], &quot;not_run&quot;);
+    println!(&quot;{name}: {triage:?}; needs_review={needs_review}&quot;);
+    Ok(())
+}
+
+fn main() -&gt; Result&lt;(), Error&gt; {
+    let original = json!({
+        &quot;type&quot;:&quot;object&quot;, &quot;additionalProperties&quot;:false,
+        &quot;properties&quot;:{
+            &quot;kind&quot;:{&quot;type&quot;:&quot;string&quot;, &quot;enum&quot;:[&quot;bug&quot;,&quot;feature&quot;,&quot;question&quot;]},
+            &quot;urgent&quot;:{&quot;type&quot;:&quot;boolean&quot;}
+        },
+        &quot;required&quot;:[&quot;kind&quot;,&quot;urgent&quot;]
+    });
+    let validator = jsonschema::options()
+        .with_draft(jsonschema::Draft::Draft202012).build(&amp;original)?;
+    let request: ChatRequest = serde_json::from_value(json!({
+        &quot;model&quot;:&quot;fixture-only&quot;, &quot;max_tokens&quot;:256,
+        &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;, &quot;content&quot;:&quot;Triage: Users can't sign in.&quot;}],
+        &quot;response_format&quot;:{&quot;type&quot;:&quot;json_schema&quot;, &quot;json_schema&quot;:{
+            &quot;name&quot;:&quot;triage&quot;, &quot;strict&quot;:false, &quot;schema&quot;:original.clone()
+        }}
+    }))?;
+    let before = serde_json::to_value(&amp;request)?;
+    let reply = r#&quot;{&quot;kind&quot;:&quot;bug&quot;,&quot;urgent&quot;:true}&quot;#;
+    let chat_schema = &quot;/response_format/json_schema/schema&quot;;
+    check::&lt;OpenAi&gt;(&quot;OpenAI Chat&quot;, &amp;request, chat_schema,
+        chat_reply(reply), &amp;original, &amp;validator)?;
+    check::&lt;Anthropic&gt;(&quot;Anthropic&quot;, &amp;request, &quot;/output_config/format/schema&quot;,
+        anthropic_reply(reply), &amp;original, &amp;validator)?;
+    check::&lt;Mistral&gt;(&quot;Mistral&quot;, &amp;request, chat_schema,
+        chat_reply(reply), &amp;original, &amp;validator)?;
+    check::&lt;OllamaChat&gt;(&quot;Ollama native&quot;, &amp;request, &quot;/format&quot;,
+        ollama_reply(reply), &amp;original, &amp;validator)?;
+    check::&lt;Vllm&gt;(&quot;vLLM&quot;, &amp;request, chat_schema,
+        vllm_reply(reply), &amp;original, &amp;validator)?;
+    assert_eq!(serde_json::to_value(&amp;request)?, before);
+    Ok(())
+}
+</code></pre>
+
+
+</details>
+
+<p>From the directory containing the source checkouts, acquire dependencies once
+and run locally:</p>
+<pre tabindex="0"><code class="language-bash">cd provider-contract-demo
+cargo generate-lockfile
+cargo fetch --locked
+cargo run --locked --offline
+</code></pre>
+<p>Initial dependency acquisition can use the network. With a populated cache,
+<code>cargo generate-lockfile --offline</code> works too. Resolver 3 prefers dependencies
+compatible with the declared Rust minimum, but is not a compatibility guarantee.
+Keep the generated <code>Cargo.lock</code> to repeat the selected third-party graph;
+source pins alone do not freeze it. The check prints five lines:</p>
+<pre tabindex="0"><code class="language-text">OpenAI Chat: Triage { kind: Bug, urgent: true }; needs_review=true
+Anthropic: Triage { kind: Bug, urgent: true }; needs_review=true
+Mistral: Triage { kind: Bug, urgent: true }; needs_review=true
+Ollama native: Triage { kind: Bug, urgent: true }; needs_review=true
+vLLM: Triage { kind: Bug, urgent: true }; needs_review=true
+</code></pre>
+<h3 id="the-same-checks-must-also-refuse-the-wrong-answer"><a class="heading-link" href="#the-same-checks-must-also-refuse-the-wrong-answer" title="Link to this section">The same checks must also refuse the wrong answer</a></h3>
+<p>The website's <code>tests/verify_portability.py</code> executes this exact program, then
+adds the controls below across all five adapters. These are verifier assertions,
+not extra output from the program above. <code>accept_triage</code> is application code,
+not an automatic policy supplied by the codecs.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Expected decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Same clean triage text through each codec</td>
+<td>Same object and structurally equal parser reports, not a byte-serialization guarantee</td>
+</tr>
+<tr>
+<td>Original schema additionally requires <code>urgent: false</code></td>
+<td>Reject <code>urgent: true</code> at schema validation; accept the otherwise identical <code>false</code> case</td>
+</tr>
+<tr>
+<td><code>{"kind":"feature","urgent":true}</code></td>
+<td>Valid type and schema, but rejected by the application's “only a bug may be urgent” rule; <code>false</code> passes</td>
+</tr>
+<tr>
+<td><code>urgent: "yes"</code>, unknown enum, missing or extra field</td>
+<td>Rejected by this <code>Triage</code> type; recorded by the parser at <code>deserialization</code></td>
+</tr>
+<tr>
+<td>Duplicate <code>urgent</code> key / two competing objects</td>
+<td>Parser rejection at <code>value_policy</code> / <code>selection</code> respectively</td>
+</tr>
+<tr>
+<td>Prose and trailing comma</td>
+<td>Same object; extraction and normalization recorded; no repair</td>
+</tr>
+<tr>
+<td><code>length</code>, Anthropic <code>max_tokens</code>, or Ollama <code>done: false</code> without a completion reason</td>
+<td>Refused by the application's completion guard</td>
+</tr>
+</tbody>
+</table></div>
+<p>The verifier also checks reasoning separation and unsupported requests. Run it
+from the website checkout with the identified sibling sources and cached Cargo
+dependencies: <code>python3 tests/verify_portability.py</code>.
+This is local-source verification, not an anonymous registry install or live
+provider test. The consumer compiles no client, HTTP transport or async runtime.</p>
+<h2 id="what-a-provider-switch-still-changes"><a class="heading-link" href="#what-a-provider-switch-still-changes" title="Link to this section">What a provider switch still changes</a></h2>
+<p><strong>Keep the contract; evaluate the new model.</strong> Model IDs, endpoint, credentials,
+prompts, token budgets, supported modalities and generation constraints can
+differ. The model may fail your unchanged checks more often—or give a
+schema-valid answer that is simply wrong. This trial measures neither.</p>
+<p><strong>A common shape is not universal feature support.</strong> For example, the native
+Ollama adapter rejects strict tool enforcement, and Anthropic rejects the
+schema-less <code>JsonObject</code> request mode. OpenAI Responses is a separate native
+protocol family, not another <code>ProviderClient</code> Chat implementation. The
+<a href="ecosystem.html#provider-surfaces">complete implementation map</a> includes Google,
+llama.cpp, both Ollama paths and the other available surfaces; these five
+fixtures are not the full support matrix.</p>
+<p><strong>Retain the original schema, even when generation needs a projection.</strong> This
+small schema is passed through by these adapters. A more complex schema may
+need a separate generation-facing projection; that can change its meaning.
+<a href="ecosystem.html#a-projection-can-change-what-is-required">Inspect that change</a>
+and keep validating against your original with the validator and dialect you
+choose. Neither the codec nor parser automatically performs that validation.</p>
+<p><strong>Keep provider-specific evidence and lifecycle checks.</strong> This text-only trial
+is not a complete refusal policy, streaming implementation or tool-dispatch
+guard. Converting native blocks can join text or serialize argument objects;
+canonical output cannot restore lost source bytes. A parsing report describes
+the text supplied to the parser, not every earlier provider conversion. Capture
+the original response when those details matter. For example, native Ollama's
+<code>done_reason: "stop"</code> maps to <code>Stop</code> even if <code>done</code> is false. The codec does not
+carry <code>done</code> or top-level native extras into <code>ChatResponse</code>; no guard over that
+canonical response alone can detect the contradiction. Check the native response
+before conversion when those fields matter. No tool sandbox, authorization,
+model rerun or external side-effect replay is provided.</p>
+<h2 id="reuse-the-parts-not-a-mandatory-stack"><a class="heading-link" href="#reuse-the-parts-not-a-mandatory-stack" title="Link to this section">Reuse the parts, not a mandatory stack</a></h2>
+<p>Rust has the provider/client surfaces shown here. Python and Node expose the
+standalone parser and runtime decoders, not bindings for those clients. You can
+keep their existing model SDKs and use the same application-owned parsing
+approach. <a href="use.html#choose-your-language">Choose your language →</a></p>
+<p>Provider abstraction already exists in
+<a href="https://python.useinstructor.com/integrations/">Instructor</a> and
+<a href="https://docs.litellm.ai/docs/">LiteLLM</a>. Switching providers does not inherently
+require a complete rewrite. LLMSerde offers independently usable libraries and
+inspectable contracts—not the only alternative to custom integration code.</p>
+<p>Use the <a href="https://github.com/llmserde/llmserde-providers/blob/a37bddbb9c24efdf77be5d6f1adc5d1c492e977f/src/convert/traits.rs">conversion traits</a>
+or optional <a href="https://github.com/llmserde/llmserde-client/blob/c5b00c87c68e8a8894e389179ac2deb3734008d7/src/client.rs">Chat client</a>.
+Keep application behavior in your application. Or keep your own runtime and
+compare its behavior with the <a href="implement.html">portable test cases</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/provider-contract.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

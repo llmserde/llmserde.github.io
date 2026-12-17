@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RFC 0001: Approximations are opt-in and reported · LLMSerde</title>
+<meta name="description" content="RFC 0001: Approximations are opt-in and reported. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/rfcs/0001-approximations-are-opt-in.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/rfcs/0001-approximations-are-opt-in.html">
+<meta property="og:type" content="website"><meta property="og:title" content="RFC 0001: Approximations are opt-in and reported · LLMSerde">
+<meta property="og:description" content="RFC 0001: Approximations are opt-in and reported. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="RFC 0001: Approximations are opt-in and reported · LLMSerde">
+<meta name="twitter:description" content="RFC 0001: Approximations are opt-in and reported. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="../index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="../index.html">Home</a>
+<a href="../use.html">Use</a>
+<a href="../ecosystem.html">Integrate</a>
+<a href="../contract.html">The contract</a>
+<a href="../implement.html">Implement</a>
+<a href="../evidence.html">Evidence</a>
+<a href="../project.html">Project</a>
+<a href="../contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#problem">Problem</a></li><li><a href="#proposal">Proposal</a></li><li><a href="#what-this-breaks">What this breaks</a></li><li><a href="#alternatives">Alternatives</a></li><li><a href="#unresolved">Unresolved</a></li><li><a href="#current-low-level-api-scope">Current low-level API scope</a></li></ol></nav><div class="doc-body"><h1 id="rfc-0001-approximations-are-opt-in-and-reported">RFC 0001: Approximations are opt-in and reported</h1><div class="source-status" aria-label="RFC status from source"><p>Status: accepted</p></div><details class="document-meta"><summary>Source identity · core 0.1.0 · acceptance-report/0.1</summary><p>Core package <code>0.1.0</code> · Report contract <code>acceptance-report/0.1</code></p><p>Source <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/rfcs/0001-approximations-are-opt-in.md"><code>4baeb35cd646</code></a> · package availability is a separate <a href="../launch.html">release check</a>.</p></details>
+<ul>
+<li>Status: accepted</li>
+<li>Date: 2026-07-26</li>
+</ul>
+<h2 id="problem"><a class="heading-link" href="#problem" title="Link to this section">Problem</a></h2>
+<p>The pipeline could return a value that was not in the input, with no signal that
+it had done so.</p>
+<p>Truncation repair closed open delimiters and strings, turning <code>{"key": "trunc</code>
+into <code>{"key": "trunc"}</code> — valid JSON carrying a value the model never emitted.
+Separately, a complete value found inside a delimiter that never closed was
+returned as though it were the whole document: <code>{"tool":"x","args":["a","b"]</code>
+could yield <code>["a","b"]</code>, which deserializes happily into a permissive type such
+as <code>serde_json::Value</code>.</p>
+<p>Both are useful behaviours. Neither is acceptable as a silent default in a
+library that admits supplied model output under documented parsing checks.</p>
+<h2 id="proposal"><a class="heading-link" href="#proposal" title="Link to this section">Proposal</a></h2>
+<p>In the policy-bearing parsing pipeline, truncation repair and nested salvage are:</p>
+<ol>
+<li><strong>off by default</strong>, so neither recovery mechanism runs without opt-in;</li>
+<li><strong>individually enabled</strong> — <code>ParseConfig::repair_truncated</code>,
+   <code>ParseConfig::salvage_nested</code>;</li>
+<li><strong>reported</strong> — <code>ParseOutcome::was_repaired</code>, <code>ParseOutcome::was_salvaged</code>.</li>
+</ol>
+<p>With both off, incomplete input that cannot be accepted after permitted syntax
+normalization returns an error rather than a recovered value. Depending on candidate discovery and
+deserialization this may be <code>ExtractionFailed</code>, <code>NoJsonFound</code>, or <code>ParseFailed</code>.</p>
+<p>Disabling these recovery mechanisms does not establish preservation. The default
+path can still extract a candidate and apply permitted syntax normalization;
+application deserializers may ignore fields, supply defaults or transform values.
+The <a href="0004-acceptance-report.html">acceptance report</a> records observed pipeline
+stages, not every decoder effect. Acceptance establishes only the recorded checks,
+not factual truth, provider completion or permission to act.</p>
+<h2 id="what-this-breaks"><a class="heading-link" href="#what-this-breaks" title="Link to this section">What this breaks</a></h2>
+<p>Input that previously round-tripped through implicit salvage now fails unless
+opted in. That is the intended change: it was previously impossible to tell
+those results apart from exact ones.</p>
+<h2 id="alternatives"><a class="heading-link" href="#alternatives" title="Link to this section">Alternatives</a></h2>
+<p><strong>Keep repair on by default, report it in the outcome.</strong> Rejected: <code>parse</code>
+returns <code>T</code>, not <code>ParseOutcome&lt;T&gt;</code>, so the taint would be invisible on the most
+common call.</p>
+<p><strong>Infer intent from the input shape.</strong> Rejected: a valid object nested inside a
+stray brace and a fragment of a truncated object are structurally identical.
+There is no signal to infer from, so the honest move is to ask the caller.</p>
+<h2 id="unresolved"><a class="heading-link" href="#unresolved" title="Link to this section">Unresolved</a></h2>
+<p>Whether a future <code>RepairOutcome</code> should carry the individual actions taken
+(<code>ClosedString</code>, <code>ClosedArray</code>, …) rather than a boolean.</p>
+<h2 id="current-low-level-api-scope"><a class="heading-link" href="#current-low-level-api-scope" title="Link to this section">Current low-level API scope</a></h2>
+<p><code>extract_candidate</code>, <code>extract_last_candidate</code>, and <code>extract_all_candidates</code> are
+heuristic discovery helpers, not policy-bearing acceptance APIs. They can return
+a nested fragment from incomplete input without ParseConfig or an envelope.
+Use <code>parse_with_report</code> to apply the policy above and retain its evidence.
+Value-only parsing helpers still require recovery opt-in but discard outcome
+metadata by design; discovering a fragment never establishes a completed value.</p><nav class="related" aria-label="Related documents"><a href="index.html">All project RFCs</a><a href="../examples.html">Inspect reference examples</a><a href="../reproduce.html">Reproduce or challenge evidence</a></nav></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/rfcs/0001-approximations-are-opt-in.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="../project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="../contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

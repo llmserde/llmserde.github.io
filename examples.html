@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect a parsing decision · LLMSerde</title>
+<meta name="description" content="See why model text becomes a value or a rejection. Inspect complete reference reports for normalization, competing candidates, duplicate keys and recovery.">
+<link rel="canonical" href="https://llmserde.org/examples.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/examples.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Inspect a parsing decision · LLMSerde">
+<meta property="og:description" content="See why model text becomes a value or a rejection. Inspect complete reference reports for normalization, competing candidates, duplicate keys and recovery.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Inspect a parsing decision · LLMSerde">
+<meta name="twitter:description" content="See why model text becomes a value or a rejection. Inspect complete reference reports for normalization, competing candidates, duplicate keys and recovery."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="notebook"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><p class="eyebrow">01 / Application authors · The acceptance notebook, five scenarios</p><h1 id="inspect-a-parsing-decision">Inspect a parsing decision</h1>
+
+<p>See how model text becomes a parsed JSON value or a rejection. Compare each
+input and policy with the result. For objects used by application code,
+<a href="getting-started.html">start with your language</a>.</p>
+<p>Accepted means the recorded parsing checks passed. Recovery has a distinct
+<code>recovered</code> disposition; rejection has no value. Your application can still
+refuse recovery or require schema and business-rule checks.</p>
+<p>These are <strong>reference fixtures / expected reports</strong> from the same pinned core
+as the RFCs, not executions in your browser or during the website build.</p>
+<nav class="case-nav" aria-label="Example scenarios"><a href="#clean">01 / Clean acceptance</a><a href="#normalized">02 / Extraction and normalization</a><a href="#competing-candidates">03 / Competing candidates</a><a href="#duplicate-keys">04 / Duplicate keys</a><a href="#truncation">05 / Truncation: default refusal and explicit repair</a></nav><section class="scenario" aria-labelledby="clean"><h2 id="clean">Clean acceptance <a class="permalink" href="#clean" aria-label="Link to Clean acceptance">#</a></h2><div class="fixture" data-case="clean">
+<p class="eyebrow">Reference fixture / expected report · <code>clean</code></p>
+<p class="case-note">One complete JSON value passes the recorded parsing checks. This fixture decodes a generic JSON value; no application type check runs.</p>
+<div class="io-grid"><div><p class="field-label">Raw input</p><pre class="raw-input" tabindex="0"><code>{&quot;a&quot;:1}</code></pre></div><div><p class="field-label">Configuration · policy excerpt</p><pre class="policy-excerpt" tabindex="0"><code>{
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;json5_fallback&quot;: false
+}</code></pre></div></div><details><summary>Complete configuration · including resource limits</summary><pre class="full-policy" tabindex="0"><code>{
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;json5_fallback&quot;: false,
+  &quot;max_json_bytes&quot;: 1048576,
+  &quot;max_nesting_depth&quot;: 512,
+  &quot;max_raw_input_bytes&quot;: 2097152,
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;duplicate_keys&quot;: &quot;reject&quot;,
+  &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+}</code></pre></details><div><p class="field-label">Returned value</p><pre class="returned-value" tabindex="0"><code>{
+  &quot;a&quot;: 1
+}</code></pre></div><p class="outcome">Envelope status: <code>accepted</code> · Report disposition: <code>accepted</code></p>
+<p class="field-label">Recorded checks</p><dl class="check-list"><div><dt><code>checks.application_rules</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.application_type</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.deserialization</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.effective_syntax</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.original_syntax</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.parser_route</code></dt><dd><code>serde_json</code></dd></div><div><dt><code>checks.schema</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.value_policy</code></dt><dd><code>passed</code></dd></div><div><dt><code>preservation.status</code></dt><dd><code>unknown</code></dd></div><div><dt><code>provider.status</code></dt><dd><code>unavailable</code></dd></div></dl>
+<details><summary>Report excerpt · selection and observed stages</summary><pre class="data" tabindex="0"><code>{
+  &quot;disposition&quot;: &quot;accepted&quot;,
+  &quot;outcome&quot;: {
+    &quot;was_repaired&quot;: false,
+    &quot;was_salvaged&quot;: false,
+    &quot;was_extracted&quot;: false,
+    &quot;candidate_index&quot;: 0,
+    &quot;incomplete_reason&quot;: null
+  },
+  &quot;selection&quot;: {
+    &quot;coverage&quot;: &quot;observed&quot;,
+    &quot;input_span&quot;: [
+      0,
+      7
+    ],
+    &quot;candidate_ordinal&quot;: 0,
+    &quot;attempt_ordinal&quot;: 0,
+    &quot;attempts&quot;: null
+  },
+  &quot;transformations&quot;: {
+    &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+    &quot;operations&quot;: []
+  }
+}</code></pre>
+<p>Spans are zero-based, half-open UTF-8 byte offsets, not character indices. Normalization records a stage, not each edited character. Coverage: <code>observed_pipeline</code>.</p></details>
+<details><summary>Complete reference envelope</summary><pre class="raw-envelope" tabindex="0"><code>{
+  &quot;status&quot;: &quot;accepted&quot;,
+  &quot;report&quot;: {
+    &quot;checks&quot;: {
+      &quot;application_rules&quot;: &quot;not_run&quot;,
+      &quot;application_type&quot;: &quot;not_run&quot;,
+      &quot;deserialization&quot;: &quot;passed&quot;,
+      &quot;effective_syntax&quot;: &quot;passed&quot;,
+      &quot;original_syntax&quot;: &quot;passed&quot;,
+      &quot;parser_route&quot;: &quot;serde_json&quot;,
+      &quot;schema&quot;: &quot;not_run&quot;,
+      &quot;value_policy&quot;: &quot;passed&quot;
+    },
+    &quot;contract_version&quot;: &quot;acceptance-report/0.1&quot;,
+    &quot;disposition&quot;: &quot;accepted&quot;,
+    &quot;outcome&quot;: {
+      &quot;was_repaired&quot;: false,
+      &quot;was_salvaged&quot;: false,
+      &quot;was_extracted&quot;: false,
+      &quot;candidate_index&quot;: 0,
+      &quot;incomplete_reason&quot;: null
+    },
+    &quot;policy&quot;: {
+      &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+      &quot;json5_fallback&quot;: false,
+      &quot;max_json_bytes&quot;: 1048576,
+      &quot;max_nesting_depth&quot;: 512,
+      &quot;max_raw_input_bytes&quot;: 2097152,
+      &quot;profile&quot;: &quot;normalized&quot;,
+      &quot;repair_truncated&quot;: false,
+      &quot;salvage_nested&quot;: false,
+      &quot;duplicate_keys&quot;: &quot;reject&quot;,
+      &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+    },
+    &quot;preservation&quot;: {
+      &quot;losses&quot;: null,
+      &quot;scope&quot;: null,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    &quot;provider&quot;: {
+      &quot;status&quot;: &quot;unavailable&quot;
+    },
+    &quot;selection&quot;: {
+      &quot;coverage&quot;: &quot;observed&quot;,
+      &quot;input_span&quot;: [
+        0,
+        7
+      ],
+      &quot;candidate_ordinal&quot;: 0,
+      &quot;attempt_ordinal&quot;: 0,
+      &quot;attempts&quot;: null
+    },
+    &quot;transformations&quot;: {
+      &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+      &quot;operations&quot;: []
+    }
+  },
+  &quot;value&quot;: {
+    &quot;a&quot;: 1
+  }
+}</code></pre></details>
+<aside class="limits"><strong>Not established</strong><p>Acceptance does not establish factual truth, intended meaning, exact preservation, provider completion, authorization or permission to execute a tool. Schema and application rules require separate checks.</p></aside>
+<p class="source">Contract: <a href="rfcs/0004-acceptance-report.html#promise">What acceptance establishes</a></p>
+</div></section><section class="scenario" aria-labelledby="normalized"><h2 id="normalized">Extraction and normalization <a class="permalink" href="#normalized" aria-label="Link to Extraction and normalization">#</a></h2><div class="fixture" data-case="normalized">
+<p class="eyebrow">Reference fixture / expected report · <code>normalized</code></p>
+<p class="case-note">Surrounding prose is extracted and the selected text is normalized. Original syntax fails, effective syntax passes, and the disposition remains accepted, not recovered.</p>
+<div class="io-grid"><div><p class="field-label">Raw input</p><pre class="raw-input" tabindex="0"><code>prefix {&quot;a&quot;:1,} suffix</code></pre></div><div><p class="field-label">Configuration · policy excerpt</p><pre class="policy-excerpt" tabindex="0"><code>{
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;json5_fallback&quot;: false
+}</code></pre></div></div><details><summary>Complete configuration · including resource limits</summary><pre class="full-policy" tabindex="0"><code>{
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;json5_fallback&quot;: false,
+  &quot;max_json_bytes&quot;: 1048576,
+  &quot;max_nesting_depth&quot;: 512,
+  &quot;max_raw_input_bytes&quot;: 2097152,
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;duplicate_keys&quot;: &quot;reject&quot;,
+  &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+}</code></pre></details><div><p class="field-label">Returned value</p><pre class="returned-value" tabindex="0"><code>{
+  &quot;a&quot;: 1
+}</code></pre></div><p class="outcome">Envelope status: <code>accepted</code> · Report disposition: <code>accepted</code></p>
+<p class="field-label">Recorded checks</p><dl class="check-list"><div><dt><code>checks.application_rules</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.application_type</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.deserialization</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.effective_syntax</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.original_syntax</code></dt><dd><code>failed</code></dd></div><div><dt><code>checks.parser_route</code></dt><dd><code>serde_json</code></dd></div><div><dt><code>checks.schema</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.value_policy</code></dt><dd><code>passed</code></dd></div><div><dt><code>preservation.status</code></dt><dd><code>unknown</code></dd></div><div><dt><code>provider.status</code></dt><dd><code>unavailable</code></dd></div></dl>
+<details><summary>Report excerpt · selection and observed stages</summary><pre class="data" tabindex="0"><code>{
+  &quot;disposition&quot;: &quot;accepted&quot;,
+  &quot;outcome&quot;: {
+    &quot;was_repaired&quot;: false,
+    &quot;was_salvaged&quot;: false,
+    &quot;was_extracted&quot;: false,
+    &quot;candidate_index&quot;: 0,
+    &quot;incomplete_reason&quot;: null
+  },
+  &quot;selection&quot;: {
+    &quot;coverage&quot;: &quot;observed&quot;,
+    &quot;input_span&quot;: [
+      7,
+      15
+    ],
+    &quot;candidate_ordinal&quot;: 0,
+    &quot;attempt_ordinal&quot;: 0,
+    &quot;attempts&quot;: null
+  },
+  &quot;transformations&quot;: {
+    &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+    &quot;operations&quot;: [
+      {
+        &quot;code&quot;: &quot;extract_candidate&quot;,
+        &quot;input_span&quot;: [
+          7,
+          15
+        ]
+      },
+      {
+        &quot;code&quot;: &quot;syntax_normalization&quot;,
+        &quot;input_span&quot;: [
+          7,
+          15
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<p>Spans are zero-based, half-open UTF-8 byte offsets, not character indices. Normalization records a stage, not each edited character. Coverage: <code>observed_pipeline</code>.</p></details>
+<details><summary>Complete reference envelope</summary><pre class="raw-envelope" tabindex="0"><code>{
+  &quot;status&quot;: &quot;accepted&quot;,
+  &quot;report&quot;: {
+    &quot;checks&quot;: {
+      &quot;application_rules&quot;: &quot;not_run&quot;,
+      &quot;application_type&quot;: &quot;not_run&quot;,
+      &quot;deserialization&quot;: &quot;passed&quot;,
+      &quot;effective_syntax&quot;: &quot;passed&quot;,
+      &quot;original_syntax&quot;: &quot;failed&quot;,
+      &quot;parser_route&quot;: &quot;serde_json&quot;,
+      &quot;schema&quot;: &quot;not_run&quot;,
+      &quot;value_policy&quot;: &quot;passed&quot;
+    },
+    &quot;contract_version&quot;: &quot;acceptance-report/0.1&quot;,
+    &quot;disposition&quot;: &quot;accepted&quot;,
+    &quot;outcome&quot;: {
+      &quot;was_repaired&quot;: false,
+      &quot;was_salvaged&quot;: false,
+      &quot;was_extracted&quot;: false,
+      &quot;candidate_index&quot;: 0,
+      &quot;incomplete_reason&quot;: null
+    },
+    &quot;policy&quot;: {
+      &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+      &quot;json5_fallback&quot;: false,
+      &quot;max_json_bytes&quot;: 1048576,
+      &quot;max_nesting_depth&quot;: 512,
+      &quot;max_raw_input_bytes&quot;: 2097152,
+      &quot;profile&quot;: &quot;normalized&quot;,
+      &quot;repair_truncated&quot;: false,
+      &quot;salvage_nested&quot;: false,
+      &quot;duplicate_keys&quot;: &quot;reject&quot;,
+      &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+    },
+    &quot;preservation&quot;: {
+      &quot;losses&quot;: null,
+      &quot;scope&quot;: null,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    &quot;provider&quot;: {
+      &quot;status&quot;: &quot;unavailable&quot;
+    },
+    &quot;selection&quot;: {
+      &quot;coverage&quot;: &quot;observed&quot;,
+      &quot;input_span&quot;: [
+        7,
+        15
+      ],
+      &quot;candidate_ordinal&quot;: 0,
+      &quot;attempt_ordinal&quot;: 0,
+      &quot;attempts&quot;: null
+    },
+    &quot;transformations&quot;: {
+      &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+      &quot;operations&quot;: [
+        {
+          &quot;code&quot;: &quot;extract_candidate&quot;,
+          &quot;input_span&quot;: [
+            7,
+            15
+          ]
+        },
+        {
+          &quot;code&quot;: &quot;syntax_normalization&quot;,
+          &quot;input_span&quot;: [
+            7,
+            15
+          ]
+        }
+      ]
+    }
+  },
+  &quot;value&quot;: {
+    &quot;a&quot;: 1
+  }
+}</code></pre></details>
+<aside class="limits"><strong>Not established</strong><p>Acceptance does not establish factual truth, intended meaning, exact preservation, provider completion, authorization or permission to execute a tool. Schema and application rules require separate checks.</p></aside>
+<p class="source">Contract: <a href="rfcs/0004-acceptance-report.html#inspect-the-evidence">Normalization and recorded evidence</a></p>
+</div></section><section class="scenario" aria-labelledby="competing-candidates"><h2 id="competing-candidates">Competing candidates <a class="permalink" href="#competing-candidates" aria-label="Link to Competing candidates">#</a></h2><div class="fixture" data-case="competing_actions">
+<p class="eyebrow">Reference fixture / expected report · <code>competing_actions</code></p>
+<p class="case-note">The default policy refuses to choose between the two candidates. Selection fails before deserialization.</p>
+<div class="io-grid"><div><p class="field-label">Raw input</p><pre class="raw-input" tabindex="0"><code>{&quot;workspace&quot;:&quot;x&quot;} {&quot;workspace&quot;:7}</code></pre></div><div><p class="field-label">Configuration · policy excerpt</p><pre class="policy-excerpt" tabindex="0"><code>{
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;json5_fallback&quot;: false
+}</code></pre></div></div><details><summary>Complete configuration · including resource limits</summary><pre class="full-policy" tabindex="0"><code>{
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;json5_fallback&quot;: false,
+  &quot;max_json_bytes&quot;: 1048576,
+  &quot;max_nesting_depth&quot;: 512,
+  &quot;max_raw_input_bytes&quot;: 2097152,
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;duplicate_keys&quot;: &quot;reject&quot;,
+  &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+}</code></pre></details><div><p class="field-label">Rejection · no value returned</p><pre class="returned-value" tabindex="0"><code>{
+  &quot;code&quot;: &quot;ambiguous_candidates&quot;,
+  &quot;stage&quot;: &quot;selection&quot;,
+  &quot;input_span&quot;: null,
+  &quot;path&quot;: null
+}</code></pre></div><p class="outcome">Envelope status: <code>rejected</code> · Report disposition: <code>rejected</code></p>
+<p class="field-label">Recorded checks</p><dl class="check-list"><div><dt><code>checks.application_rules</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.application_type</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.deserialization</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.effective_syntax</code></dt><dd><code>unknown</code></dd></div><div><dt><code>checks.original_syntax</code></dt><dd><code>unknown</code></dd></div><div><dt><code>checks.parser_route</code></dt><dd><code>unknown</code></dd></div><div><dt><code>checks.schema</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.value_policy</code></dt><dd><code>not_run</code></dd></div><div><dt><code>preservation.status</code></dt><dd><code>unknown</code></dd></div><div><dt><code>provider.status</code></dt><dd><code>unavailable</code></dd></div></dl>
+<details><summary>Report excerpt · selection and observed stages</summary><pre class="data" tabindex="0"><code>{
+  &quot;disposition&quot;: &quot;rejected&quot;,
+  &quot;outcome&quot;: null,
+  &quot;selection&quot;: {
+    &quot;coverage&quot;: &quot;unknown&quot;,
+    &quot;input_span&quot;: null,
+    &quot;candidate_ordinal&quot;: null,
+    &quot;attempt_ordinal&quot;: null,
+    &quot;attempts&quot;: null
+  },
+  &quot;transformations&quot;: {
+    &quot;coverage&quot;: &quot;unknown&quot;,
+    &quot;operations&quot;: null
+  }
+}</code></pre>
+<p>Spans are zero-based, half-open UTF-8 byte offsets, not character indices. Normalization records a stage, not each edited character. Coverage: <code>unknown</code>.</p></details>
+<details><summary>Complete reference envelope</summary><pre class="raw-envelope" tabindex="0"><code>{
+  &quot;status&quot;: &quot;rejected&quot;,
+  &quot;report&quot;: {
+    &quot;checks&quot;: {
+      &quot;application_rules&quot;: &quot;not_run&quot;,
+      &quot;application_type&quot;: &quot;not_run&quot;,
+      &quot;deserialization&quot;: &quot;not_run&quot;,
+      &quot;effective_syntax&quot;: &quot;unknown&quot;,
+      &quot;original_syntax&quot;: &quot;unknown&quot;,
+      &quot;parser_route&quot;: &quot;unknown&quot;,
+      &quot;schema&quot;: &quot;not_run&quot;,
+      &quot;value_policy&quot;: &quot;not_run&quot;
+    },
+    &quot;contract_version&quot;: &quot;acceptance-report/0.1&quot;,
+    &quot;disposition&quot;: &quot;rejected&quot;,
+    &quot;outcome&quot;: null,
+    &quot;policy&quot;: {
+      &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+      &quot;json5_fallback&quot;: false,
+      &quot;max_json_bytes&quot;: 1048576,
+      &quot;max_nesting_depth&quot;: 512,
+      &quot;max_raw_input_bytes&quot;: 2097152,
+      &quot;profile&quot;: &quot;normalized&quot;,
+      &quot;repair_truncated&quot;: false,
+      &quot;salvage_nested&quot;: false,
+      &quot;duplicate_keys&quot;: &quot;reject&quot;,
+      &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+    },
+    &quot;preservation&quot;: {
+      &quot;losses&quot;: null,
+      &quot;scope&quot;: null,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    &quot;provider&quot;: {
+      &quot;status&quot;: &quot;unavailable&quot;
+    },
+    &quot;selection&quot;: {
+      &quot;coverage&quot;: &quot;unknown&quot;,
+      &quot;input_span&quot;: null,
+      &quot;candidate_ordinal&quot;: null,
+      &quot;attempt_ordinal&quot;: null,
+      &quot;attempts&quot;: null
+    },
+    &quot;transformations&quot;: {
+      &quot;coverage&quot;: &quot;unknown&quot;,
+      &quot;operations&quot;: null
+    }
+  },
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;ambiguous_candidates&quot;,
+    &quot;stage&quot;: &quot;selection&quot;,
+    &quot;input_span&quot;: null,
+    &quot;path&quot;: null
+  }
+}</code></pre></details>
+<aside class="limits"><strong>Not established</strong><p>Acceptance does not establish factual truth, intended meaning, exact preservation, provider completion, authorization or permission to execute a tool. Schema and application rules require separate checks.</p></aside>
+<p class="source">Contract: <a href="rfcs/0004-acceptance-report.html#select-once-then-decode">Select once, then decode</a></p>
+</div></section><section class="scenario" aria-labelledby="duplicate-keys"><h2 id="duplicate-keys">Duplicate keys <a class="permalink" href="#duplicate-keys" aria-label="Link to Duplicate keys">#</a></h2><div class="fixture" data-case="duplicate_identity">
+<p class="eyebrow">Reference fixture / expected report · <code>duplicate_identity</code></p>
+<p class="case-note">Original JSON syntax passes, but duplicate decoded names fail the value policy before map conversion. No value is returned.</p>
+<div class="io-grid"><div><p class="field-label">Raw input</p><pre class="raw-input" tabindex="0"><code>{&quot;workspace&quot;:1,&quot;workspace&quot;:2}</code></pre></div><div><p class="field-label">Configuration · policy excerpt</p><pre class="policy-excerpt" tabindex="0"><code>{
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;json5_fallback&quot;: false
+}</code></pre></div></div><details><summary>Complete configuration · including resource limits</summary><pre class="full-policy" tabindex="0"><code>{
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;json5_fallback&quot;: false,
+  &quot;max_json_bytes&quot;: 1048576,
+  &quot;max_nesting_depth&quot;: 512,
+  &quot;max_raw_input_bytes&quot;: 2097152,
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;duplicate_keys&quot;: &quot;reject&quot;,
+  &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+}</code></pre></details><div><p class="field-label">Rejection · no value returned</p><pre class="returned-value" tabindex="0"><code>{
+  &quot;code&quot;: &quot;duplicate_key&quot;,
+  &quot;stage&quot;: &quot;value_policy&quot;,
+  &quot;input_span&quot;: [
+    0,
+    29
+  ],
+  &quot;path&quot;: null
+}</code></pre></div><p class="outcome">Envelope status: <code>rejected</code> · Report disposition: <code>rejected</code></p>
+<p class="field-label">Recorded checks</p><dl class="check-list"><div><dt><code>checks.application_rules</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.application_type</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.deserialization</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.effective_syntax</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.original_syntax</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.parser_route</code></dt><dd><code>serde_json</code></dd></div><div><dt><code>checks.schema</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.value_policy</code></dt><dd><code>failed</code></dd></div><div><dt><code>preservation.status</code></dt><dd><code>unknown</code></dd></div><div><dt><code>provider.status</code></dt><dd><code>unavailable</code></dd></div></dl>
+<details><summary>Report excerpt · selection and observed stages</summary><pre class="data" tabindex="0"><code>{
+  &quot;disposition&quot;: &quot;rejected&quot;,
+  &quot;outcome&quot;: null,
+  &quot;selection&quot;: {
+    &quot;coverage&quot;: &quot;observed&quot;,
+    &quot;input_span&quot;: [
+      0,
+      29
+    ],
+    &quot;candidate_ordinal&quot;: 0,
+    &quot;attempt_ordinal&quot;: 0,
+    &quot;attempts&quot;: null
+  },
+  &quot;transformations&quot;: {
+    &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+    &quot;operations&quot;: []
+  }
+}</code></pre>
+<p>Spans are zero-based, half-open UTF-8 byte offsets, not character indices. Normalization records a stage, not each edited character. Coverage: <code>observed_pipeline</code>.</p></details>
+<details><summary>Complete reference envelope</summary><pre class="raw-envelope" tabindex="0"><code>{
+  &quot;status&quot;: &quot;rejected&quot;,
+  &quot;report&quot;: {
+    &quot;checks&quot;: {
+      &quot;application_rules&quot;: &quot;not_run&quot;,
+      &quot;application_type&quot;: &quot;not_run&quot;,
+      &quot;deserialization&quot;: &quot;not_run&quot;,
+      &quot;effective_syntax&quot;: &quot;passed&quot;,
+      &quot;original_syntax&quot;: &quot;passed&quot;,
+      &quot;parser_route&quot;: &quot;serde_json&quot;,
+      &quot;schema&quot;: &quot;not_run&quot;,
+      &quot;value_policy&quot;: &quot;failed&quot;
+    },
+    &quot;contract_version&quot;: &quot;acceptance-report/0.1&quot;,
+    &quot;disposition&quot;: &quot;rejected&quot;,
+    &quot;outcome&quot;: null,
+    &quot;policy&quot;: {
+      &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+      &quot;json5_fallback&quot;: false,
+      &quot;max_json_bytes&quot;: 1048576,
+      &quot;max_nesting_depth&quot;: 512,
+      &quot;max_raw_input_bytes&quot;: 2097152,
+      &quot;profile&quot;: &quot;normalized&quot;,
+      &quot;repair_truncated&quot;: false,
+      &quot;salvage_nested&quot;: false,
+      &quot;duplicate_keys&quot;: &quot;reject&quot;,
+      &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+    },
+    &quot;preservation&quot;: {
+      &quot;losses&quot;: null,
+      &quot;scope&quot;: null,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    &quot;provider&quot;: {
+      &quot;status&quot;: &quot;unavailable&quot;
+    },
+    &quot;selection&quot;: {
+      &quot;coverage&quot;: &quot;observed&quot;,
+      &quot;input_span&quot;: [
+        0,
+        29
+      ],
+      &quot;candidate_ordinal&quot;: 0,
+      &quot;attempt_ordinal&quot;: 0,
+      &quot;attempts&quot;: null
+    },
+    &quot;transformations&quot;: {
+      &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+      &quot;operations&quot;: []
+    }
+  },
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;duplicate_key&quot;,
+    &quot;stage&quot;: &quot;value_policy&quot;,
+    &quot;input_span&quot;: [
+      0,
+      29
+    ],
+    &quot;path&quot;: null
+  }
+}</code></pre></details>
+<aside class="limits"><strong>Not established</strong><p>Acceptance does not establish factual truth, intended meaning, exact preservation, provider completion, authorization or permission to execute a tool. Schema and application rules require separate checks.</p></aside>
+<p class="source">Contract: <a href="rfcs/0004-acceptance-report.html#check-before-conversion">Check before conversion</a></p>
+</div></section><section class="scenario" aria-labelledby="truncation"><h2 id="truncation">Truncation: default refusal and explicit repair <a class="permalink" href="#truncation" aria-label="Link to Truncation: default refusal and explicit repair">#</a></h2><div class="fixture" data-case="incomplete">
+<p class="eyebrow">Reference fixture / expected report · <code>incomplete</code></p>
+<p class="case-note">With repair disabled, the unfinished string is rejected. Unavailable selection and transformation details remain null.</p>
+<div class="io-grid"><div><p class="field-label">Raw input</p><pre class="raw-input" tabindex="0"><code>{&quot;a&quot;:&quot;x</code></pre></div><div><p class="field-label">Configuration · policy excerpt</p><pre class="policy-excerpt" tabindex="0"><code>{
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;json5_fallback&quot;: false
+}</code></pre></div></div><details><summary>Complete configuration · including resource limits</summary><pre class="full-policy" tabindex="0"><code>{
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;json5_fallback&quot;: false,
+  &quot;max_json_bytes&quot;: 1048576,
+  &quot;max_nesting_depth&quot;: 512,
+  &quot;max_raw_input_bytes&quot;: 2097152,
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;repair_truncated&quot;: false,
+  &quot;salvage_nested&quot;: false,
+  &quot;duplicate_keys&quot;: &quot;reject&quot;,
+  &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+}</code></pre></details><div><p class="field-label">Rejection · no value returned</p><pre class="returned-value" tabindex="0"><code>{
+  &quot;code&quot;: &quot;extraction_failed&quot;,
+  &quot;stage&quot;: &quot;extraction&quot;,
+  &quot;input_span&quot;: null,
+  &quot;path&quot;: null
+}</code></pre></div><p class="outcome">Envelope status: <code>rejected</code> · Report disposition: <code>rejected</code></p>
+<p class="field-label">Recorded checks</p><dl class="check-list"><div><dt><code>checks.application_rules</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.application_type</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.deserialization</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.effective_syntax</code></dt><dd><code>unknown</code></dd></div><div><dt><code>checks.original_syntax</code></dt><dd><code>unknown</code></dd></div><div><dt><code>checks.parser_route</code></dt><dd><code>unknown</code></dd></div><div><dt><code>checks.schema</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.value_policy</code></dt><dd><code>not_run</code></dd></div><div><dt><code>preservation.status</code></dt><dd><code>unknown</code></dd></div><div><dt><code>provider.status</code></dt><dd><code>unavailable</code></dd></div></dl>
+<details><summary>Report excerpt · selection and observed stages</summary><pre class="data" tabindex="0"><code>{
+  &quot;disposition&quot;: &quot;rejected&quot;,
+  &quot;outcome&quot;: null,
+  &quot;selection&quot;: {
+    &quot;coverage&quot;: &quot;unknown&quot;,
+    &quot;input_span&quot;: null,
+    &quot;candidate_ordinal&quot;: null,
+    &quot;attempt_ordinal&quot;: null,
+    &quot;attempts&quot;: null
+  },
+  &quot;transformations&quot;: {
+    &quot;coverage&quot;: &quot;unknown&quot;,
+    &quot;operations&quot;: null
+  }
+}</code></pre>
+<p>Spans are zero-based, half-open UTF-8 byte offsets, not character indices. Normalization records a stage, not each edited character. Coverage: <code>unknown</code>.</p></details>
+<details><summary>Complete reference envelope</summary><pre class="raw-envelope" tabindex="0"><code>{
+  &quot;status&quot;: &quot;rejected&quot;,
+  &quot;report&quot;: {
+    &quot;checks&quot;: {
+      &quot;application_rules&quot;: &quot;not_run&quot;,
+      &quot;application_type&quot;: &quot;not_run&quot;,
+      &quot;deserialization&quot;: &quot;not_run&quot;,
+      &quot;effective_syntax&quot;: &quot;unknown&quot;,
+      &quot;original_syntax&quot;: &quot;unknown&quot;,
+      &quot;parser_route&quot;: &quot;unknown&quot;,
+      &quot;schema&quot;: &quot;not_run&quot;,
+      &quot;value_policy&quot;: &quot;not_run&quot;
+    },
+    &quot;contract_version&quot;: &quot;acceptance-report/0.1&quot;,
+    &quot;disposition&quot;: &quot;rejected&quot;,
+    &quot;outcome&quot;: null,
+    &quot;policy&quot;: {
+      &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+      &quot;json5_fallback&quot;: false,
+      &quot;max_json_bytes&quot;: 1048576,
+      &quot;max_nesting_depth&quot;: 512,
+      &quot;max_raw_input_bytes&quot;: 2097152,
+      &quot;profile&quot;: &quot;normalized&quot;,
+      &quot;repair_truncated&quot;: false,
+      &quot;salvage_nested&quot;: false,
+      &quot;duplicate_keys&quot;: &quot;reject&quot;,
+      &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+    },
+    &quot;preservation&quot;: {
+      &quot;losses&quot;: null,
+      &quot;scope&quot;: null,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    &quot;provider&quot;: {
+      &quot;status&quot;: &quot;unavailable&quot;
+    },
+    &quot;selection&quot;: {
+      &quot;coverage&quot;: &quot;unknown&quot;,
+      &quot;input_span&quot;: null,
+      &quot;candidate_ordinal&quot;: null,
+      &quot;attempt_ordinal&quot;: null,
+      &quot;attempts&quot;: null
+    },
+    &quot;transformations&quot;: {
+      &quot;coverage&quot;: &quot;unknown&quot;,
+      &quot;operations&quot;: null
+    }
+  },
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;extraction_failed&quot;,
+    &quot;stage&quot;: &quot;extraction&quot;,
+    &quot;input_span&quot;: null,
+    &quot;path&quot;: null
+  }
+}</code></pre></details>
+<aside class="limits"><strong>Not established</strong><p>Acceptance does not establish factual truth, intended meaning, exact preservation, provider completion, authorization or permission to execute a tool. Schema and application rules require separate checks.</p></aside>
+<p class="source">Contract: <a href="rfcs/0004-acceptance-report.html#recovery-and-consumer-boundaries">Recovery is an explicit decision</a></p>
+</div><div class="fixture" data-case="repair">
+<p class="eyebrow">Reference fixture / expected report · <code>repair</code></p>
+<p class="case-note">With repair explicitly enabled, the same input yields an accepted envelope with a recovered report disposition. This does not establish a completed model response.</p>
+<div class="io-grid"><div><p class="field-label">Raw input</p><pre class="raw-input" tabindex="0"><code>{&quot;a&quot;:&quot;x</code></pre></div><div><p class="field-label">Configuration · policy excerpt</p><pre class="policy-excerpt" tabindex="0"><code>{
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;repair_truncated&quot;: true,
+  &quot;salvage_nested&quot;: false,
+  &quot;json5_fallback&quot;: false
+}</code></pre></div></div><details><summary>Complete configuration · including resource limits</summary><pre class="full-policy" tabindex="0"><code>{
+  &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+  &quot;json5_fallback&quot;: false,
+  &quot;max_json_bytes&quot;: 1048576,
+  &quot;max_nesting_depth&quot;: 512,
+  &quot;max_raw_input_bytes&quot;: 2097152,
+  &quot;profile&quot;: &quot;normalized&quot;,
+  &quot;repair_truncated&quot;: true,
+  &quot;salvage_nested&quot;: false,
+  &quot;duplicate_keys&quot;: &quot;reject&quot;,
+  &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+}</code></pre></details><div><p class="field-label">Returned value</p><pre class="returned-value" tabindex="0"><code>{
+  &quot;a&quot;: &quot;x&quot;
+}</code></pre></div><p class="outcome">Envelope status: <code>accepted</code> · Report disposition: <code>recovered</code></p>
+<p class="field-label">Recorded checks</p><dl class="check-list"><div><dt><code>checks.application_rules</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.application_type</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.deserialization</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.effective_syntax</code></dt><dd><code>passed</code></dd></div><div><dt><code>checks.original_syntax</code></dt><dd><code>failed</code></dd></div><div><dt><code>checks.parser_route</code></dt><dd><code>serde_json</code></dd></div><div><dt><code>checks.schema</code></dt><dd><code>not_run</code></dd></div><div><dt><code>checks.value_policy</code></dt><dd><code>passed</code></dd></div><div><dt><code>preservation.status</code></dt><dd><code>unknown</code></dd></div><div><dt><code>provider.status</code></dt><dd><code>unavailable</code></dd></div></dl>
+<details><summary>Report excerpt · selection and observed stages</summary><pre class="data" tabindex="0"><code>{
+  &quot;disposition&quot;: &quot;recovered&quot;,
+  &quot;outcome&quot;: {
+    &quot;was_repaired&quot;: true,
+    &quot;was_salvaged&quot;: false,
+    &quot;was_extracted&quot;: false,
+    &quot;candidate_index&quot;: 0,
+    &quot;incomplete_reason&quot;: &quot;unclosed_string&quot;
+  },
+  &quot;selection&quot;: {
+    &quot;coverage&quot;: &quot;observed&quot;,
+    &quot;input_span&quot;: [
+      0,
+      7
+    ],
+    &quot;candidate_ordinal&quot;: null,
+    &quot;attempt_ordinal&quot;: 0,
+    &quot;attempts&quot;: null
+  },
+  &quot;transformations&quot;: {
+    &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+    &quot;operations&quot;: [
+      {
+        &quot;code&quot;: &quot;truncation_repair&quot;,
+        &quot;input_span&quot;: [
+          0,
+          7
+        ]
+      }
+    ]
+  }
+}</code></pre>
+<p>Spans are zero-based, half-open UTF-8 byte offsets, not character indices. Normalization records a stage, not each edited character. Coverage: <code>observed_pipeline</code>.</p></details>
+<details><summary>Complete reference envelope</summary><pre class="raw-envelope" tabindex="0"><code>{
+  &quot;status&quot;: &quot;accepted&quot;,
+  &quot;report&quot;: {
+    &quot;checks&quot;: {
+      &quot;application_rules&quot;: &quot;not_run&quot;,
+      &quot;application_type&quot;: &quot;not_run&quot;,
+      &quot;deserialization&quot;: &quot;passed&quot;,
+      &quot;effective_syntax&quot;: &quot;passed&quot;,
+      &quot;original_syntax&quot;: &quot;failed&quot;,
+      &quot;parser_route&quot;: &quot;serde_json&quot;,
+      &quot;schema&quot;: &quot;not_run&quot;,
+      &quot;value_policy&quot;: &quot;passed&quot;
+    },
+    &quot;contract_version&quot;: &quot;acceptance-report/0.1&quot;,
+    &quot;disposition&quot;: &quot;recovered&quot;,
+    &quot;outcome&quot;: {
+      &quot;was_repaired&quot;: true,
+      &quot;was_salvaged&quot;: false,
+      &quot;was_extracted&quot;: false,
+      &quot;candidate_index&quot;: 0,
+      &quot;incomplete_reason&quot;: &quot;unclosed_string&quot;
+    },
+    &quot;policy&quot;: {
+      &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+      &quot;json5_fallback&quot;: false,
+      &quot;max_json_bytes&quot;: 1048576,
+      &quot;max_nesting_depth&quot;: 512,
+      &quot;max_raw_input_bytes&quot;: 2097152,
+      &quot;profile&quot;: &quot;normalized&quot;,
+      &quot;repair_truncated&quot;: true,
+      &quot;salvage_nested&quot;: false,
+      &quot;duplicate_keys&quot;: &quot;reject&quot;,
+      &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;
+    },
+    &quot;preservation&quot;: {
+      &quot;losses&quot;: null,
+      &quot;scope&quot;: null,
+      &quot;status&quot;: &quot;unknown&quot;
+    },
+    &quot;provider&quot;: {
+      &quot;status&quot;: &quot;unavailable&quot;
+    },
+    &quot;selection&quot;: {
+      &quot;coverage&quot;: &quot;observed&quot;,
+      &quot;input_span&quot;: [
+        0,
+        7
+      ],
+      &quot;candidate_ordinal&quot;: null,
+      &quot;attempt_ordinal&quot;: 0,
+      &quot;attempts&quot;: null
+    },
+    &quot;transformations&quot;: {
+      &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+      &quot;operations&quot;: [
+        {
+          &quot;code&quot;: &quot;truncation_repair&quot;,
+          &quot;input_span&quot;: [
+            0,
+            7
+          ]
+        }
+      ]
+    }
+  },
+  &quot;value&quot;: {
+    &quot;a&quot;: &quot;x&quot;
+  }
+}</code></pre></details>
+<aside class="limits"><strong>Not established</strong><p>Acceptance does not establish factual truth, intended meaning, exact preservation, provider completion, authorization or permission to execute a tool. Schema and application rules require separate checks.</p></aside>
+<p class="source">Contract: <a href="rfcs/0004-acceptance-report.html#recovery-and-consumer-boundaries">Recovery is an explicit decision</a></p>
+</div></section><p class="source">Pinned fixture sources: <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/contract/acceptance-cases.json">Inputs</a> · <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/contract/expected-envelopes.json">Expected envelopes</a> · <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/contract/acceptance-report.schema.json">Envelope schema</a><br>Core <code>4baeb35cd64642fa8fd3c1d13feb648e3472aced</code></p>
+
+<h2 id="reproduce-or-challenge-the-result"><a class="heading-link" href="#reproduce-or-challenge-the-result" title="Link to this section">Reproduce or challenge the result</a></h2>
+<p><strong>Have a reply that broke your application? Make it a small, repeatable case.</strong>
+Start with <a href="use.html#one-object-one-report">the runnable object-and-rejection trial</a>,
+then replace its illustrative text with a non-sensitive input of your own.</p>
+<p>The two truncation cases use exactly the same input; only the explicit repair
+control differs. Repair cannot establish that the model finished its answer.
+Normalization records a changed stage, not a detailed edit trace.</p>
+<p>To investigate a real reply, retain its original text deliberately, along with
+the parser revision, configuration and decoder identity. The report does not
+contain the raw payload. With those inputs you can repeat the parsing check
+without another model request; schema checks also need their original schema
+and identified validator. Avoid putting private payloads into routine logs.</p>
+<p>For another engineer to check it, include the expected decision, the actual
+report, exact input, parser version, policy and type/decoder, plus a command that
+reproduces the result. Remove credentials and personal data before sharing, and
+rerun the sanitized case. Sharing a report alone does not supply the missing
+input or prove that its checks ran.</p>
+<p><a href="reproduce.html#replay-the-acceptance-contract-envelopes">Run the envelope comparison</a>
+against the independently specified expectations. Do not regenerate expectations
+to match an implementation failure. Read <a href="rfcs/0004-acceptance-report.html">the acceptance contract</a>
+for each field's meaning. The parser fixtures, provider transcripts and
+MCP-boundary cases answer different questions; their <a href="evidence.html">evidence is reported separately</a>.</p>
+<p>Ready to integrate? <a href="use.html#choose-your-language">Choose Rust, Python or TypeScript</a>,
+or follow <a href="valid-json-is-not-an-accepted-action.html">the MCP host recipe from proposed arguments to dispatch</a>.</p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/examples.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

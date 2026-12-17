@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep your original schema · LLMSerde</title>
+<meta name="description" content="Keep your original schema. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<link rel="canonical" href="https://llmserde.org/guarantees.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/guarantees.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Keep your original schema · LLMSerde">
+<meta property="og:description" content="Keep your original schema. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Keep your original schema · LLMSerde">
+<meta name="twitter:description" content="Keep your original schema. Explore LLMSerde&#x27;s application-owned parsing boundary, documented behavior and reproducible checks."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#choose-the-checks-your-application-needs">Choose the checks your application needs</a></li><li><a href="#three-separate-checks">Three separate checks</a></li><li><a href="#choose-exact-translation-or-explicit-approximation">Choose exact translation or explicit approximation</a></li><li><a href="#keep-the-chain-inspectable-without-extending-the-parser-contract">Keep the chain inspectable without extending the parser contract</a></li><li><a href="#recheck-the-boundary-you-own">Recheck the boundary you own</a></li><li><a href="#contract-sources">Contract sources</a></li><li><a href="#verification">Verification</a></li></ol></nav><div class="doc-body"><p class="eyebrow">The contract / Schema guarantees</p><h1 id="keep-your-original-schema">Keep your original schema</h1>
+<p>A model-facing schema helps request the shape you want. Your original schema
+defines the shape your application accepts. Keep both when the provider needs
+a projection: changing what you send to a model should not silently change the
+contract you check locally.</p>
+<p>This complements <a href="getting-started.html">getting a typed value</a>. In the
+<a href="https://github.com/llmserde/llmserde-client/tree/main/recipes/mcp-host">MCP host recipe</a>,
+<code>ForecastArgs.days</code> is a Rust unsigned integer, while the original tool schema
+also requires a value from 1 to 14. A typed value of <code>30</code> can fit the Rust field
+and still fail the application contract. The recipe validates the parsed value
+against the original schema, converts it to <code>ForecastArgs</code>, and revalidates the
+serialized value intended for dispatch. You can inspect each decision.</p>
+<h2 id="choose-the-checks-your-application-needs"><a class="heading-link" href="#choose-the-checks-your-application-needs" title="Link to this section">Choose the checks your application needs</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>You retain</th>
+<th>What you can decide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Your type or runtime decoder</td>
+<td>Which values your application code can consume</td>
+</tr>
+<tr>
+<td>Original schema, dialect and validator configuration</td>
+<td>Which values satisfy the schema you authored or discovered</td>
+</tr>
+<tr>
+<td>Provider-facing projection and its change report</td>
+<td>What contract you actually sent to the model</td>
+</tr>
+<tr>
+<td>Parsing policy and complete acceptance envelope</td>
+<td>Whether extraction, normalization or explicit recovery fits this use</td>
+</tr>
+<tr>
+<td>Application rules and their own result</td>
+<td>Whether a structurally valid proposal should proceed</td>
+</tr>
+</tbody>
+</table></div>
+<p>Your existing SDK can keep making model requests. The standalone parser checks
+text you supply; your selected validator and application code complete the
+boundary. The report API does not automatically orchestrate these checks.</p>
+<p><code>llmserde-jsonschema</code> 0.1.0 can generate a schema from a Rust type, project one
+for constrained output with a change report, and compile a grammar under an
+explicit exactness mode. None of those operations validates an instance.
+Grammar generation, parser acceptance and original-schema validation remain
+separate claims.</p>
+<h2 id="three-separate-checks"><a class="heading-link" href="#three-separate-checks" title="Link to this section">Three separate checks</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>What it establishes</th>
+<th>What it does not establish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Provider lifecycle</td>
+<td>The identified API surface reported the required successful completion state; refusal and incomplete states were checked</td>
+<td>Truth of the output, schema validity, or authority to act</td>
+</tr>
+<tr>
+<td>Parser acceptance</td>
+<td>The selected input passed the recorded parsing, interoperability and deserialization policy; recovery remains visible</td>
+<td>Original-schema validation or opaque decoder preservation</td>
+</tr>
+<tr>
+<td>Original-schema validation</td>
+<td>The parsed value passed the identified local validator against the original schema and dialect</td>
+<td>Application invariants, permissions or side effects</td>
+</tr>
+</tbody>
+</table></div>
+<p>A compiled grammar is an input to constrained decoding. It is not a fourth
+acceptance check on a returned value. A terminal event alone is not evidence of
+successful generation: a terminal failure or incomplete response is still a
+failure for a final-value consumer.</p>
+<h2 id="choose-exact-translation-or-explicit-approximation"><a class="heading-link" href="#choose-exact-translation-or-explicit-approximation" title="Link to this section">Choose exact translation or explicit approximation</a></h2>
+<p>The grammar API requires a mode and returns an inspectable result:</p>
+<p>```rust,ignore
+use llmserde_jsonschema::{gbnf_for, GrammarMode};
+let original = serde_json::json!({"type":"integer", "minimum":0, "maximum":10});
+assert!(gbnf_for(&amp;original, GrammarMode::Exact).is_err());
+let compiled = gbnf_for(&amp;original, GrammarMode::Approximate)?;
+// Retain compiled.issues and their scope/pointer with the original schema.
+// Only compiled.grammar is sent to a grammar-capable model backend.</p>
+<pre tabindex="0"><code>
+`Exact` bypasses lossy provider normalization. It accepts a deliberately small
+subset and refuses unsupported constraints rather than quietly dropping them.
+Exactness concerns accepted **JSON instance values**, not all equivalent wire
+spellings, property orders, whitespace or original bytes. For example, JSON
+Schema considers `1` and `1.0` the same integer value; a grammar may emit one
+representation. This does not guarantee that generated numbers fit a Rust,
+Python or JavaScript decoder; numeric interoperability remains a separate parser
+policy. Numeric/cardinality bounds outside the implemented subset are
+refused, even if a particular constraint might be redundant.
+
+`Approximate` permits the documented normalization and grammar compilation.
+Its result exposes issues with JSON pointers and an explicit input/normalized
+schema scope. It can both weaken constraints (ignored bounds) and strengthen
+them (requiring optional fields or sealing objects). An empty issue list does
+not promote an approximate result to verified preservation.
+
+The projection report is a structural comparison, not an exhaustive semantic
+diff. A `reference_expanded` issue summarizes replacing a `$ref`; changes
+inside its expanded subtree are not necessarily itemized. Inspect both schema
+values and validate against the original, even when no issue names a particular
+constraint you rely on.
+
+For `minimum`/`maximum`, grammar success in approximate mode does not rule out
+`-1` or `999`. For `minItems`/`maxItems`, the general repetition rule does not
+establish cardinality. Use the original authored schema for local validation.
+The [schema crate documentation](https://github.com/llmserde/llmserde-jsonschema/blob/main/README.md)
+defines the supported subset and the executable tests.
+
+Provider grammar attachment wrappers also require `GrammarMode` and return the
+complete `GrammarOutput`. They put only its grammar text on the wire. Exact
+compilation concerns the schema passed to the wrapper: it cannot restore
+constraints already lost by `structured_output_for(..., strict = true)` or
+another earlier normalization. Preserve the original schema separately; the
+provider's `strict` flag and a compiler mode describe different operations.
+
+## Projection report without a grammar
+
+`normalize_for_constrained_output_with_report(schema, budget)` runs the same
+approximation as `normalize_for_constrained_output_with` and returns a
+`NormalizedSchema { schema, issues }`: the projected schema, plus the structural
+diff between the original and that projection. No grammar is compiled.
+
+```rust,ignore
+use llmserde_jsonschema::{normalize_for_constrained_output_with_report, NormalizeBudget};
+let report = normalize_for_constrained_output_with_report(original.clone(), NormalizeBudget::default())?;
+for issue in &amp;report.issues {
+    // issue.scope, issue.pointer, issue.code, issue.effect
+}
+// Send report.schema to a provider. Keep `original` for instance validation.
+</code></pre>
+<p><code>issues</code> uses exactly the vocabulary <code>gbnf_for(..., GrammarMode::Approximate)</code>
+reports for its <code>InputSchema</code> scope: a <code>scope</code>, an RFC 6901 <code>pointer</code>, a stable
+<code>code</code> and a local <code>effect</code>. Codes name what the normalizer did — a keyword it
+removed (<code>normalizer_keyword_removed</code>), an object it sealed (<code>object_sealed</code>),
+a changed <code>required</code> membership (<code>required_set_changed</code>) — and each effect says
+locally whether the projection was weakened, strengthened or merely stripped of
+an annotation. <code>required</code> is compared <strong>as a set of member names</strong>: the
+normalizer sorts <code>required</code>, and a reordering alone is not a change in
+membership, so it is not reported as one.</p>
+<p>The report is bounded in what it can tell you:</p>
+<ul>
+<li>It is not validation. Projection can admit instances the original schema
+  rejects and reject instances the original permits; keep the original schema
+  and validate against it when its constraints matter.</li>
+<li>It diffs <strong>schemas</strong>. It says nothing about whether a provider's strict mode
+  enforces the keywords that survived unflagged. A <code>maximum</code> that the projection
+  kept is not a <code>maximum</code> a decoder was shown to honour.</li>
+<li>It describes llmserde's normalizer, not a vendor contract. An empty issue list
+  is not a preservation claim.</li>
+<li><code>GrammarIssueScope::NormalizedSchema</code> compiler-omission entries never appear
+  here, because no compiler runs.</li>
+</ul>
+<p>The <code>mcp-host</code> recipe in <code>llmserde-client</code> uses it exactly this way: it projects
+the tool's advertised <code>inputSchema</code> for the model, records the issue list and the
+digest of the projected schema verbatim in its host record, and still validates
+the model's proposed arguments against the <strong>original</strong> advertised schema before
+typed conversion. It then validates the converted value intended for dispatch
+against that same original schema. See <a href="rfcs/0005-mcp-acceptance-boundary.html">RFC 0005</a>
+and <a href="reproduce.html#inspect-a-projection-report">run the projection example</a>.</p>
+<h2 id="keep-the-chain-inspectable-without-extending-the-parser-contract"><a class="heading-link" href="#keep-the-chain-inspectable-without-extending-the-parser-contract" title="Link to this section">Keep the chain inspectable without extending the parser contract</a></h2>
+<p>The client includes an offline, synthetic
+<a href="https://github.com/llmserde/llmserde-client/blob/main/examples/acceptance_chain.rs">acceptance-chain example</a>.
+It uses the existing native Responses representation and an independent local
+JSON Schema validator; it does not introduce a production validation framework.
+From the client checkout:</p>
+<pre tabindex="0"><code class="language-bash">cargo run --locked --example acceptance_chain --features openai-responses
+cargo test --locked --example acceptance_chain --features openai-responses
+</code></pre>
+<p>The application-owned record keeps provider evidence, the complete parser
+acceptance/rejection envelope, and the original-schema check separately. It
+refuses unsuccessful generation before parsing final output, and does not
+silently concatenate competing output messages. A later rejection of recovery
+retains the parser's <code>recovered</code> disposition rather than rewriting it as if
+parsing had failed.</p>
+<p>The parser's <code>provider: unavailable</code> and <code>schema: not_run</code> remain correct: those
+checks happened outside it. Do not overwrite its report to make external checks
+appear to have run inside the parser. Record the validator identity, dialect,
+options and original schema alongside its result. If a later custom decoder
+coerces, defaults or discards fields, schema validation of its input does not
+establish preservation of its output.</p>
+<p>For Chat consumers, retain the selected choice and finish reason as well as the
+parsing result. <code>ChatResponse::raw</code> is skipped by its serializer; explicitly
+include it in a caller-owned record if its retention is needed. Native response
+serialization and a parsed raw JSON value are not original wire bytes. Avoid
+putting retained payloads into ordinary logs by default.</p>
+<p>A consumer runtime's conversion of a structured rejection into a generic error
+belongs to that consumer. Preserve the structured upstream rejection before
+converting an error for display, and store an application policy rejection
+alongside any upstream acceptance. Business
+rules, memberships, semantic identities and execution authority remain outside
+llmserde.</p>
+<h2 id="recheck-the-boundary-you-own"><a class="heading-link" href="#recheck-the-boundary-you-own" title="Link to this section">Recheck the boundary you own</a></h2>
+<p>Retaining the input, original schema, parser policy, decoder and validator
+identities lets you rerun the local checks over a captured output. It helps
+separate what the model supplied from what your parsing and conversion stages
+accepted. Keep the results of different configurations separately so a changed
+policy is visible. The <a href="reproduce.html#recheck-captured-output">reproduction guide</a>
+starts with one captured input, then links to the complete-envelope and MCP
+fixtures. Replay does not rerun the model or reproduce external side effects,
+and a report does not authenticate its author or certify truth or preservation.</p>
+<h2 id="contract-sources"><a class="heading-link" href="#contract-sources" title="Link to this section">Contract sources</a></h2>
+<p>The normative sources for this page are
+<a href="https://json-schema.org/draft/2020-12/json-schema-validation">JSON Schema Draft 2020-12 validation</a>
+and <a href="https://json-schema.org/understanding-json-schema/reference/numeric">numeric instance semantics</a>.
+Tests use an independent validator and execute the generated grammar; a test
+that merely finds a prelude rule would not establish constraint enforcement.</p>
+<h2 id="verification"><a class="heading-link" href="#verification" title="Link to this section">Verification</a></h2>
+<p>The behaviour on this page is executed by <code>llmserde-jsonschema</code>'s own suite,
+including its doctests, and by the acceptance-chain example in
+<code>llmserde-client</code> shown above; both run offline and are listed in
+<a href="reproduce.html">REPRODUCE.md</a>. Those runs establish that the projection report,
+the grammar modes and the separation of the three checks behave as described.
+They are not a packaging result, a registry installation or a live-provider
+observation: what each piece of evidence does and does not establish is in
+<a href="evidence.html">PUBLIC-EVIDENCE.md</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/4baeb35cd64642fa8fd3c1d13feb648e3472aced/docs/SCHEMA-GUARANTEES.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>

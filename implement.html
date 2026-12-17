@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your code. · LLMSerde</title>
+<meta name="description" content="For implementers: replay the acceptance envelopes, the provider corpus and the boundary suite against your own code, or produce the envelope from another parser.">
+<link rel="canonical" href="https://llmserde.org/implement.html">
+<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/implement.html">
+<meta property="og:type" content="website"><meta property="og:title" content="Your code. · LLMSerde">
+<meta property="og:description" content="For implementers: replay the acceptance envelopes, the provider corpus and the boundary suite against your own code, or produce the envelope from another parser.">
+<meta property="og:image" content="https://llmserde.org/social-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Your code. · LLMSerde">
+<meta name="twitter:description" content="For implementers: replay the acceptance envelopes, the provider corpus and the boundary suite against your own code, or produce the envelope from another parser."><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
+<header class="masthead"><a class="brand" href="index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<a href="use.html">Use</a>
+<a href="ecosystem.html">Integrate</a>
+<a href="contract.html">The contract</a>
+<a href="implement.html" aria-current="page">Implement</a>
+<a href="evidence.html">Evidence</a>
+<a href="project.html">Project</a>
+<a href="contact.html">Contact</a></nav>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#three-things-to-replay">Three things to replay</a></li><li><a href="#implement-the-envelope">Implement the envelope</a></li><li><a href="#bring-your-sdk-to-the-corpus">Bring your SDK to the corpus</a></li><li><a href="#host-a-tool-call">Host a tool call</a></li><li><a href="#bind-another-language">Bind another language</a></li><li><a href="#file-a-disagreement">File a disagreement</a></li></ol></nav><div class="doc-body"><p class="eyebrow">03 / Implementers</p><h1 id="your-code">Your code.</h1>
+
+<p class="lede">Replay the cases against your implementation, or produce the acceptance envelope from your own parser. Nothing here requires installing LLMSerde.</p>
+
+<p>This route is for people who maintain a model SDK, a validator, an agent
+runtime, an MCP host, or a parser in another language. You do not have to migrate
+to the libraries to benefit from the contracts. Keep your architecture; compare
+one decision with a named expectation. The useful first contribution is a
+disagreement with good evidence.</p>
+<h2 id="three-things-to-replay"><a class="heading-link" href="#three-things-to-replay" title="Link to this section">Three things to replay</a></h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
+<thead>
+<tr>
+<th>Suite</th>
+<th>What it decides</th>
+<th>Needs</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="reproduce.html#replay-the-acceptance-contract-envelopes">Acceptance envelopes</a></td>
+<td>Does your parser produce the same envelope for eighteen reference inputs?</td>
+<td>Your parser and JSON</td>
+<td>Structural equality: member order immaterial, strings exact, booleans distinct from numbers</td>
+</tr>
+<tr>
+<td><a href="reproduce.html#replay-the-provider-corpus">Provider corpus</a></td>
+<td>Does your decoder observe what each vendor's documented wire format says?</td>
+<td>Python 3.10, standard library</td>
+<td>27 pass, 3 unsupported of 30 with the reference decoder; your adapter reports its own scope</td>
+</tr>
+<tr>
+<td><a href="reproduce.html#replay-the-boundary-suite">Boundary suite</a></td>
+<td>Does your host record admission, dispatch, interaction, result and outcome as separate decisions?</td>
+<td>Python 3.10; <code>jsonschema</code> for the schema stage</td>
+<td>9 pass with a validator; 3 pass, 6 unsupported without one</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each runner refuses to report a complete scope it did not execute, and each
+carries negative controls. A report names its reporter and the identities of
+the runner, schema and corpus it ran against.</p>
+<p>The reviewed provider mirror distributes the same index as its identified
+authoring source. Record the index hash when you replay it so another reader can
+compare the same cases. The project maintains both the mirror and the reference
+implementation. <a href="reproduce.html#replay-the-provider-corpus">Mirror revision and reproduction instructions</a></p>
+<h2 id="implement-the-envelope"><a class="heading-link" href="#implement-the-envelope" title="Link to this section">Implement the envelope</a></h2>
+<p>The acceptance report is a JSON document with a schema and golden cases. An
+implementation is conformant when it turns the eighteen reference inputs into
+envelopes structurally equivalent to the expected ones. Whitespace and member
+order are never semantics. The clauses that matter most when you write your
+own: select once, then decode; check duplicate keys and unsafe integers before
+building any value; record <code>not_run</code> for what you did not do; report
+preservation as <code>unknown</code> unless you can prove otherwise.</p>
+<p><a href="rfcs/0004-acceptance-report.html">The contract, clause by clause →</a>
+· <a href="examples.html">Envelope schema and reference cases →</a></p>
+<p>You keep your policy. An implementation may refuse all normalization, or admit
+prose under a documented profile; the envelope records what happened either way,
+so two implementations can disagree about what to permit while agreeing about
+what occurred.</p>
+<h2 id="bring-your-sdk-to-the-corpus"><a class="heading-link" href="#bring-your-sdk-to-the-corpus" title="Link to this section">Bring your SDK to the corpus</a></h2>
+<p>The corpus ships with a bridge that drives the installed OpenAI Python SDK's own
+parser and stream accumulator against the Chat cases, with corruption controls
+that prove the SDK was on the measured path. It is the template for an adapter:
+a small file exporting decoders per protocol, a pinned dependency lock, and an
+execution manifest.
+<a href="reproduce.html#run-the-sdk-bridge">Run the SDK bridge →</a>
+· <a href="compatibility.html#wire-codecs">Find a provider surface to work on →</a></p>
+<h2 id="host-a-tool-call"><a class="heading-link" href="#host-a-tool-call" title="Link to this section">Host a tool call</a></h2>
+<p>The Rust host recipe is the reference for an MCP boundary: one type is the tool
+contract at both ends, the original schema is retained beside its projection,
+completion is checked before parsing, and the typed value is revalidated before
+dispatch. In December 2026 the recipe passed 33 offline tests with
+<code>rmcp 3.13.0</code>, including JSON-RPC through the official SDK.
+<a href="reproduce.html#run-the-mcp-host-recipe">Run the recipe →</a> · <a href="rfcs/0005-mcp-acceptance-boundary.html">RFC 0005</a></p>
+<h2 id="bind-another-language"><a class="heading-link" href="#bind-another-language" title="Link to this section">Bind another language</a></h2>
+<p>Rust, Python and Node are the implemented surfaces. <a href="rfcs/0006-typed-admission-across-languages.html">RFC 0006</a>
+proposes one C ABI over the core, text and configuration in and the versioned
+envelope out, with typed decoding left to the caller's runtime. It would reuse
+the envelope fixtures alongside new ABI ownership and platform tests.</p>
+<p>The proposal is not shipped or required for the first release. C++, Zig and
+other language choices are open for community review; no second parser is
+needed to bind the existing Rust core. Start with the application you want to
+build, its deployment constraints and the checks its own types require.
+<a href="rfcs/0006-typed-admission-across-languages.html#decision-status-and-feedback">Help shape the proposal →</a>
+A use case or a measured bottleneck is useful feedback even without a patch.</p>
+<h2 id="file-a-disagreement"><a class="heading-link" href="#file-a-disagreement" title="Link to this section">File a disagreement</a></h2>
+<p>A useful case contains the component and version, a small input, the observed
+envelope or rejection, the expected behaviour and the reason for that
+expectation. Remove credentials and personal data. For provider cases, state the
+protocol and the implementation serving it, and whether the payload is a copied
+example, a synthetic case derived from a contract, or a redacted capture.
+Expectations are never regenerated to match an implementation's failure.</p>
+<p><a href="project.html">Contribution process →</a> · <a href="contact.html">Contact and security routes →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dd1fc32aeb611610368885ff7dca5e24d8ed3d30/source/implement.md">View source ↗</a></p></main>
+<footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
+</body></html>
