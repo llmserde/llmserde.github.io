@@ -43,7 +43,7 @@ The verification that the source passes its own checks is in
 evidence does and does not establish is indexed in
 <a href="evidence.html">PUBLIC-EVIDENCE.md</a>.</p>
 <h2 id="release-identity"><a class="heading-link" href="#release-identity" title="Link to this section">Release identity</a></h2>
-<p>The planned package release tag is <code>v0.1.0</code>. The six Rust packages, Python distribution and nine
+<p>The release tag is <code>v0.1.0</code>. The six Rust packages, Python distribution and nine
 npm packages use <code>0.1.0</code>. The wire identifier is <code>acceptance-report/0.1</code>.
 Published dependencies between family crates select exactly <code>=0.1.0</code>.
 The provider corpus retains its own format version, <code>v1</code>.
@@ -62,8 +62,8 @@ itself evidence that the corresponding package was published, installed from a
 registry, or executed on any platform.</p>
 <p>The 3 October bindings rehearsal built eight Node and five Python targets at
 <code>841b0bd3522e810434ee9fb59e77bf8753430047</code>. It installed archives on Linux,
-macOS and Windows smoke hosts. Gate 1.3 below records the later rehearsal
-on the November bindings candidate. The October run was <code>37112134938</code>.</p>
+macOS and Windows smoke hosts. Gate 1.3 below records the December rehearsal
+on the tagged source. The October run was <code>37112134938</code>.</p>
 <h2 id="product-requirements"><a class="heading-link" href="#product-requirements" title="Link to this section">Product requirements</a></h2>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
 <thead>
@@ -121,7 +121,7 @@ manifest-selected inputs of each component. The provider test harness has its
 own development-only core pin. The 29 November follow-up checked hosted CI,
 bindings packaging, the vendor canary and registry metadata. Each run identifies
 its source. Later documentation commits have separate identities.
-<a href="https://github.com/llmserde/llmserde/blob/086e6289641aaf3769d0ad4ba5e7848b47eba182/release/manifest.json">Current core manifest</a> · <a href="https://github.com/llmserde/llmserde-providers/blob/main/release/manifest.json">Current provider manifest</a></p>
+<a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/release/manifest.json">Current core manifest</a> · <a href="https://github.com/llmserde/llmserde-providers/blob/main/release/manifest.json">Current provider manifest</a></p>
 <p>Run the phases in order on the revisions proposed for release. Record a run
 URL, artifact hash or dated observation for each gate. PASS and FAIL describe
 executed checks, BLOCKED identifies a missing prerequisite, NOT_RUN identifies
@@ -180,7 +180,8 @@ that guard to change the order.</p>
 </tbody>
 </table></div>
 <h2 id="package-verification-for-010"><a class="heading-link" href="#package-verification-for-010" title="Link to this section">Package verification for 0.1.0</a></h2>
-<p>The table links the GitHub CI run for each release input. All six Rust registry downloads matched the archive digests recorded before upload. The Rust release tag workflows failed when Cargo interpreted a nested extraction directory as part of the checkout workspace. We preserved the tags and moved the verification of published bytes to an isolated directory.</p>
+<p>The table links the GitHub CI run for each release input. All six Rust registry downloads matched the archive digests recorded before upload. The original tag workflows for the five Rust libraries failed when Cargo treated the extraction directory as part of the source workspace. The CLI tag passed its build and verification steps and stopped at deployment review.</p>
+<p>We kept all six tags unchanged. Each <strong>archive check</strong> below downloaded the published crate, matched its checksum and source revision, then built and tested it in an isolated directory. All six checks passed.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
 <thead>
 <tr>
@@ -193,32 +194,32 @@ that guard to change the order.</p>
 <tr>
 <td>llmserde-jsonschema</td>
 <td><a href="https://github.com/llmserde/llmserde-jsonschema/actions/runs/50176998175">5414f2d</a></td>
-<td><a href="https://crates.io/crates/llmserde-jsonschema/0.1.0">crates.io 0.1.0</a></td>
+<td><a href="https://crates.io/crates/llmserde-jsonschema/0.1.0">crates.io 0.1.0</a> · <a href="https://github.com/llmserde/llmserde-jsonschema/actions/runs/50178900260">archive check</a></td>
 </tr>
 <tr>
 <td>llmserde-providers</td>
 <td><a href="https://github.com/llmserde/llmserde-providers/actions/runs/50177001976">9a772fe</a></td>
-<td><a href="https://crates.io/crates/llmserde-providers/0.1.0">crates.io 0.1.0</a></td>
+<td><a href="https://crates.io/crates/llmserde-providers/0.1.0">crates.io 0.1.0</a> · <a href="https://github.com/llmserde/llmserde-providers/actions/runs/50178904774">archive check</a></td>
 </tr>
 <tr>
 <td>llmserde</td>
 <td><a href="https://github.com/llmserde/llmserde/actions/runs/50177009875">46c2d8d</a></td>
-<td><a href="https://crates.io/crates/llmserde/0.1.0">crates.io 0.1.0</a></td>
+<td><a href="https://crates.io/crates/llmserde/0.1.0">crates.io 0.1.0</a> · <a href="https://github.com/llmserde/llmserde/actions/runs/50178910518">archive check</a></td>
 </tr>
 <tr>
 <td>llmserde-typed</td>
 <td><a href="https://github.com/llmserde/llmserde-typed/actions/runs/50177011113">3ba99f6</a></td>
-<td><a href="https://crates.io/crates/llmserde-typed/0.1.0">crates.io 0.1.0</a></td>
+<td><a href="https://crates.io/crates/llmserde-typed/0.1.0">crates.io 0.1.0</a> · <a href="https://github.com/llmserde/llmserde-typed/actions/runs/50178915634">archive check</a></td>
 </tr>
 <tr>
 <td>llmserde-client</td>
 <td><a href="https://github.com/llmserde/llmserde-client/actions/runs/50177014707">8b93612</a></td>
-<td><a href="https://crates.io/crates/llmserde-client/0.1.0">crates.io 0.1.0</a></td>
+<td><a href="https://crates.io/crates/llmserde-client/0.1.0">crates.io 0.1.0</a> · <a href="https://github.com/llmserde/llmserde-client/actions/runs/50178920483">archive check</a></td>
 </tr>
 <tr>
 <td>llmserde-cli</td>
 <td><a href="https://github.com/llmserde/llmserde-cli/actions/runs/50177020262">69ae540</a></td>
-<td><a href="https://crates.io/crates/llmserde-cli/0.1.0">crates.io 0.1.0</a></td>
+<td><a href="https://crates.io/crates/llmserde-cli/0.1.0">crates.io 0.1.0</a> · <a href="https://github.com/llmserde/llmserde-cli/actions/runs/50179959845">archive check</a></td>
 </tr>
 <tr>
 <td>llmserde-bindings</td>
@@ -250,12 +251,12 @@ validator. The Rust MCP host recipe passed 33 offline tests.
 <tr>
 <td>2.2</td>
 <td>Verify anonymous access to every pinned sibling and rerun hosted CI with the default job token</td>
-<td>PASS on 17 December 2026. Anonymous clones of all nine public repositories contained all 17 pinned dependency references. The public CI runs above use the default job token.</td>
+<td>PASS on 17 December 2026. Anonymous clones of the eight source repositories and the website contained all 17 pinned dependency references. The public CI runs above use the default job token.</td>
 </tr>
 <tr>
 <td>2.3</td>
 <td>Confirm branch protection and confidential vulnerability reporting</td>
-<td>PASS. All nine public main branches block deletion and force pushes. Private vulnerability reporting is enabled and the security email is active.</td>
+<td>PASS. The eight source repositories, the website and the APT archive block deletion and force pushes on their main branches. Private vulnerability reporting is enabled and the security email is active.</td>
 </tr>
 <tr>
 <td>2.4</td>
@@ -309,12 +310,12 @@ validator. The Rust MCP host recipe passed 33 offline tests.
 <tr>
 <td>4.1</td>
 <td>Fresh consumers without sibling paths or credentials</td>
-<td>All five libraries installed from crates.io on Linux x86_64. The 35 feature profiles passed. Core and typed matched 18 reference envelopes each on Rust 1.88 and stable. The default CLI passed 57 offline or loopback checks. The parsing-only CLI passed 11. APT authenticated the signed index and downloaded 0.1.0-1. Both APT and aptitude resolved the package by name. Python and Node.js registry installs are pending.</td>
+<td>All five libraries installed from crates.io on Linux x86_64. The 35 feature profiles passed. Core and typed matched 18 reference envelopes each on Rust 1.88 and stable. The default CLI passed 57 offline or loopback checks. The parsing-only CLI passed 11. On a clean Debian 12 amd64 system, apt-get and aptitude each installed and removed the CLI twice from the signed repository. The downloaded package matched the release checksum and the installed CLI passed all 57 checks. Python and Node.js registry installs are pending.</td>
 </tr>
 <tr>
 <td>4.2</td>
 <td>Site served over HTTPS at llmserde.org; navigation, RFC, source and install links work anonymously</td>
-<td>PASS on 17 December 2026 for the <a href="https://github.com/llmserde/llmserde.github.io/tree/8b12a9cb68f67186fa4d080ced3327d2dcdc895b">public site export</a>. All 29 pages matched the export. We checked internal links and 135 distinct project links, including pinned source files. Registry installs remain separate under 4.1.</td>
+<td>PASS on 17 December 2026 for the <a href="https://github.com/llmserde/llmserde.github.io/tree/b4e9355058e85a33273dc6288177420ea9ecb8d4">public site export</a>. All 29 pages matched the export. We checked 1,115 internal links and 145 distinct project links, including pinned source files. Registry installs remain separate under 4.1.</td>
 </tr>
 <tr>
 <td>4.3</td>
@@ -339,7 +340,7 @@ owner-authorized registry action (yank/deprecate). Never move or recreate a
 tag, and never re-upload a version.</p>
 <p>Loopback tests claim no live provider verification, and a successful HTTP
 response is not evidence that a deployment honours a guarantee.</p>
-<p>The 29 November candidate selected providers <code>3e5c6077033f</code> and packaged core <code>31b925c8c95c</code>. For the public snapshot, use the <a href="https://github.com/llmserde/llmserde/blob/086e6289641aaf3769d0ad4ba5e7848b47eba182/release/manifest.json">current release manifest</a> and <a href="compatibility.html">compatibility board</a>.</p>
+<p>The 29 November candidate selected providers <code>3e5c6077033f</code> and packaged core <code>31b925c8c95c</code>. For the public snapshot, use the <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/release/manifest.json">current release manifest</a> and <a href="compatibility.html">compatibility board</a>.</p>
 <h2 id="after-010"><a class="heading-link" href="#after-010" title="Link to this section">After 0.1.0</a></h2>
 <p>Stabilize public API names from actual consumers before a stable version. Add
 compatibility evidence in the order documented in SUPPORT.md. Track regressions,
@@ -351,6 +352,6 @@ launch feature list.</p>
 proposes reusing the Rust core through a C ABI; Zig/C++, other target languages,
 packaging and maintenance ownership remain open for review. Launch the bounded
 existing surfaces, collect real integration needs, and choose the next surface
-with contributors. No parser rewrite or cross-language speed claim follows.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/086e6289641aaf3769d0ad4ba5e7848b47eba182/docs/LAUNCH.md">View source ↗</a></p></main>
+with contributors. No parser rewrite or cross-language speed claim follows.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/docs/LAUNCH.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
