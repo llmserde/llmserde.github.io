@@ -60,7 +60,8 @@ class Pages(unittest.TestCase):
             self.assertNotIn('Packages for 0.1.0 are unpublished.', rendered)
             self.assertIn('href="install.html#python"', rendered)
             self.assertIn('PyPI', rendered)
-            self.assertIn('Node.js addon from source', rendered)
+            self.assertIn('href="install.html#nodejs-and-npm"', rendered)
+            self.assertIn('check node.js availability', rendered.lower())
             self.assertNotIn('PyPI and npm publication', rendered)
             self.assertNotIn('-preparation', rendered)
 

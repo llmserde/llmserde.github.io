@@ -67,20 +67,23 @@ The report should show an accepted value of `{"ok":true}` and
 
 ## Node.js and npm
 
-**The main npm package is pending.** [Build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation)
-with Node 24. Seven native packages are public. npm blocked publication of
-the Windows x64 package, so we are holding the main package.
+**The main npm package is pending.** The signed archive passed its [installation checks](launch.html#package-verification-for-010).
+The seven npm targets are Linux x64 and ARM64 with glibc or musl, macOS x64 and ARM64, and Windows ARM64.
 
-Once the [release record](launch.html#package-verification-for-010) confirms npm
-availability, run these commands in a Node project. Keep optional dependencies
+**Windows x64 requires a source build.** This includes x64 Node on Windows ARM64.
+Check your Node architecture with `node -p "process.arch"`.
+[Build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation) while publication is pending.
+
+Use the following commands in a Node 24 project only after the
+[release record](launch.html#package-verification-for-010) confirms npm publication. Keep optional dependencies
 enabled so npm can install the native binary for your platform.
 
 ```bash
 npm install --save-exact llmserde@0.1.0
-node -e 'console.log(require("llmserde").parseLlmJson("{\"ok\":true}"))'
+node -e "console.log(require('llmserde').parseLlmJson('42'))"
 ```
 
-The check prints `{ ok: true }`. For a report, import `parseWithReport` from
+The check prints `42`. For a report, import `parseWithReport` from
 `llmserde/report.js`.
 
 ## Python

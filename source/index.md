@@ -5,7 +5,7 @@
 <!-- HERO_TITLE -->
 <p class="eyebrow identity">LLMSerde · Parsing, schemas &amp; provider protocols.</p>
 <p class="lede">Get application objects from model output.</p>
-<p class="source-status">Rust libraries 0.1.0 are on crates.io. <a href="install.html#debian-and-ubuntu">The CLI is available via APT.</a> <a href="install.html#python">LLMSerde 0.1.0 for Python is on PyPI.</a> <a href="getting-started.html#typescript-infer-from-runtime-validation">Build the Node.js addon from source.</a> <a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a></p>
+<p class="source-status">Rust libraries 0.1.0 are on crates.io. <a href="install.html#debian-and-ubuntu">The CLI is available via APT.</a> <a href="install.html#python">LLMSerde 0.1.0 for Python is on PyPI.</a> <a href="install.html#nodejs-and-npm">Check Node.js availability.</a> <a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a></p>
 <p>Choose what your application accepts—and keep a record of why. LLMSerde parses model text into your own types and records what it extracted, normalized or refused. Separate schema tools and Rust provider codecs let you reuse your application checks across supported providers.</p>
 <p class="hero-links"><a href="use.html#choose-your-language">Try it in your language →</a><a href="#from-model-reply-to-application-code">See it in code ↗</a></p>
 <p class="caption">Keep your SDK. Parsing supplied text needs no model call, provider account or hosted LLMSerde service.</p>

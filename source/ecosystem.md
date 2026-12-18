@@ -30,7 +30,7 @@ or choose a library directly.
 - [`llmserde-cli`](https://crates.io/crates/llmserde-cli/0.1.0) for command-line checks, also available via [signed APT for amd64](https://llmserde.org/apt/)
 
 [Install LLMSerde 0.1.0 for Python from PyPI](install.html#python) or
-[build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation). The table links to public source revisions, including the CLI.
+[check Node.js availability](install.html#nodejs-and-npm). The table links to public source revisions, including the CLI.
 [Check release status](launch.html).
 
 | You need to… | Component | Its boundary |
