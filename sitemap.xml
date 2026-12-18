@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://llmserde.org/examples.html</loc></url>
 <url><loc>https://llmserde.org/</loc></url>
+<url><loc>https://llmserde.org/install.html</loc></url>
 <url><loc>https://llmserde.org/ecosystem.html</loc></url>
 <url><loc>https://llmserde.org/contact.html</loc></url>
 <url><loc>https://llmserde.org/valid-json-is-not-an-accepted-action.html</loc></url>
