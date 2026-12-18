@@ -95,11 +95,11 @@ class FieldGuideLayout(unittest.TestCase):
         self.assertEqual(len(commands), page.count('<pre '))
         self.assertEqual(len(commands), len(set(commands)))
         self.assertIn('Node.js quick start', commands)
-        self.assertIn('Python quick start on Windows x64', commands)
+        self.assertIn('Python installation', commands)
         self.assertIn('CLI report example', commands)
-        self.assertIn('Scores [8, 9,]', page)
-        self.assertIn('syntax_normalization', page)
-        self.assertIn('extract_candidate', page)
+        self.assertNotIn('Scores [8, 9,]', page)
+        self.assertIn('llmserde-cli sanitize --report', page)
+        self.assertIn('href="#demo"', page)
         self.assertIn('7CAB0A1FF4AD260BB8D472A74A5F4654E562B554', page)
         self.assertLess(page.index('sha256sum --check'), page.index('sudo install'))
         self.assertIn('<details>\n<summary>1. Add the signed repository once</summary>', page)
@@ -111,11 +111,15 @@ class FieldGuideLayout(unittest.TestCase):
                      'https://llmserde.org/apt/', 'sudo apt install llmserde-cli',
                      'llmserde-cli_0.1.0-1_amd64.deb', 'sha256sum --check',
                      'npm install --save-exact llmserde@0.1.0', 'https://pypi.org/project/llmserde/0.1.0/',
-                     'python3 -m venv .venv', 'python -m pip install llmserde==0.1.0',
-                     'llmserde.parse(', 'Windows x64 requires a source build', 'Build the Node.js addon from source',
-                     'glibc or musl', 'macOS x64 and ARM64', 'Windows ARM64', 'process.arch'):
+                     'python -m pip install llmserde==0.1.0', 'llmserde-cli --version',
+                     'getting-started.html#typescript-infer-from-runtime-validation'):
             self.assertIn(text, page)
-        self.assertLess(page.index('Windows x64 requires a source build'), page.index('npm install'))
+        self.assertNotIn('Windows', page)
+        self.assertEqual(re.findall(r'<h2 id="([^"]+)"', page), [
+            'nodejs-and-npm', 'debian-and-ubuntu', 'rust-on-cratesio',
+            'python', 'try-the-cli', 'demo'])
+        first = re.search(r'<pre[^>]*><code[^>]*>(.*?)</code>', page, re.S)
+        self.assertEqual(first[1].strip(), 'npm install --save-exact llmserde@0.1.0')
         self.assertIn('https://www.npmjs.com/package/llmserde/v/0.1.0', page)
         self.assertNotIn('main npm package is pending', page)
         self.assertNotIn('PyPI publication is pending', page)

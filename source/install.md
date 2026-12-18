@@ -2,98 +2,37 @@
 
 <p class="eyebrow">LLMSerde 0.1.0</p>
 
-<p class="lede">Turn a reply like <code>Scores [8, 9,]</code> into <code>[8, 9]</code>. Try it locally without an API key, or <a href="#try-the-cli">see what changed in the CLI report</a>.</p>
+<p class="lede">Use <code>llmserde-cli</code> to inspect a model reply, or add LLMSerde to a <a href="#nodejs-and-npm">Node.js</a>, <a href="#rust-on-cratesio">Rust</a> or <a href="#python">Python</a> project.</p>
+
+Install the CLI on [Debian or Ubuntu](#debian-and-ubuntu) or [build it with Cargo](#rust-on-cratesio).
 
 ## Quick start with npm {#nodejs-and-npm}
 
-In a Node.js 24 project, install [LLMSerde](https://www.npmjs.com/package/llmserde/v/0.1.0)
-with optional dependencies enabled.
-
-[**Windows x64 requires a source build.**](getting-started.html#typescript-infer-from-runtime-validation) You can also [use the Python wheel](#python).
+Add [LLMSerde](https://www.npmjs.com/package/llmserde/v/0.1.0) to a Node.js 24 project.
 
 ```{.bash data-copy="Node.js quick start"}
 npm install --save-exact llmserde@0.1.0
-node -p "require('llmserde').parseLlmJson('Scores [8, 9,]')"
 ```
 
-You should see `[ 8, 9 ]`. LLMSerde finds the list and removes the trailing comma.
-[Check the result with a TypeScript decoder](getting-started.html#typescript-infer-from-runtime-validation).
-
 <details markdown="1">
-<summary>Which Node.js builds are supported?</summary>
+<summary>Supported platforms and source builds</summary>
 
-npm provides binaries for Linux x64 and ARM64 with glibc or musl,
-macOS x64 and ARM64, and Windows ARM64. Check which Node.js build you run.
+Keep optional dependencies enabled so npm can install the native binary.
+Check which Node.js build you’re using.
 
 ```{.bash data-copy="Node.js platform check"}
 node -p "process.platform + ' ' + process.arch"
 ```
 
-If you see `win32 x64`, you’re running x64 Node.js even if your machine is ARM64.
-[Build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation).
-
-</details>
-
-## Python with pip {#python}
-
-Use CPython 3.10 or later. In an empty directory on macOS or Linux,
-create a virtual environment and install [LLMSerde from PyPI](https://pypi.org/project/llmserde/0.1.0/).
-
-```{.bash data-copy="Python quick start on macOS or Linux"}
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install llmserde==0.1.0
-python -c "import llmserde; print(llmserde.parse('Scores [8, 9,]'))"
-```
-
-<details markdown="1">
-<summary>Windows x64 with PowerShell</summary>
-
-Use the Python launcher to create the environment. These commands use its
-interpreter directly, so you can leave your PowerShell execution policy as it is.
-
-```{.powershell data-copy="Python quick start on Windows x64"}
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install llmserde==0.1.0
-.\.venv\Scripts\python.exe -c "import llmserde; print(llmserde.parse('Scores [8, 9,]'))"
-```
-
-</details>
-
-Both examples print `[8, 9]`. [Turn a reply into a Python dataclass](getting-started.html#python-compose-a-runtime-decoder)
-or [check the available wheels](launch.html#package-verification-for-010).
-
-## Rust on crates.io
-
-To parse a reply into your own Serde struct, add the [typed parser](https://crates.io/crates/llmserde-typed/0.1.0)
-in a Cargo project with Rust 1.88 or later.
-
-```{.bash data-copy="Rust dependencies for typed parsing"}
-cargo add 'llmserde-typed@=0.1.0'
-cargo add serde --features derive
-```
-
-[Try the ticket triage example](use.html#run-the-triage-example) to see which replies your struct accepts.
-
-<details markdown="1">
-<summary>Just need a JSON value?</summary>
-
-Use the [core parser](https://crates.io/crates/llmserde/0.1.0) on its own.
-
-```{.bash data-copy="Rust core parser"}
-cargo add 'llmserde@=0.1.0'
-```
-
-[Compare the Rust libraries](ecosystem.html).
+[Check the platform list and build from source](getting-started.html#typescript-infer-from-runtime-validation).
 
 </details>
 
 ## Debian and Ubuntu
 
-Install the CLI on **amd64** with glibc 2.34 or later and `libgcc-s1`.
-Choose APT for updates or download a standalone package for a one-time install.
-
 ### APT or aptitude
+
+The amd64 package requires glibc 2.34 or later and `libgcc-s1`.
 
 <details markdown="1">
 <summary>1. Add the signed repository once</summary>
@@ -133,7 +72,7 @@ The package preferences limit this source to `llmserde-cli`.
 
 </details>
 
-**2. Install the CLI** after adding the repository.
+**2. Install the CLI**
 
 ```{.bash data-copy="APT installation"}
 sudo apt install llmserde-cli
@@ -150,8 +89,10 @@ sudo aptitude install llmserde-cli
 
 ### Standalone .deb
 
+The standalone amd64 package leaves your APT sources unchanged.
+
 <details markdown="1">
-<summary>Download, verify and install without changing APT sources</summary>
+<summary>Download, verify and install</summary>
 
 Start in an empty directory. The checksum must match before the installer runs.
 
@@ -165,32 +106,65 @@ sudo apt install "./$deb"
 
 </details>
 
-## Try the CLI
+## Rust on crates.io
 
-Install the CLI through [APT](#debian-and-ubuntu) or Cargo, then run the example below.
-
-<details markdown="1">
-<summary>Install the CLI with Cargo</summary>
-
-Build the [command-line tool](https://crates.io/crates/llmserde-cli/0.1.0)
-with Rust 1.88 or later.
+Build [the CLI](https://crates.io/crates/llmserde-cli/0.1.0) with Rust 1.88 or later.
 
 ```{.bash data-copy="CLI installation with Cargo"}
 cargo install --locked llmserde-cli --version 0.1.0
 ```
 
-</details>
+### Rust libraries
 
-In a POSIX shell, ask for a report on the same reply.
+Use [`llmserde-typed`](https://crates.io/crates/llmserde-typed/0.1.0) to parse replies into Serde structs.
 
-```{.bash data-copy="CLI report example"}
-llmserde-cli --version
-printf '%s' 'Scores [8, 9,]' | llmserde-cli sanitize --report
+```{.bash data-copy="Rust dependencies for typed parsing"}
+cargo add 'llmserde-typed@=0.1.0'
+cargo add serde --features derive
 ```
 
-Look for `"status": "accepted"` and the value `[8, 9]`.
-The report records `extract_candidate` for finding the list and
-`syntax_normalization` for removing the trailing comma.
+<details markdown="1">
+<summary>Install just the core parser</summary>
 
-[Read a report step by step](getting-started.html#inspect-a-cli-result)
-or [compare accepted and rejected replies](examples.html).
+Use [`llmserde`](https://crates.io/crates/llmserde/0.1.0) for JSON values.
+
+```{.bash data-copy="Rust core parser"}
+cargo add 'llmserde@=0.1.0'
+```
+
+</details>
+
+## Python
+
+Install [LLMSerde from PyPI](https://pypi.org/project/llmserde/0.1.0/) in a
+[virtual environment](getting-started.html#python-compose-a-runtime-decoder) with CPython 3.10 or later.
+
+```{.bash data-copy="Python installation"}
+python -m pip install llmserde==0.1.0
+```
+
+## Try the CLI
+
+Check your version and list the available commands.
+
+```{.bash data-copy="CLI commands"}
+llmserde-cli --version
+llmserde-cli --help
+```
+
+## Run the local demo {#demo}
+
+This ticket contains a trailing comma. Run the CLI to see the JSON it accepts and what it changed.
+
+```{.bash data-copy="CLI report example"}
+printf '%s' 'Ticket: {"kind":"bug","urgent":true,}' | llmserde-cli sanitize --report
+```
+
+The report shows how LLMSerde found the object and removed the trailing comma.
+
+[Read the report step by step →](getting-started.html#inspect-a-cli-result)
+
+<nav class="next-steps" aria-label="Continue reading">
+<a href="use.html#run-the-triage-example"><span>Use your own types</span>Run the triage example →</a>
+<a href="examples.html"><span>Inspect model replies</span>Compare accepted and rejected replies →</a>
+</nav>
