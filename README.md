@@ -65,6 +65,12 @@ python3 export.py
 python3 -m unittest discover tests
 ```
 
+The optional browser check uses Node.js, Playwright and Chromium.
+After building, run `node tests/verify_install_layout.cjs` to check the desktop
+columns and mobile reading order with both current and shared styles. Set
+`CHROMIUM` to use a system browser. Pass an installation page URL as the first
+argument to test a deployment.
+
 `build.py` renders into `_build/`: `--core` is the core checkout to read from
 (default `../llmserde`) and `--core-sha` the revision to pin (default that
 checkout's `origin/main`, else its `HEAD`). It checks every local link and

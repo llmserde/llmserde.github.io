@@ -438,11 +438,14 @@ def render(source, destination):
             toc = f'<nav class="toc" aria-label="On this page"><p>On this page</p><ol>{items}</ol></nav>'
             intro = ""
             if install:
-                # The introduction precedes the section links on narrow screens.
+                # Keep the shared two-column grid valid even with a cached
+                # stylesheet. Only the navigation and body belong inside it.
                 lead, first, rest = content.partition('<h2 id="')
                 intro = f'<header class="doc-intro">{lead}</header>'
                 content = first + rest
-            content = f'<div class="doc-layout">{intro}{toc}<div class="doc-body">{content}</div></div>'
+            content = f'<div class="doc-layout">{toc}<div class="doc-body">{content}</div></div>'
+            if intro:
+                content = f'<div class="install-layout">{intro}{content}</div>'
         else:
             content = f'<div class="doc-single">{content}</div>'
     if '<!-- CORE_IDENTITY -->' in content:
@@ -459,6 +462,7 @@ def render(source, destination):
     # Long code samples remain keyboard-scrollable without a browser script.
     content = re.sub(r'<pre(?![^>]*\btabindex=)([^>]*)>', r'<pre\1 tabindex="0">', content)
     prefix = "../" if "/" in destination else ""
+    css_version = hashlib.sha256((SOURCE / "style.css").read_bytes()).hexdigest()[:16]
     body_class = ' class="home"' if destination == "index.html" else (' class="notebook"' if destination == 'examples.html' else ' class="document-page"')
     main_class = ' class="home-page"' if destination == "index.html" else ''
     script = ""
@@ -485,7 +489,7 @@ def render(source, destination):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{html.escape(page_title)}">
 <meta name="twitter:description" content="{html.escape(description, quote=True)}"><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="{prefix}style.css">{script}</head>
+<link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="{prefix}style.css?v={css_version}">{script}</head>
 <body{body_class}><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
 <a class="brand" href="{prefix}index.html"><span class="brand-mark"><img src="{prefix}logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>

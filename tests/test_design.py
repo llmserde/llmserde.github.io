@@ -71,6 +71,14 @@ class FieldGuideLayout(unittest.TestCase):
                 self.assertIn('href="https://llmserde.substack.com/" aria-label="LLMSerde on Substack"', header)
                 self.assertEqual(header.count('<svg aria-hidden="true"'), 2)
 
+    def test_install_layout_survives_cached_document_styles(self):
+        page = build.render('site/install.md', 'install.html')
+        version = hashlib.sha256((build.SOURCE / 'style.css').read_bytes()).hexdigest()[:16]
+        self.assertIn(f'href="style.css?v={version}"', page)
+        self.assertIn(f'href="../style.css?v={version}"', build.render('docs/rfcs/README.md', 'rfcs/index.html'))
+        self.assertIn('</header><div class="doc-layout"><nav class="toc"', page)
+        self.assertIn('</ol></nav><div class="doc-body"><h2 id="nodejs-and-npm">', page)
+
     def test_install_commands_keep_copy_labels_and_stable_links(self):
         page = build.render('site/install.md', 'install.html')
         self.assertLess(page.index('<h1 '), page.index('aria-label="On this page"'))
