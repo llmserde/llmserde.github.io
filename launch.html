@@ -34,8 +34,9 @@
 <main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#release-identity">Release identity</a></li><li><a href="#product-requirements">Product requirements</a></li><li><a href="#initial-provider-scope">Initial provider scope</a></li><li><a href="#release-gates">Release gates</a></li><li><a href="#package-verification-for-010">Package verification for 0.1.0</a></li><li><a href="#after-010">After 0.1.0</a></li></ol></nav><div class="doc-body"><p class="eyebrow">Project / Release</p><h1 id="launch-readiness">Launch readiness</h1>
 <p><strong>The five Rust libraries and CLI are on crates.io at 0.1.0.</strong> <a href="getting-started.html">Try the Rust quickstart</a>
 or use the <a href="contributing.html">source setup</a>. The <a href="https://llmserde.org/apt/">signed APT archive</a>
-serves the CLI for amd64 Debian and Ubuntu. Python wheels and npm packages have separate
-publication checks. An install test does not certify a
+serves the CLI for amd64 Debian and Ubuntu. <a href="https://pypi.org/project/llmserde/0.1.0/">LLMSerde 0.1.0 for Python is on PyPI</a>.
+<a href="getting-started.html#typescript-infer-from-runtime-validation">Build the Node.js addon from source</a>
+while the main npm package is pending. An install test does not certify a
 live provider deployment.</p>
 <p>For general questions, write to <a href="mailto:hello@llmserde.org">hello@llmserde.org</a>.
 For confidential vulnerability reports, use <a href="mailto:security@llmserde.org">security@llmserde.org</a>.
@@ -130,7 +131,7 @@ manifest-selected inputs of each component. The provider test harness has its
 own development-only core pin. The 29 November follow-up checked hosted CI,
 bindings packaging, the vendor canary and registry metadata. Each run identifies
 its source. Later documentation commits have separate identities.
-<a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/release/manifest.json">Current core manifest</a> · <a href="https://github.com/llmserde/llmserde-providers/blob/main/release/manifest.json">Current provider manifest</a></p>
+<a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/release/manifest.json">Current core manifest</a> · <a href="https://github.com/llmserde/llmserde-providers/blob/main/release/manifest.json">Current provider manifest</a></p>
 <p>Run the phases in order on the revisions proposed for release. Record a run
 URL, artifact hash or dated observation for each gate. PASS and FAIL describe
 executed checks, BLOCKED identifies a missing prerequisite, NOT_RUN identifies
@@ -177,8 +178,8 @@ that guard to change the order.</p>
 <tr>
 <td>1.5</td>
 <td>Confirm account access for each registry</td>
-<td>Rust owner publishing confirmed. The npm upload requires owner approval.</td>
-<td>Verify PyPI trusted publishing before uploading wheels.</td>
+<td>Rust packages and Python wheels are published. Seven native npm packages are public.</td>
+<td>Resolve the Windows x64 publication block before publishing the main npm package.</td>
 </tr>
 <tr>
 <td>1.6</td>
@@ -233,10 +234,21 @@ that guard to change the order.</p>
 <tr>
 <td>llmserde-bindings</td>
 <td><a href="https://github.com/llmserde/llmserde-bindings/actions/runs/50180805634">d912933</a></td>
-<td>PyPI and npm pending</td>
+<td><a href="https://pypi.org/project/llmserde/0.1.0/">PyPI 0.1.0</a> · <a href="https://github.com/llmserde/llmserde-bindings/actions/runs/50248953717">wheel upload</a> · <a href="https://github.com/llmserde/llmserde-bindings/actions/runs/50251596816">installation checks</a> · main npm package pending</td>
 </tr>
 </tbody>
 </table></div>
+<p>The <a href="getting-started.html#python-compose-a-runtime-decoder">Python quickstart</a> uses
+the published wheels for CPython 3.10 or newer. PyPI lists Linux x86_64 and
+aarch64, macOS x86_64 and arm64, and Windows x64 wheels.</p>
+<p>The original post-upload check expected the value-only parser to accept
+<code>2^64 − 1</code>. The default policy rejects that value with <code>unsafe_integer</code>.
+We corrected the check to cover acceptance at <code>2^53 − 1</code> and rejection at
+<code>2^53</code> and <code>2^64 − 1</code>. The <a href="https://github.com/llmserde/llmserde-bindings/actions/runs/50251596816">repeat checks</a> installed the original
+PyPI wheels by SHA-256. No wheel or release tag changed.</p>
+<p>Seven of eight native npm packages are available at <code>0.1.0</code>. npm blocked publication
+of <code>llmserde-win32-x64-msvc</code>. We are holding the main <code>llmserde</code> package until
+all eight native packages are available.</p>
 <p>The provider reference decoder reported <strong>27 pass and
 3 unsupported</strong> across its 30 fixtures. The separate nine-case MCP boundary
 replay reported 3 pass and 6 unsupported without its optional Python schema
@@ -297,7 +309,7 @@ validator. The Rust MCP host recipe passed 33 offline tests.
 <tr>
 <td>3.3</td>
 <td>Publish in dependency order</td>
-<td>All six Rust crates and the amd64 Debian package are published. Python and Node.js are pending.</td>
+<td>All six Rust crates, the amd64 Debian package and five Python wheels are published. The main Node.js package remains pending.</td>
 </tr>
 <tr>
 <td>3.4</td>
@@ -319,7 +331,7 @@ validator. The Rust MCP host recipe passed 33 offline tests.
 <tr>
 <td>4.1</td>
 <td>Fresh consumers without sibling paths or credentials</td>
-<td>All five libraries installed from crates.io on Linux x86_64. The 35 feature profiles passed. Core and typed matched 18 reference envelopes each on Rust 1.88 and stable. The default CLI passed 57 offline or loopback checks. The parsing-only CLI passed 11. On a clean Debian 12 amd64 system, apt-get and aptitude each installed and removed the CLI twice from the signed repository. The downloaded package matched the release checksum and the installed CLI passed all 57 checks. Python and Node.js registry installs are pending.</td>
+<td>All five libraries installed from crates.io on Linux x86_64. The 35 feature profiles passed. Core and typed matched 18 reference envelopes each on Rust 1.88 and stable. The default CLI passed 57 offline or loopback checks. The parsing-only CLI passed 11. On a clean Debian 12 amd64 system, apt-get and aptitude each installed and removed the CLI twice from the signed repository. The downloaded package matched the release checksum and the installed CLI passed all 57 checks. Fresh <a href="https://github.com/llmserde/llmserde-bindings/actions/runs/50251596816">PyPI installs</a> passed on Linux, macOS and Windows with Python 3.10 and 3.13. Installation of the main npm package remains pending.</td>
 </tr>
 <tr>
 <td>4.2</td>
@@ -349,7 +361,7 @@ owner-authorized registry action (yank/deprecate). Never move or recreate a
 tag, and never re-upload a version.</p>
 <p>Loopback tests claim no live provider verification, and a successful HTTP
 response is not evidence that a deployment honours a guarantee.</p>
-<p>The 29 November candidate selected providers <code>3e5c6077033f</code> and packaged core <code>31b925c8c95c</code>. For the public snapshot, use the <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/release/manifest.json">current release manifest</a> and <a href="compatibility.html">compatibility board</a>.</p>
+<p>The 29 November candidate selected providers <code>3e5c6077033f</code> and packaged core <code>31b925c8c95c</code>. For the public snapshot, use the <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/release/manifest.json">current release manifest</a> and <a href="compatibility.html">compatibility board</a>.</p>
 <h2 id="after-010"><a class="heading-link" href="#after-010" title="Link to this section">After 0.1.0</a></h2>
 <p>Stabilize public API names from actual consumers before a stable version. Add
 compatibility evidence in the order documented in SUPPORT.md. Track regressions,
@@ -361,6 +373,6 @@ launch feature list.</p>
 proposes reusing the Rust core through a C ABI; Zig/C++, other target languages,
 packaging and maintenance ownership remain open for review. Launch the bounded
 existing surfaces, collect real integration needs, and choose the next surface
-with contributors. No parser rewrite or cross-language speed claim follows.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/docs/LAUNCH.md">View source ↗</a></p></main>
+with contributors. No parser rewrite or cross-language speed claim follows.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/docs/LAUNCH.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

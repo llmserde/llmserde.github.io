@@ -123,7 +123,7 @@ is outside this public distribution. Its SHA-256 is
 <code>3d992a7d34c4b43fa11dc656426a4a49b523dddbbda75690229d2d615db2f639</code>.
 Its <code>llmserde.abi3.so</code> has SHA-256
 <code>c041e9f833fdbe8c5c944207a68de5fe8127f5ac20040bf05bb9b02e326c5f58</code>.
-The wheel came from rehearsal <code>46316906592</code>. Use the <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/replay.py">public replay script</a> for a new check.</p>
+The wheel came from rehearsal <code>46316906592</code>. Use the <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/replay.py">public replay script</a> for a new check.</p>
 <pre tabindex="0"><code class="language-sh">python3 examples/airllm_receiving/replay.py --reports
 </code></pre>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>
@@ -169,7 +169,7 @@ order and produced <code>ambiguous_candidates</code>. Schema and application rul
 <code>not_run</code> in the parser report. The host owns both the order lookup and the
 decision to advance a draft. The prompt requested both a JSON object and a
 bare <code>UNKNOWN</code> for a missing count. The capture shows the model's response to
-those competing instructions. <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/capture.json">Historical capture</a> · <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/replay.py">Decoder, routing rules and replay checks</a></p>
+those competing instructions. <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/capture.json">Historical capture</a> · <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/replay.py">Decoder, routing rules and replay checks</a></p>
 <p><strong>Generation conditions, 30 November 2026.</strong> AirLLM 4.0.1 ran Qwen3-4B BF16
 on a Radeon RX 9070 XT using ROCm. PyTorch saw 15.92 GiB of device memory.
 The three original weight shards totaled 7.49 GiB. With a 4 GiB allocator
@@ -178,12 +178,12 @@ took 50.65 seconds. The allocator figure excludes memory outside PyTorch.
 The historical generator requested greedy decoding and the checkpoint's chat
 template with thinking disabled. A preliminary run supplied the sixteen-token
 cutoff. That particular closing brace depends on the observed generation.
-<a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/generate.py">Generator source</a> · <a href="https://github.com/lyogavin/airllm/releases/tag/v4.0.1">AirLLM release</a> · <a href="https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c">Pinned model and tokenizer</a></p>
+<a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/generate.py">Generator source</a> · <a href="https://github.com/lyogavin/airllm/releases/tag/v4.0.1">AirLLM release</a> · <a href="https://huggingface.co/Qwen/Qwen3-4B/tree/1cfa9a7208912126459214e8b04321603b3df60c">Pinned model and tokenizer</a></p>
 <p><strong>A second GPU run</strong> recorded the exact prompt IDs, the SHA-256 of the three
 example scripts and 8,044,982,000 bytes of verified weight files. All five
 generated token sequences matched the first run, including the invented
 order reference. Replay either capture with the same binding.
-<a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/verified-run.json">Second capture</a> · <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/generate.py">Generator source</a></p>
+<a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/verified-run.json">Second capture</a> · <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/generate.py">Generator source</a></p>
 <pre tabindex="0"><code class="language-sh">python3 examples/airllm_receiving/replay.py examples/airllm_receiving/verified-run.json
 </code></pre>
 <p><strong>To make a fresh observation</strong>, use Python 3.11+, AirLLM, GPU-enabled PyTorch
@@ -192,7 +192,7 @@ and the pinned local checkpoint. Point <code>TMPDIR</code> at a disk with room f
 the ten listed input files, verifies the copies and lets AirLLM split those
 weights in a separate empty directory. New captures include exact prompt
 token IDs. The historical capture retained counts, and the tokenizer can
-reconstruct those prompts from the recorded messages. <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/generate.py">Generator and settings</a> · <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/examples/airllm_receiving/checkpoint.py">Checkpoint and tokenizer verification</a></p>
+reconstruct those prompts from the recorded messages. <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/generate.py">Generator and settings</a> · <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/examples/airllm_receiving/checkpoint.py">Checkpoint and tokenizer verification</a></p>
 <pre tabindex="0"><code class="language-sh">python3 examples/airllm_receiving/generate.py /path/to/Qwen3-4B new-capture.json
 python3 examples/airllm_receiving/replay.py new-capture.json --observe /path/to/Qwen3-4B --reports
 </code></pre>
@@ -385,7 +385,7 @@ rewrite of <code>required</code> is not reported as a change.</p>
 <code>jsonschema</code> original-schema validation on matched clean, messy and ambiguous
 inputs. Criterion output lands under <code>target/criterion</code>. Absolute numbers are
 hardware-dependent: the recorded medians, the machine identity and the claim
-limits are in <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/docs/BENCHMARKS.md">BENCHMARKS.md</a>, and the fast <code>serde_json</code> rows on
+limits are in <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/docs/BENCHMARKS.md">BENCHMARKS.md</a>, and the fast <code>serde_json</code> rows on
 messy input are fast because they fail immediately, not because they did
 equivalent work.</p>
 <h2 id="what-passing-does-and-does-not-establish"><a class="heading-link" href="#what-passing-does-and-does-not-establish" title="Link to this section">What passing does and does not establish</a></h2>
@@ -408,6 +408,6 @@ not complete vendor API coverage, and a projection report is not schema
 validation. Parser acceptance, original-schema validation and provider completion
 stay three separate claims — see
 <a href="guarantees.html">SCHEMA-GUARANTEES.md</a>. See the <a href="launch.html">release record</a>
-for registry installation and platform-specific checks.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/73bd9e405a6fd511225b1afd1da40534d4bb548a/docs/REPRODUCE.md">View source ↗</a></p></main>
+for registry installation and platform-specific checks.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/docs/REPRODUCE.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

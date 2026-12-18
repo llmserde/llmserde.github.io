@@ -1,8 +1,8 @@
 {
   "source_repository": "llmserde/llmserde",
-  "source_sha": "73bd9e405a6fd511225b1afd1da40534d4bb548a",
+  "source_sha": "259c26d0446ae1656e26dc11206b272025a1f445",
   "source_dirty": false,
-  "site_source_sha": "8a2b284ce129d5a1a4648050b801cf16411fa9ca",
+  "site_source_sha": "014ae6074de7c43ca6093ca0f7728fc7f137d75b",
   "domain": "llmserde.org",
   "mail_status": "maintainer_confirmed"
 }

@@ -73,8 +73,9 @@ printf '%s' '{&quot;ok&quot;: true,}' | llmserde-cli sanitize --report
 <p>The report should show an accepted value of <code>{"ok":true}</code> and
 <code>syntax_normalization</code> for the trailing comma. <a href="getting-started.html#inspect-a-cli-result">Read the full report</a>.</p>
 <h2 id="nodejs-and-npm"><a class="heading-link" href="#nodejs-and-npm" title="Link to this section">Node.js and npm</a></h2>
-<p><strong>npm publication is pending.</strong> For now, <a href="getting-started.html#typescript-infer-from-runtime-validation">build the Node.js addon from source</a>
-with Node 24. The bindings parse replies locally.</p>
+<p><strong>The main npm package is pending.</strong> <a href="getting-started.html#typescript-infer-from-runtime-validation">Build the Node.js addon from source</a>
+with Node 24. Seven native packages are public. npm blocked publication of
+the Windows x64 package, so we are holding the main package.</p>
 <p>Once the <a href="launch.html#package-verification-for-010">release record</a> confirms npm
 availability, run these commands in a Node project. Keep optional dependencies
 enabled so npm can install the native binary for your platform.</p>
@@ -84,7 +85,15 @@ node -e 'console.log(require(&quot;llmserde&quot;).parseLlmJson(&quot;{\&quot;ok
 <p>The check prints <code>{ ok: true }</code>. For a report, import <code>parseWithReport</code> from
 <code>llmserde/report.js</code>.</p>
 <h2 id="python"><a class="heading-link" href="#python" title="Link to this section">Python</a></h2>
-<p>PyPI publication is pending. <a href="getting-started.html#python-compose-a-runtime-decoder">Build the Python wheel from source</a>
-and try the dataclass example.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/8a2b284ce129d5a1a4648050b801cf16411fa9ca/source/install.md">View source ↗</a></p></main>
+<p>Install <a href="https://pypi.org/project/llmserde/0.1.0/">llmserde 0.1.0 from PyPI</a> with CPython 3.10 or newer.
+In a fresh directory, use a POSIX shell to create a virtual environment and try one reply.</p>
+<pre tabindex="0"><code class="language-bash">python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install llmserde==0.1.0
+python -c 'import llmserde; print(llmserde.parse(&quot;Draft {\&quot;ok\&quot;: true,}&quot;))'
+</code></pre>
+<p>The example prints <code>{'ok': True}</code> without calling a model.
+<a href="getting-started.html#python-compose-a-runtime-decoder">Try the dataclass example or see the Windows instructions</a>.
+The <a href="launch.html#package-verification-for-010">release record</a> lists wheel platforms and installation checks.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/014ae6074de7c43ca6093ca0f7728fc7f137d75b/source/install.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
