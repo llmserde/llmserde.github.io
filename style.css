@@ -252,3 +252,9 @@ main:focus { outline:none; }
   .install-command { display:block; break-inside:avoid; }
   .install-command button { display:none; }
 }
+
+.install-page .next-steps { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; border-top:2px solid var(--accent); padding-top:1.25rem; margin-top:3.5rem; }
+.install-page .next-steps a { text-decoration:none; font-weight:600; line-height:1.55; }
+.install-page .next-steps a:hover { text-decoration:underline; }
+.install-page .next-steps span { display:block; font:.72rem/1.6 var(--mono); text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:.4rem; }
+@media(max-width:600px) { .install-page .next-steps { grid-template-columns:1fr; } }

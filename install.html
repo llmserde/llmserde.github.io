@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Install LLMSerde · LLMSerde">
 <meta name="twitter:description" content="Install LLMSerde with npm, pip, Cargo or APT. Parse a sample reply locally and inspect the CLI report without an API key."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=7b9e1846a63abfdd"><script src="copy.js" defer></script></head>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=e575537192f1a159"><script src="copy.js" defer></script></head>
 <body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
 <a class="brand" href="index.html"><span class="brand-mark"><img src="logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
@@ -33,63 +33,24 @@
 <a href="contact.html">Contact</a></nav>
 <main id="main" class="install-page" tabindex="-1"><div class="install-layout"><header class="doc-intro"><p class="eyebrow">LLMSerde 0.1.0</p><h1 id="install-llmserde">Install LLMSerde</h1>
 
-<p class="lede">Turn a reply like <code>Scores [8, 9,]</code> into <code>[8, 9]</code>. Try it locally without an API key, or <a href="#try-the-cli">see what changed in the CLI report</a>.</p>
+<p class="lede">Use <code>llmserde-cli</code> to inspect a model reply, or add LLMSerde to a <a href="#nodejs-and-npm">Node.js</a>, <a href="#rust-on-cratesio">Rust</a> or <a href="#python">Python</a> project.</p>
 
-</header><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#nodejs-and-npm">Quick start with npm</a></li><li><a href="#python">Python with pip</a></li><li><a href="#rust-on-cratesio">Rust on crates.io</a></li><li><a href="#debian-and-ubuntu">Debian and Ubuntu</a></li><li><a href="#try-the-cli">Try the CLI</a></li></ol></nav><div class="doc-body"><h2 id="nodejs-and-npm"><a class="heading-link" href="#nodejs-and-npm" title="Link to this section">Quick start with npm</a></h2>
-<p>In a Node.js 24 project, install <a href="https://www.npmjs.com/package/llmserde/v/0.1.0">LLMSerde</a>
-with optional dependencies enabled.</p>
-<p><a href="getting-started.html#typescript-infer-from-runtime-validation"><strong>Windows x64 requires a source build.</strong></a> You can also <a href="#python">use the Python wheel</a>.</p>
+<p>Install the CLI on <a href="#debian-and-ubuntu">Debian or Ubuntu</a> or <a href="#rust-on-cratesio">build it with Cargo</a>.</p>
+</header><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#nodejs-and-npm">Quick start with npm</a></li><li><a href="#debian-and-ubuntu">Debian and Ubuntu</a></li><li><a href="#rust-on-cratesio">Rust on crates.io</a></li><li><a href="#python">Python</a></li><li><a href="#try-the-cli">Try the CLI</a></li><li><a href="#demo">Run the local demo</a></li></ol></nav><div class="doc-body"><h2 id="nodejs-and-npm"><a class="heading-link" href="#nodejs-and-npm" title="Link to this section">Quick start with npm</a></h2>
+<p>Add <a href="https://www.npmjs.com/package/llmserde/v/0.1.0">LLMSerde</a> to a Node.js 24 project.</p>
 <pre tabindex="0"><code class="language-bash" data-copy="Node.js quick start">npm install --save-exact llmserde@0.1.0
-node -p &quot;require('llmserde').parseLlmJson('Scores [8, 9,]')&quot;
 </code></pre>
-<p>You should see <code>[ 8, 9 ]</code>. LLMSerde finds the list and removes the trailing comma.
-<a href="getting-started.html#typescript-infer-from-runtime-validation">Check the result with a TypeScript decoder</a>.</p>
 <details>
-<summary>Which Node.js builds are supported?</summary>
-<p>npm provides binaries for Linux x64 and ARM64 with glibc or musl,
-macOS x64 and ARM64, and Windows ARM64. Check which Node.js build you run.</p>
+<summary>Supported platforms and source builds</summary>
+<p>Keep optional dependencies enabled so npm can install the native binary.
+Check which Node.js build you’re using.</p>
 <pre tabindex="0"><code class="language-bash" data-copy="Node.js platform check">node -p &quot;process.platform + ' ' + process.arch&quot;
 </code></pre>
-<p>If you see <code>win32 x64</code>, you’re running x64 Node.js even if your machine is ARM64.
-<a href="getting-started.html#typescript-infer-from-runtime-validation">Build the Node.js addon from source</a>.</p>
-</details>
-<h2 id="python"><a class="heading-link" href="#python" title="Link to this section">Python with pip</a></h2>
-<p>Use CPython 3.10 or later. In an empty directory on macOS or Linux,
-create a virtual environment and install <a href="https://pypi.org/project/llmserde/0.1.0/">LLMSerde from PyPI</a>.</p>
-<pre tabindex="0"><code class="language-bash" data-copy="Python quick start on macOS or Linux">python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install llmserde==0.1.0
-python -c &quot;import llmserde; print(llmserde.parse('Scores [8, 9,]'))&quot;
-</code></pre>
-<details>
-<summary>Windows x64 with PowerShell</summary>
-<p>Use the Python launcher to create the environment. These commands use its
-interpreter directly, so you can leave your PowerShell execution policy as it is.</p>
-<pre tabindex="0"><code class="language-powershell" data-copy="Python quick start on Windows x64">py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install llmserde==0.1.0
-.\.venv\Scripts\python.exe -c &quot;import llmserde; print(llmserde.parse('Scores [8, 9,]'))&quot;
-</code></pre>
-</details>
-<p>Both examples print <code>[8, 9]</code>. <a href="getting-started.html#python-compose-a-runtime-decoder">Turn a reply into a Python dataclass</a>
-or <a href="launch.html#package-verification-for-010">check the available wheels</a>.</p>
-<h2 id="rust-on-cratesio"><a class="heading-link" href="#rust-on-cratesio" title="Link to this section">Rust on crates.io</a></h2>
-<p>To parse a reply into your own Serde struct, add the <a href="https://crates.io/crates/llmserde-typed/0.1.0">typed parser</a>
-in a Cargo project with Rust 1.88 or later.</p>
-<pre tabindex="0"><code class="language-bash" data-copy="Rust dependencies for typed parsing">cargo add 'llmserde-typed@=0.1.0'
-cargo add serde --features derive
-</code></pre>
-<p><a href="use.html#run-the-triage-example">Try the ticket triage example</a> to see which replies your struct accepts.</p>
-<details>
-<summary>Just need a JSON value?</summary>
-<p>Use the <a href="https://crates.io/crates/llmserde/0.1.0">core parser</a> on its own.</p>
-<pre tabindex="0"><code class="language-bash" data-copy="Rust core parser">cargo add 'llmserde@=0.1.0'
-</code></pre>
-<p><a href="ecosystem.html">Compare the Rust libraries</a>.</p>
+<p><a href="getting-started.html#typescript-infer-from-runtime-validation">Check the platform list and build from source</a>.</p>
 </details>
 <h2 id="debian-and-ubuntu"><a class="heading-link" href="#debian-and-ubuntu" title="Link to this section">Debian and Ubuntu</a></h2>
-<p>Install the CLI on <strong>amd64</strong> with glibc 2.34 or later and <code>libgcc-s1</code>.
-Choose APT for updates or download a standalone package for a one-time install.</p>
 <h3 id="apt-or-aptitude"><a class="heading-link" href="#apt-or-aptitude" title="Link to this section">APT or aptitude</a></h3>
+<p>The amd64 package requires glibc 2.34 or later and <code>libgcc-s1</code>.</p>
 <details>
 <summary>1. Add the signed repository once</summary>
 <p>You’ll need curl, GnuPG and sudo. Compare the fingerprint with the one in
@@ -122,7 +83,7 @@ The package preferences limit this source to <code>llmserde-cli</code>.</p>
 </code></pre>
 <p><a href="https://llmserde.org/apt/">Repository details and removal instructions</a>.</p>
 </details>
-<p><strong>2. Install the CLI</strong> after adding the repository.</p>
+<p><strong>2. Install the CLI</strong></p>
 <pre tabindex="0"><code class="language-bash" data-copy="APT installation">sudo apt install llmserde-cli
 </code></pre>
 <details>
@@ -131,8 +92,9 @@ The package preferences limit this source to <code>llmserde-cli</code>.</p>
 </code></pre>
 </details>
 <h3 id="standalone-deb"><a class="heading-link" href="#standalone-deb" title="Link to this section">Standalone .deb</a></h3>
+<p>The standalone amd64 package leaves your APT sources unchanged.</p>
 <details>
-<summary>Download, verify and install without changing APT sources</summary>
+<summary>Download, verify and install</summary>
 <p>Start in an empty directory. The checksum must match before the installer runs.</p>
 <pre tabindex="0"><code class="language-bash" data-copy="standalone Debian package">base=https://github.com/llmserde/llmserde-cli/releases/download/v0.1.0
 deb=llmserde-cli_0.1.0-1_amd64.deb
@@ -141,23 +103,40 @@ echo &quot;fead71e4a155666fcceaf45d0c6bb75aedb41e13c04545fcbf35822bb84497db  $de
 sudo apt install &quot;./$deb&quot;
 </code></pre>
 </details>
-<h2 id="try-the-cli"><a class="heading-link" href="#try-the-cli" title="Link to this section">Try the CLI</a></h2>
-<p>Install the CLI through <a href="#debian-and-ubuntu">APT</a> or Cargo, then run the example below.</p>
-<details>
-<summary>Install the CLI with Cargo</summary>
-<p>Build the <a href="https://crates.io/crates/llmserde-cli/0.1.0">command-line tool</a>
-with Rust 1.88 or later.</p>
+<h2 id="rust-on-cratesio"><a class="heading-link" href="#rust-on-cratesio" title="Link to this section">Rust on crates.io</a></h2>
+<p>Build <a href="https://crates.io/crates/llmserde-cli/0.1.0">the CLI</a> with Rust 1.88 or later.</p>
 <pre tabindex="0"><code class="language-bash" data-copy="CLI installation with Cargo">cargo install --locked llmserde-cli --version 0.1.0
 </code></pre>
-</details>
-<p>In a POSIX shell, ask for a report on the same reply.</p>
-<pre tabindex="0"><code class="language-bash" data-copy="CLI report example">llmserde-cli --version
-printf '%s' 'Scores [8, 9,]' | llmserde-cli sanitize --report
+<h3 id="rust-libraries"><a class="heading-link" href="#rust-libraries" title="Link to this section">Rust libraries</a></h3>
+<p>Use <a href="https://crates.io/crates/llmserde-typed/0.1.0"><code>llmserde-typed</code></a> to parse replies into Serde structs.</p>
+<pre tabindex="0"><code class="language-bash" data-copy="Rust dependencies for typed parsing">cargo add 'llmserde-typed@=0.1.0'
+cargo add serde --features derive
 </code></pre>
-<p>Look for <code>"status": "accepted"</code> and the value <code>[8, 9]</code>.
-The report records <code>extract_candidate</code> for finding the list and
-<code>syntax_normalization</code> for removing the trailing comma.</p>
-<p><a href="getting-started.html#inspect-a-cli-result">Read a report step by step</a>
-or <a href="examples.html">compare accepted and rejected replies</a>.</p></div></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/044c475ed7bd3df26419473e414da4e37dcaa7b9/source/install.md">View source ↗</a></p></main>
+<details>
+<summary>Install just the core parser</summary>
+<p>Use <a href="https://crates.io/crates/llmserde/0.1.0"><code>llmserde</code></a> for JSON values.</p>
+<pre tabindex="0"><code class="language-bash" data-copy="Rust core parser">cargo add 'llmserde@=0.1.0'
+</code></pre>
+</details>
+<h2 id="python"><a class="heading-link" href="#python" title="Link to this section">Python</a></h2>
+<p>Install <a href="https://pypi.org/project/llmserde/0.1.0/">LLMSerde from PyPI</a> in a
+<a href="getting-started.html#python-compose-a-runtime-decoder">virtual environment</a> with CPython 3.10 or later.</p>
+<pre tabindex="0"><code class="language-bash" data-copy="Python installation">python -m pip install llmserde==0.1.0
+</code></pre>
+<h2 id="try-the-cli"><a class="heading-link" href="#try-the-cli" title="Link to this section">Try the CLI</a></h2>
+<p>Check your version and list the available commands.</p>
+<pre tabindex="0"><code class="language-bash" data-copy="CLI commands">llmserde-cli --version
+llmserde-cli --help
+</code></pre>
+<h2 id="demo"><a class="heading-link" href="#demo" title="Link to this section">Run the local demo</a></h2>
+<p>This ticket contains a trailing comma. Run the CLI to see the JSON it accepts and what it changed.</p>
+<pre tabindex="0"><code class="language-bash" data-copy="CLI report example">printf '%s' 'Ticket: {&quot;kind&quot;:&quot;bug&quot;,&quot;urgent&quot;:true,}' | llmserde-cli sanitize --report
+</code></pre>
+<p>The report shows how LLMSerde found the object and removed the trailing comma.</p>
+<p><a href="getting-started.html#inspect-a-cli-result">Read the report step by step →</a></p>
+<nav class="next-steps" aria-label="Continue reading">
+<a href="use.html#run-the-triage-example"><span>Use your own types</span>Run the triage example →</a>
+<a href="examples.html"><span>Inspect model replies</span>Compare accepted and rejected replies →</a>
+</nav></div></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/99275ae0cf8f97de26c787d3ce9b71f25b2793ed/source/install.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
