@@ -73,16 +73,18 @@ printf '%s' '{&quot;ok&quot;: true,}' | llmserde-cli sanitize --report
 <p>The report should show an accepted value of <code>{"ok":true}</code> and
 <code>syntax_normalization</code> for the trailing comma. <a href="getting-started.html#inspect-a-cli-result">Read the full report</a>.</p>
 <h2 id="nodejs-and-npm"><a class="heading-link" href="#nodejs-and-npm" title="Link to this section">Node.js and npm</a></h2>
-<p><strong>The main npm package is pending.</strong> <a href="getting-started.html#typescript-infer-from-runtime-validation">Build the Node.js addon from source</a>
-with Node 24. Seven native packages are public. npm blocked publication of
-the Windows x64 package, so we are holding the main package.</p>
-<p>Once the <a href="launch.html#package-verification-for-010">release record</a> confirms npm
-availability, run these commands in a Node project. Keep optional dependencies
+<p><strong>The main npm package is pending.</strong> The signed archive passed its <a href="launch.html#package-verification-for-010">installation checks</a>.
+The seven npm targets are Linux x64 and ARM64 with glibc or musl, macOS x64 and ARM64, and Windows ARM64.</p>
+<p><strong>Windows x64 requires a source build.</strong> This includes x64 Node on Windows ARM64.
+Check your Node architecture with <code>node -p "process.arch"</code>.
+<a href="getting-started.html#typescript-infer-from-runtime-validation">Build the Node.js addon from source</a> while publication is pending.</p>
+<p>Use the following commands in a Node 24 project only after the
+<a href="launch.html#package-verification-for-010">release record</a> confirms npm publication. Keep optional dependencies
 enabled so npm can install the native binary for your platform.</p>
 <pre tabindex="0"><code class="language-bash">npm install --save-exact llmserde@0.1.0
-node -e 'console.log(require(&quot;llmserde&quot;).parseLlmJson(&quot;{\&quot;ok\&quot;:true}&quot;))'
+node -e &quot;console.log(require('llmserde').parseLlmJson('42'))&quot;
 </code></pre>
-<p>The check prints <code>{ ok: true }</code>. For a report, import <code>parseWithReport</code> from
+<p>The check prints <code>42</code>. For a report, import <code>parseWithReport</code> from
 <code>llmserde/report.js</code>.</p>
 <h2 id="python"><a class="heading-link" href="#python" title="Link to this section">Python</a></h2>
 <p>Install <a href="https://pypi.org/project/llmserde/0.1.0/">llmserde 0.1.0 from PyPI</a> with CPython 3.10 or newer.
@@ -94,6 +96,6 @@ python -c 'import llmserde; print(llmserde.parse(&quot;Draft {\&quot;ok\&quot;: 
 </code></pre>
 <p>The example prints <code>{'ok': True}</code> without calling a model.
 <a href="getting-started.html#python-compose-a-runtime-decoder">Try the dataclass example or see the Windows instructions</a>.
-The <a href="launch.html#package-verification-for-010">release record</a> lists wheel platforms and installation checks.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/014ae6074de7c43ca6093ca0f7728fc7f137d75b/source/install.md">View source ↗</a></p></main>
+The <a href="launch.html#package-verification-for-010">release record</a> lists wheel platforms and installation checks.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/4509b87b9ce5c49dc5b6b4f7c967c1188b328a6f/source/install.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

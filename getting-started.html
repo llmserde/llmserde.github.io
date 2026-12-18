@@ -68,7 +68,7 @@ below or <a href="https://crates.io/crates/llmserde/0.1.0"><code>llmserde</code>
 Use Rust 1.88 or newer. A Cargo project can use either directly.</p>
 <p><strong><a href="https://pypi.org/project/llmserde/0.1.0/">Python wheels for 0.1.0</a> are on PyPI.</strong> Use the
 <a href="#python-compose-a-runtime-decoder">Python example</a> without a Rust toolchain.
-The main npm package is pending. For Node.js or an optional Python source build,
+The main npm package is pending. For Node.js or Python source builds,
 start from the <a href="contributing.html">sibling source checkouts</a>. For matching
 bindings inputs, use the revisions in
 <a href="https://github.com/llmserde/llmserde-bindings/blob/main/release/manifest.json"><code>llmserde-bindings/release/manifest.json</code></a>.
@@ -125,7 +125,7 @@ Serde checks the required fields, string and <code>u8</code>; <code>deny_unknown
 extra fields. The type permits days from 0 to 255. The recipe's narrower 1–14
 schema constraint requires separate validation. Custom deserializer effects
 remain outside the report's observation.</p>
-<p>The <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/docs/INTEGRATION-REFERENCE.md">integration reference</a> covers the Rust integration
+<p>The <a href="https://github.com/llmserde/llmserde/blob/19a38c06a0fbfc0c35ea8f4c1b5dab75f57bcb79/docs/INTEGRATION-REFERENCE.md">integration reference</a> covers the Rust integration
 path and distinguishes the Python/Node parsing and validation entry points.
 It is a focused reference, not a complete API inventory.</p>
 <h2 id="python-compose-a-runtime-decoder"><a class="heading-link" href="#python-compose-a-runtime-decoder" title="Link to this section">Python: compose a runtime decoder</a></h2>
@@ -191,16 +191,22 @@ check the schema's maximum of 14. Callback rejection retains the parsing
 evidence. When recording this result, serialize the dataclass explicitly;
 arbitrary Python objects are not automatically JSON envelopes.</p>
 <h2 id="typescript-infer-from-runtime-validation"><a class="heading-link" href="#typescript-infer-from-runtime-validation" title="Link to this section">TypeScript: infer from runtime validation</a></h2>
-<p>With Node 24, build the local addon from the <a href="#install">source checkouts</a>.</p>
+<p>The seven npm targets are Linux x64 and ARM64 with glibc or musl, macOS x64 and ARM64, and Windows ARM64.
+<strong>Windows x64 requires a source build</strong>, including x64 Node on Windows ARM64.
+Use <code>node -p "process.platform + ' ' + process.arch"</code> to check which Node executable you run.</p>
+<p><strong>The main npm package is pending.</strong> Use the source build below with Node 24.</p>
+<p>For a source build, start with the <a href="#install">source checkouts</a> and Rust.
+On Windows x64, use the MSVC Rust toolchain with the Visual Studio C++ build tools.
+From the directory containing the checkouts, run</p>
 <pre tabindex="0"><code class="language-bash">cd llmserde-bindings/node
 node ../scripts/node-tools.mjs install
 node ../scripts/node-tools.mjs napi build --platform --release
 </code></pre>
-<p>Save <code>example.mts</code> alongside <code>report.js</code> and run <code>node example.mts</code>. Node strips
-the type annotations. The callback checks the value at runtime.
-Once the <a href="launch.html">release record</a> confirms npm availability for your platform,
-the registry equivalent is <code>npm install --save-exact llmserde@0.1.0</code> with the
-import path <code>llmserde/report.js</code>.</p>
+<p>Save <code>example.mts</code> alongside <code>report.js</code>. Once the <a href="launch.html">release record</a>
+confirms npm availability for your platform, the registry equivalent is
+<code>npm install --save-exact llmserde@0.1.0</code> with the import path <code>llmserde/report.js</code>.
+Run <code>node example.mts</code>. Node strips the type annotations. The callback checks
+the value at runtime.</p>
 <pre tabindex="0"><code class="language-typescript">import { parseWithReport } from './report.js'
 
 type ForecastArgs = { location: string; days: number }
@@ -304,7 +310,7 @@ run schema or application-rule checks, and their <code>not_run</code> fields sho
 visible beside your separate results.</p>
 <h2 id="read-the-report"><a class="heading-link" href="#read-the-report" title="Link to this section">Read the report</a></h2>
 <p>For <code>prefix {"a":1,} suffix</code>, the accepted value is <code>{"a":1}</code>. This excerpt
-from the <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/contract/expected-envelopes.json">complete reference envelope</a>
+from the <a href="https://github.com/llmserde/llmserde/blob/19a38c06a0fbfc0c35ea8f4c1b5dab75f57bcb79/contract/expected-envelopes.json">complete reference envelope</a>
 shows why acceptance and preservation are different claims (other fields omitted):</p>
 <pre tabindex="0"><code class="language-json">{
   &quot;status&quot;: &quot;accepted&quot;,
@@ -422,6 +428,6 @@ for exact record format, bounds, exit behavior and credential conventions.</p>
 <a href="https://github.com/llmserde/llmserde-bindings/blob/main/recipes/README.md">Pydantic/Zod callback recipes</a>
 for application-type validation. They preserve parsing evidence and put later
 application refusal outside the upstream envelope. What the release has evidence
-for, and what it does not, is in <a href="evidence.html">public evidence</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/259c26d0446ae1656e26dc11206b272025a1f445/docs/GETTING_STARTED.md">View source ↗</a></p></main>
+for, and what it does not, is in <a href="evidence.html">public evidence</a>.</p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde/blob/19a38c06a0fbfc0c35ea8f4c1b5dab75f57bcb79/docs/GETTING_STARTED.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
