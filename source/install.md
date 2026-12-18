@@ -1,0 +1,88 @@
+# Install LLMSerde
+
+<p class="eyebrow">Version 0.1.0</p>
+
+For a quick test, install the CLI with Cargo or APT and [try one reply](#try-the-cli).
+You can run it offline without a model account.
+
+## Rust on crates.io
+
+With Rust 1.88 or later, add the [typed parser](https://crates.io/crates/llmserde-typed/0.1.0)
+to a Cargo project to parse directly into a Serde struct.
+
+```bash
+cargo add 'llmserde-typed@=0.1.0'
+cargo add serde --features derive
+```
+
+For the [core parser](https://crates.io/crates/llmserde/0.1.0) alone, run
+`cargo add 'llmserde@=0.1.0'`. [Run the Rust example](use.html#run-the-triage-example)
+or [compare the libraries](ecosystem.html).
+
+To install the [command-line tool](https://crates.io/crates/llmserde-cli/0.1.0) on its own, run
+
+```bash
+cargo install --locked llmserde-cli --version 0.1.0
+```
+
+## Debian and Ubuntu
+
+The CLI package supports **amd64** with glibc 2.34 or later and libgcc-s1.
+Choose one installation method.
+
+### APT or aptitude
+
+First [verify the key and add the signed repository](https://llmserde.org/apt/).
+Then install the CLI by name to receive updates through your package manager.
+
+```bash
+sudo apt update
+sudo apt install llmserde-cli
+```
+
+With aptitude, use `sudo aptitude install llmserde-cli` for the second command.
+
+### Standalone .deb
+
+For a one-time installation, download the release and check its SHA-256
+before installing. This leaves your APT sources unchanged.
+
+```bash
+base=https://github.com/llmserde/llmserde-cli/releases/download/v0.1.0
+deb=llmserde-cli_0.1.0-1_amd64.deb
+curl -fSL "$base/$deb" -o "$deb" &&
+echo "fead71e4a155666fcceaf45d0c6bb75aedb41e13c04545fcbf35822bb84497db  $deb" | sha256sum --check &&
+sudo apt install "./$deb"
+```
+
+## Try the CLI
+
+```bash
+llmserde-cli --version
+printf '%s' '{"ok": true,}' | llmserde-cli sanitize --report
+```
+
+The report should show an accepted value of `{"ok":true}` and
+`syntax_normalization` for the trailing comma. [Read the full report](getting-started.html#inspect-a-cli-result).
+
+## Node.js and npm
+
+**npm publication is pending.** For now, [build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation)
+with Node 24. The bindings parse replies locally.
+
+Once the [release record](launch.html#package-verification-for-010) confirms npm
+availability, run these commands in a Node project. Keep optional dependencies
+enabled so npm can install the native binary for your platform.
+
+```bash
+npm install --save-exact llmserde@0.1.0
+node -e 'console.log(require("llmserde").parseLlmJson("{\"ok\":true}"))'
+```
+
+The check prints `{ ok: true }`. For a report, import `parseWithReport` from
+`llmserde/report.js`.
+
+## Python
+
+PyPI publication is pending. [Build the Python wheel from source](getting-started.html#python-compose-a-runtime-decoder)
+and try the dataclass example.

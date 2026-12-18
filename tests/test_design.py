@@ -55,6 +55,31 @@ class FieldGuideLayout(unittest.TestCase):
         self.assertIn('id="main" class="home-page"', page)
         self.assertNotIn('<!-- HERO_TITLE -->', page)
 
+    def test_project_links_logo_and_install_work_at_both_depths(self):
+        logo = 'logo-llmserde.jpg'
+        self.assertIn(logo, build.COPIED_ASSETS)
+        self.assertTrue((build.SOURCE / logo).read_bytes().startswith(b'\xff\xd8'))
+        for source, destination in build.PAGES.items():
+            with self.subTest(page=destination):
+                page = build.render(source, destination)
+                header = page.split('<header class="masthead">')[1].split('</header>')[0]
+                prefix = '../' if destination.startswith('rfcs/') else ''
+                self.assertIn(f'src="{prefix}{logo}" alt=""', header)
+                self.assertIn(f'href="{prefix}install.html"', page)
+                self.assertIn(f'property="og:image" content="https://llmserde.org/{logo}"', page)
+                self.assertIn('href="https://github.com/llmserde" aria-label="LLMSerde on GitHub"', header)
+                self.assertIn('href="https://llmserde.substack.com/" aria-label="LLMSerde on Substack"', header)
+                self.assertEqual(header.count('<svg aria-hidden="true"'), 2)
+
+    def test_installs_distinguish_public_and_pending_packages(self):
+        page = build.render('site/install.md', 'install.html')
+        for text in ('llmserde-typed@=0.1.0', 'cargo install --locked llmserde-cli',
+                     'https://llmserde.org/apt/', 'sudo apt install llmserde-cli',
+                     'llmserde-cli_0.1.0-1_amd64.deb', 'sha256sum --check',
+                     'npm install --save-exact llmserde@0.1.0', 'PyPI publication is pending'):
+            self.assertIn(text, page)
+        self.assertLess(page.index('npm publication is pending'), page.index('npm install'))
+
     def test_home_title_slot_is_required_and_unique(self):
         original = build.read_source
         home = original('site/index.md')

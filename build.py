@@ -37,6 +37,7 @@ SITE_DIR = "site"
 SITE_PAGES = {
     f"{SITE_DIR}/examples.md": "examples.html",
     f"{SITE_DIR}/index.md": "index.html",
+    f"{SITE_DIR}/install.md": "install.html",
     f"{SITE_DIR}/ecosystem.md": "ecosystem.html",
     f"{SITE_DIR}/contact.md": "contact.html",
     f"{SITE_DIR}/valid-json-is-not-an-accepted-action.md": "valid-json-is-not-an-accepted-action.html",
@@ -60,7 +61,7 @@ DOC_PAGES = {
     "docs/REPRODUCE.md": "reproduce.html",
     "docs/rfcs/README.md": "rfcs/index.html",
 }
-NAV = [("Home", "index.html"), ("Use", "use.html"), ("Integrate", "ecosystem.html"),
+NAV = [("Home", "index.html"), ("Install", "install.html"), ("Use", "use.html"), ("Integrate", "ecosystem.html"),
        ("The contract", "contract.html"), ("Implement", "implement.html"),
        ("Evidence", "evidence.html"), ("Project", "project.html"), ("Contact", "contact.html")]
 # Audience or section label rendered above the title of core-owned pages; site
@@ -79,8 +80,14 @@ EYEBROWS = {
     "launch.html": "Project / Release",
     "contributing.html": "Project / Contributor setup",
 }
-COPIED_ASSETS = ("style.css", "favicon.svg", "social-preview.png")
+COPIED_ASSETS = ("style.css", "favicon.svg", "social-preview.png", "logo-llmserde.jpg")
 CORE_ASSETS = ("LICENSE-MIT", "LICENSE-APACHE")
+
+# Local SVG paths from Simple Icons 16.0.0 (CC0). No third-party requests.
+PROJECT_LINKS = """<span class="project-links">
+<a href="https://github.com/llmserde" aria-label="LLMSerde on GitHub" title="GitHub"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+<a href="https://llmserde.substack.com/" aria-label="LLMSerde on Substack" title="Substack"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg></a>
+</span>"""
 
 # Set by configure(); a build never reads core state before it is pinned.
 CORE = None
@@ -370,6 +377,7 @@ def render(source, destination):
     title = text.splitlines()[0].removeprefix("# ")
     page_title = "LLMSerde — Your model speaks text. Your application speaks types." if destination == "index.html" else title + " · LLMSerde"
     descriptions = {
+        "install.html": "Install LLMSerde from crates.io or the signed Debian repository, verify a standalone .deb and check Node.js package availability.",
         "index.html": "Get application objects from model output. Less cleanup code; reusable types, original schemas and acceptance checks across supported provider paths.",
         "getting-started.html": "Parse model-proposed JSON arguments into your own application objects. Runnable Rust, Python and TypeScript examples, with explicit runtime checks.",
         "examples.html": "See why model text becomes a value or a rejection. Inspect complete reference reports for normalization, competing candidates, duplicate keys and recovery.",
@@ -457,14 +465,19 @@ def render(source, destination):
 <meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/{destination if destination != 'index.html' else ''}">
 <meta property="og:type" content="website"><meta property="og:title" content="{html.escape(page_title)}">
 <meta property="og:description" content="{html.escape(description, quote=True)}">
-<meta property="og:image" content="https://llmserde.org/social-preview.png">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="llmserde — Typed values. Explicit evidence.">
+<meta property="og:image" content="https://llmserde.org/logo-llmserde.jpg">
+<meta property="og:image:width" content="1408"><meta property="og:image:height" content="768">
+<meta property="og:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{html.escape(page_title)}">
-<meta name="twitter:description" content="{html.escape(description, quote=True)}"><meta name="twitter:image" content="https://llmserde.org/social-preview.png">
+<meta name="twitter:description" content="{html.escape(description, quote=True)}"><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
+<meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
 <link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="{prefix}style.css"></head>
 <body{body_class}><a class="skip-link" href="#main">Skip to content</a>
-<header class="masthead"><a class="brand" href="{prefix}index.html">LLMSerde<span aria-hidden="true"> /</span></a><span class="edition">A field guide to model output</span></header>
+<header class="masthead">
+<a class="brand" href="{prefix}index.html"><span class="brand-mark"><img src="{prefix}logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
+<span class="edition">A field guide to model output</span>
+{PROJECT_LINKS}
+</header>
 <nav class="site-nav" aria-label="Site">{nav}</nav>
 <main id="main"{main_class} tabindex="-1">{content}<p class="source">Maintained with the code. <a href="{source_url}">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="{prefix}project.html">Project</a> · <a href="https://github.com/{CORE_REPOSITORY}">Source</a> · <a href="{prefix}contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>

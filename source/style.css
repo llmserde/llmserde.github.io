@@ -99,6 +99,18 @@ footer p { margin:0; }
 /* END OPENRADIS SHARED DESIGN */
 
 /* LLMSerde-specific evidence components. The shared rules above stay intact. */
+.masthead { align-items:center; padding:1rem 0; gap:.75rem; }
+.brand { display:inline-flex; align-items:center; gap:.65rem; }
+/* Frame the symbol in the full 1408 × 768 wordmark used for share previews. */
+.brand-mark { display:block; position:relative; overflow:hidden; width:4.75rem; aspect-ratio:2; border-radius:.4rem; }
+.brand-mark img { position:absolute; width:225%; height:auto; max-width:none; left:-61%; top:-49%; }
+.masthead .edition { margin-left:auto; }
+.project-links { display:flex; gap:.1rem; }
+.project-links a { display:grid; place-items:center; width:2.75rem; height:2.75rem; border-radius:50%; color:var(--fg); }
+.project-links a:is(:hover,:focus-visible) { color:var(--accent); background:var(--panel); }
+@media(max-width:43rem) { .masthead .edition { display:none; } .masthead { gap:.25rem; } }
+@media(max-width:23rem) { .brand-mark { width:3.75rem; } .brand { gap:.4rem; font-size:1.2rem; } }
+@media print { .project-links { display:none; } }
 .doc-single { max-width:52rem; margin-inline:auto; }
 .provider-entry { margin:0; border-block:0; border-bottom:1px solid var(--line); padding:.75rem .35rem; scroll-margin-top:1rem; }
 .provider-entry:target { border-inline-start:3px solid var(--accent); padding-inline-start:.8rem; }

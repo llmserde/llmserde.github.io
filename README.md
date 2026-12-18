@@ -13,9 +13,9 @@ workspaces are never a build input.
 
 | Path | Owner |
 | --- | --- |
-| `source/*.md`, `source/style.css`, `source/favicon.svg`, `source/social-preview.png` | this repository |
+| `source/*.md`, `source/style.css`, `source/favicon.svg`, `source/social-preview.png`, `source/logo-llmserde.jpg` | this repository |
 | `build.py`, `export.py`, `tests/`, `requirements.txt`, this README | this repository |
-| `*.html`, `rfcs/*.html`, `style.css`, `sitemap.xml`, `robots.txt`, `CNAME`, `.nojekyll`, `favicon.svg`, `social-preview.png`, `LICENSE-*`, `SOURCE.json`, `build-manifest.json` | generated output — do not edit by hand |
+| `*.html`, `rfcs/*.html`, `style.css`, `sitemap.xml`, `robots.txt`, `CNAME`, `.nojekyll`, `favicon.svg`, `social-preview.png`, `logo-llmserde.jpg`, `LICENSE-*`, `SOURCE.json`, `build-manifest.json` | generated output — do not edit by hand |
 | `docs/**`, `docs/rfcs/**`, the licences | `llmserde/llmserde` |
 
 `SOURCE.json` and `build-manifest.json` record the core revision the pages were
@@ -24,6 +24,8 @@ rendered from (`source_sha`), the commit of this repository they were built at
 SHA-256 for every published file. Because `site_source_sha` is this
 repository's `HEAD` at build time, a rebuild after a publishing commit reports
 the newer commit: the two identity files then differ even when no page does.
+
+The header uses GitHub and Substack paths from [Simple Icons 16.0.0](https://github.com/simple-icons/simple-icons/tree/16.0.0/icons) under [CC0](https://github.com/simple-icons/simple-icons/blob/16.0.0/LICENSE.md). The project logo is served locally for both the masthead and link previews.
 
 ## Preview
 
