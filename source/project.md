@@ -58,7 +58,7 @@ make different architectural choices.
 - Rust libraries 0.1.0 are on crates.io. [Try the Rust example](use.html#run-the-triage-example)
   or browse the [public source repositories](ecosystem.html#repository-responsibilities).
   [Install LLMSerde 0.1.0 for Python from PyPI](install.html#python) or
-  [check Node.js availability](install.html#nodejs-and-npm).
+  [install LLMSerde for Node.js](install.html#nodejs-and-npm).
   [Check release status](launch.html).
 - One maintainer looks after the project. [Governance](../GOVERNANCE.md)
   describes ownership. The project claims no independent adoption or endorsement.

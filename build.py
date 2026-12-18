@@ -80,7 +80,7 @@ EYEBROWS = {
     "launch.html": "Project / Release",
     "contributing.html": "Project / Contributor setup",
 }
-COPIED_ASSETS = ("style.css", "favicon.svg", "social-preview.png", "logo-llmserde.jpg")
+COPIED_ASSETS = ("style.css", "copy.js", "favicon.svg", "social-preview.png", "logo-llmserde.jpg")
 CORE_ASSETS = ("LICENSE-MIT", "LICENSE-APACHE")
 
 # Local SVG paths from Simple Icons 16.0.0 (CC0). No third-party requests.
@@ -377,7 +377,7 @@ def render(source, destination):
     title = text.splitlines()[0].removeprefix("# ")
     page_title = "LLMSerde — Your model speaks text. Your application speaks types." if destination == "index.html" else title + " · LLMSerde"
     descriptions = {
-        "install.html": "Install LLMSerde from crates.io or the signed Debian repository, verify a standalone .deb and check Node.js package availability.",
+        "install.html": "Install LLMSerde with npm, pip, Cargo or APT. Parse a sample reply locally and inspect the CLI report without an API key.",
         "index.html": "Get application objects from model output. Less cleanup code; reusable types, original schemas and acceptance checks across supported provider paths.",
         "getting-started.html": "Parse model-proposed JSON arguments into your own application objects. Runnable Rust, Python and TypeScript examples, with explicit runtime checks.",
         "examples.html": "See why model text becomes a value or a rejection. Inspect complete reference reports for normalization, competing candidates, duplicate keys and recovery.",
@@ -391,7 +391,11 @@ def render(source, destination):
         "implement.html": "For implementers: replay the acceptance envelopes, the provider corpus and the boundary suite against your own code, or produce the envelope from another parser.",
     }
     description = descriptions.get(destination, f"{title}. Explore LLMSerde's application-owned parsing boundary, documented behavior and reproducible checks.")
-    renderer = markdown.Markdown(extensions=["fenced_code", "tables", "toc"])
+    extensions = ["fenced_code", "tables", "toc"]
+    install = destination == "install.html"
+    if install:
+        extensions.extend(["attr_list", "md_in_html"])
+    renderer = markdown.Markdown(extensions=extensions)
     content = renderer.convert(visible_rust_examples(text))
     if destination == "index.html":
         # Retain the Markdown title/anchor, inside the shared two-column hero.
@@ -432,7 +436,13 @@ def render(source, destination):
         if len(sections) >= 3:
             items = ''.join(f'<li><a href="#{anchor}">{re.sub("<[^>]+>", "", words)}</a></li>' for anchor, words in sections)
             toc = f'<nav class="toc" aria-label="On this page"><p>On this page</p><ol>{items}</ol></nav>'
-            content = f'<div class="doc-layout">{toc}<div class="doc-body">{content}</div></div>'
+            intro = ""
+            if install:
+                # The introduction precedes the section links on narrow screens.
+                lead, first, rest = content.partition('<h2 id="')
+                intro = f'<header class="doc-intro">{lead}</header>'
+                content = first + rest
+            content = f'<div class="doc-layout">{intro}{toc}<div class="doc-body">{content}</div></div>'
         else:
             content = f'<div class="doc-single">{content}</div>'
     if '<!-- CORE_IDENTITY -->' in content:
@@ -451,6 +461,10 @@ def render(source, destination):
     prefix = "../" if "/" in destination else ""
     body_class = ' class="home"' if destination == "index.html" else (' class="notebook"' if destination == 'examples.html' else ' class="document-page"')
     main_class = ' class="home-page"' if destination == "index.html" else ''
+    script = ""
+    if install:
+        main_class = ' class="install-page"'
+        script = '<script src="copy.js" defer></script>'
     nav = "\n".join(f'<a href="{prefix}{url}"' + (' aria-current="page"' if url == destination else '') + f'>{label}</a>' for label, url in NAV)
     if source in SITE_PAGES:
         source_url = (f"https://github.com/{SITE_REPOSITORY}/blob/{site_head()}/"
@@ -471,7 +485,7 @@ def render(source, destination):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{html.escape(page_title)}">
 <meta name="twitter:description" content="{html.escape(description, quote=True)}"><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="{prefix}style.css"></head>
+<link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="{prefix}style.css">{script}</head>
 <body{body_class}><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
 <a class="brand" href="{prefix}index.html"><span class="brand-mark"><img src="{prefix}logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
@@ -496,6 +510,8 @@ class Links(HTMLParser):
             self.ids.add(attrs["id"])
         if tag in ("a", "link") and "href" in attrs:
             self.links.append(attrs["href"])
+        if tag == "script" and "src" in attrs:
+            self.links.append(attrs["src"])
 
 
 def check_links():

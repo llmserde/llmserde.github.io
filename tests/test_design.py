@@ -71,7 +71,33 @@ class FieldGuideLayout(unittest.TestCase):
                 self.assertIn('href="https://llmserde.substack.com/" aria-label="LLMSerde on Substack"', header)
                 self.assertEqual(header.count('<svg aria-hidden="true"'), 2)
 
-    def test_installs_distinguish_public_and_pending_packages(self):
+    def test_install_commands_keep_copy_labels_and_stable_links(self):
+        page = build.render('site/install.md', 'install.html')
+        self.assertLess(page.index('<h1 '), page.index('aria-label="On this page"'))
+        self.assertLess(page.index('id="nodejs-and-npm"'), page.index('id="python"'))
+        ids = build.Links(page).ids
+        self.assertTrue({'install-llmserde', 'rust-on-cratesio', 'debian-and-ubuntu',
+                         'apt-or-aptitude', 'standalone-deb', 'try-the-cli',
+                         'nodejs-and-npm', 'python'} <= ids)
+        self.assertIn('<script src="copy.js" defer></script>', page)
+        self.assertIn('copy.js', build.COPIED_ASSETS)
+        self.assertIn('copy.js', build.Links(page).links)
+        self.assertNotIn('src="copy.js"', build.render('site/index.md', 'index.html'))
+        commands = re.findall(r'<pre tabindex="0"><code [^>]*data-copy="([^"]+)">', page)
+        self.assertEqual(len(commands), page.count('<pre '))
+        self.assertEqual(len(commands), len(set(commands)))
+        self.assertIn('Node.js quick start', commands)
+        self.assertIn('Python quick start on Windows x64', commands)
+        self.assertIn('CLI report example', commands)
+        self.assertIn('Scores [8, 9,]', page)
+        self.assertIn('syntax_normalization', page)
+        self.assertIn('extract_candidate', page)
+        self.assertIn('7CAB0A1FF4AD260BB8D472A74A5F4654E562B554', page)
+        self.assertLess(page.index('sha256sum --check'), page.index('sudo install'))
+        self.assertIn('<details>\n<summary>1. Add the signed repository once</summary>', page)
+        self.assertIn('sudo aptitude install llmserde-cli', page)
+
+    def test_install_paths_and_verified_packages(self):
         page = build.render('site/install.md', 'install.html')
         for text in ('llmserde-typed@=0.1.0', 'cargo install --locked llmserde-cli',
                      'https://llmserde.org/apt/', 'sudo apt install llmserde-cli',
@@ -82,8 +108,8 @@ class FieldGuideLayout(unittest.TestCase):
                      'glibc or musl', 'macOS x64 and ARM64', 'Windows ARM64', 'process.arch'):
             self.assertIn(text, page)
         self.assertLess(page.index('Windows x64 requires a source build'), page.index('npm install'))
-        self.assertLess(page.index('main npm package is pending'), page.index('npm install'))
-        self.assertLess(page.index('confirms npm publication'), page.index('npm install'))
+        self.assertIn('https://www.npmjs.com/package/llmserde/v/0.1.0', page)
+        self.assertNotIn('main npm package is pending', page)
         self.assertNotIn('PyPI publication is pending', page)
         release = build.render('docs/LAUNCH.md', 'launch.html')
         self.assertIn('https://github.com/llmserde/llmserde-bindings/actions/runs/50251596816', release)

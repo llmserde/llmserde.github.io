@@ -186,3 +186,65 @@ main:focus { outline:none; }
   details::details-content { display:block; content-visibility:visible; }
   details>* { display:block; }
 }
+
+/* Installation steps keep the existing field guide typography and palette. */
+.install-page .doc-layout { row-gap:0; }
+.install-page .doc-intro { min-width:0; }
+.install-page .doc-intro .eyebrow { margin-top:0; }
+.install-page .doc-intro>p:last-child { margin-bottom:0; }
+.install-page details { margin:1.25rem 0; }
+.install-page summary { color:var(--fg); }
+.install-page summary:hover { color:var(--accent); }
+.install-page details[open]>:last-child { margin-bottom:.3rem; }
+.install-command {
+  display:flex;
+  align-items:flex-start;
+  margin:1rem 0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-inline-start:3px solid var(--accent);
+}
+.install-command pre { flex:1; min-width:0; margin:0; padding:.95rem 1rem; border:0; }
+.install-command button {
+  display:inline-flex;
+  align-items:center;
+  gap:.55rem;
+  margin:.28rem .3rem;
+  min-height:2.75rem;
+  padding:.42rem .65rem;
+  color:var(--accent);
+  font:650 .81rem/1.35 var(--sans);
+  background:none;
+  border:1px solid transparent;
+  cursor:pointer;
+}
+.install-command button::before {
+  content:"";
+  width:.58rem;
+  height:.77rem;
+  border:1px solid;
+  border-radius:2px;
+  box-shadow:-3px -3px 0 -1px var(--panel),-3px -3px 0 0 currentColor;
+}
+.install-command button:hover { border-color:currentColor; }
+.install-command button:focus-visible { outline:2px solid currentColor; }
+.install-command [role=status] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+@media(min-width:901px) {
+  .install-page .doc-intro,.install-page .doc-body { grid-column:2; }
+  .install-page .toc { grid-row:1/3; grid-column:1; }
+}
+@media(max-width:900px) {
+  .install-page .toc { margin-top:1.5rem; }
+  .install-page .toc ol { margin-bottom:0; }
+  .install-page .doc-body>h2:first-child { margin-top:1.6rem; }
+}
+@media(max-width:640px) {
+  .install-command { flex-direction:column; }
+  .install-command pre { width:100%; padding:.8rem; font-size:.78rem; }
+  .install-command button { align-self:flex-end; margin:0 .25rem .1rem; }
+  .install-page pre, .install-page pre code { white-space:pre-wrap; overflow-wrap:anywhere; }
+}
+@media print {
+  .install-command { display:block; break-inside:avoid; }
+  .install-command button { display:none; }
+}

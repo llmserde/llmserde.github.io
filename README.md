@@ -13,9 +13,9 @@ workspaces are never a build input.
 
 | Path | Owner |
 | --- | --- |
-| `source/*.md`, `source/style.css`, `source/favicon.svg`, `source/social-preview.png`, `source/logo-llmserde.jpg` | this repository |
+| `source/*.md`, `source/style.css`, `source/copy.js`, `source/favicon.svg`, `source/social-preview.png`, `source/logo-llmserde.jpg` | this repository |
 | `build.py`, `export.py`, `tests/`, `requirements.txt`, this README | this repository |
-| `*.html`, `rfcs/*.html`, `style.css`, `sitemap.xml`, `robots.txt`, `CNAME`, `.nojekyll`, `favicon.svg`, `social-preview.png`, `logo-llmserde.jpg`, `LICENSE-*`, `SOURCE.json`, `build-manifest.json` | generated output — do not edit by hand |
+| `*.html`, `rfcs/*.html`, `style.css`, `copy.js`, `sitemap.xml`, `robots.txt`, `CNAME`, `.nojekyll`, `favicon.svg`, `social-preview.png`, `logo-llmserde.jpg`, `LICENSE-*`, `SOURCE.json`, `build-manifest.json` | generated output — do not edit by hand |
 | `docs/**`, `docs/rfcs/**`, the licences | `llmserde/llmserde` |
 
 `SOURCE.json` and `build-manifest.json` record the core revision the pages were
@@ -33,8 +33,10 @@ The header uses GitHub and Substack paths from [Simple Icons 16.0.0](https://git
 python3 -m http.server 8000 --directory .
 ```
 
-Open http://localhost:8000. The site needs no JavaScript, account, model
-endpoint, analytics, web fonts, package installation or hosted llmserde service.
+Open http://localhost:8000. All instructions work without JavaScript.
+The installation page uses a local script for optional Copy buttons on commands.
+It writes to the clipboard only when a reader clicks a button. No account,
+model endpoint, analytics, web fonts or hosted llmserde service are required.
 
 ## Update from the source
 

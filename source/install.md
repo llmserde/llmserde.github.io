@@ -1,53 +1,161 @@
 # Install LLMSerde
 
-<p class="eyebrow">Version 0.1.0</p>
+<p class="eyebrow">LLMSerde 0.1.0</p>
 
-For a quick test, install the CLI with Cargo or APT and [try one reply](#try-the-cli).
-You can run it offline without a model account.
+<p class="lede">Turn a reply like <code>Scores [8, 9,]</code> into <code>[8, 9]</code>. Try it locally without an API key, or <a href="#try-the-cli">see what changed in the CLI report</a>.</p>
+
+## Quick start with npm {#nodejs-and-npm}
+
+In a Node.js 24 project, install [LLMSerde](https://www.npmjs.com/package/llmserde/v/0.1.0)
+with optional dependencies enabled.
+
+[**Windows x64 requires a source build.**](getting-started.html#typescript-infer-from-runtime-validation) You can also [use the Python wheel](#python).
+
+```{.bash data-copy="Node.js quick start"}
+npm install --save-exact llmserde@0.1.0
+node -p "require('llmserde').parseLlmJson('Scores [8, 9,]')"
+```
+
+You should see `[ 8, 9 ]`. LLMSerde finds the list and removes the trailing comma.
+[Check the result with a TypeScript decoder](getting-started.html#typescript-infer-from-runtime-validation).
+
+<details markdown="1">
+<summary>Which Node.js builds are supported?</summary>
+
+npm provides binaries for Linux x64 and ARM64 with glibc or musl,
+macOS x64 and ARM64, and Windows ARM64. Check which Node.js build you run.
+
+```{.bash data-copy="Node.js platform check"}
+node -p "process.platform + ' ' + process.arch"
+```
+
+If you see `win32 x64`, you’re running x64 Node.js even if your machine is ARM64.
+[Build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation).
+
+</details>
+
+## Python with pip {#python}
+
+Use CPython 3.10 or later. In an empty directory on macOS or Linux,
+create a virtual environment and install [LLMSerde from PyPI](https://pypi.org/project/llmserde/0.1.0/).
+
+```{.bash data-copy="Python quick start on macOS or Linux"}
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install llmserde==0.1.0
+python -c "import llmserde; print(llmserde.parse('Scores [8, 9,]'))"
+```
+
+<details markdown="1">
+<summary>Windows x64 with PowerShell</summary>
+
+Use the Python launcher to create the environment. These commands use its
+interpreter directly, so you can leave your PowerShell execution policy as it is.
+
+```{.powershell data-copy="Python quick start on Windows x64"}
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install llmserde==0.1.0
+.\.venv\Scripts\python.exe -c "import llmserde; print(llmserde.parse('Scores [8, 9,]'))"
+```
+
+</details>
+
+Both examples print `[8, 9]`. [Turn a reply into a Python dataclass](getting-started.html#python-compose-a-runtime-decoder)
+or [check the available wheels](launch.html#package-verification-for-010).
 
 ## Rust on crates.io
 
-With Rust 1.88 or later, add the [typed parser](https://crates.io/crates/llmserde-typed/0.1.0)
-to a Cargo project to parse directly into a Serde struct.
+To parse a reply into your own Serde struct, add the [typed parser](https://crates.io/crates/llmserde-typed/0.1.0)
+in a Cargo project with Rust 1.88 or later.
 
-```bash
+```{.bash data-copy="Rust dependencies for typed parsing"}
 cargo add 'llmserde-typed@=0.1.0'
 cargo add serde --features derive
 ```
 
-For the [core parser](https://crates.io/crates/llmserde/0.1.0) alone, run
-`cargo add 'llmserde@=0.1.0'`. [Run the Rust example](use.html#run-the-triage-example)
-or [compare the libraries](ecosystem.html).
+[Try the ticket triage example](use.html#run-the-triage-example) to see which replies your struct accepts.
 
-To install the [command-line tool](https://crates.io/crates/llmserde-cli/0.1.0) on its own, run
+<details markdown="1">
+<summary>Just need a JSON value?</summary>
 
-```bash
-cargo install --locked llmserde-cli --version 0.1.0
+Use the [core parser](https://crates.io/crates/llmserde/0.1.0) on its own.
+
+```{.bash data-copy="Rust core parser"}
+cargo add 'llmserde@=0.1.0'
 ```
+
+[Compare the Rust libraries](ecosystem.html).
+
+</details>
 
 ## Debian and Ubuntu
 
-The CLI package supports **amd64** with glibc 2.34 or later and libgcc-s1.
-Choose one installation method.
+Install the CLI on **amd64** with glibc 2.34 or later and `libgcc-s1`.
+Choose APT for updates or download a standalone package for a one-time install.
 
 ### APT or aptitude
 
-First [verify the key and add the signed repository](https://llmserde.org/apt/).
-Then install the CLI by name to receive updates through your package manager.
+<details markdown="1">
+<summary>1. Add the signed repository once</summary>
 
-```bash
-sudo apt update
+You’ll need curl, GnuPG and sudo. Compare the fingerprint with the one in
+the [CLI repository](https://github.com/llmserde/llmserde-cli/blob/main/APT.md).
+This block checks the downloads before installing the key and repository files.
+The package preferences limit this source to `llmserde-cli`.
+
+```{.bash data-copy="signed APT repository setup"}
+(
+  set -eu
+  test "$(dpkg --print-architecture)" = amd64
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  cd "$work"
+  base=https://llmserde.org/apt
+  key=llmserde-archive-keyring.asc
+  for file in "$key" llmserde.sources llmserde.pref; do
+    curl -fsSL "$base/$file" -o "$file"
+  done
+  echo "5ff85fd51013ed5c14c68b88590bf4e9bd2f13b8ca5029710df52bdd812da9e1  $key" | sha256sum --check
+  echo "096dd6cac91578cf0dc0b9d851d2fe68ec31ec7c4c010e22af8c4a631737d714  llmserde.sources" | sha256sum --check
+  echo "5790f25c7452671093988c627edfb2f3752303773b251da87ad19d4d5e7b1bed  llmserde.pref" | sha256sum --check
+  fp=$(gpg --homedir "$work" --batch --show-keys --with-colons "$key" |
+    awk -F: '$1=="fpr"{print $10; exit}')
+  test "$fp" = 7CAB0A1FF4AD260BB8D472A74A5F4654E562B554
+  sudo install -d -m 0755 /etc/apt/keyrings
+  sudo install -m 0644 "$key" "/etc/apt/keyrings/$key"
+  sudo install -m 0644 llmserde.pref /etc/apt/preferences.d/llmserde.pref
+  sudo install -m 0644 llmserde.sources /etc/apt/sources.list.d/llmserde.sources
+  sudo apt update
+)
+```
+
+[Repository details and removal instructions](https://llmserde.org/apt/).
+
+</details>
+
+**2. Install the CLI** after adding the repository.
+
+```{.bash data-copy="APT installation"}
 sudo apt install llmserde-cli
 ```
 
-With aptitude, use `sudo aptitude install llmserde-cli` for the second command.
+<details markdown="1">
+<summary>Use aptitude instead</summary>
+
+```{.bash data-copy="aptitude installation"}
+sudo aptitude install llmserde-cli
+```
+
+</details>
 
 ### Standalone .deb
 
-For a one-time installation, download the release and check its SHA-256
-before installing. This leaves your APT sources unchanged.
+<details markdown="1">
+<summary>Download, verify and install without changing APT sources</summary>
 
-```bash
+Start in an empty directory. The checksum must match before the installer runs.
+
+```{.bash data-copy="standalone Debian package"}
 base=https://github.com/llmserde/llmserde-cli/releases/download/v0.1.0
 deb=llmserde-cli_0.1.0-1_amd64.deb
 curl -fSL "$base/$deb" -o "$deb" &&
@@ -55,49 +163,34 @@ echo "fead71e4a155666fcceaf45d0c6bb75aedb41e13c04545fcbf35822bb84497db  $deb" | 
 sudo apt install "./$deb"
 ```
 
+</details>
+
 ## Try the CLI
 
-```bash
+Install the CLI through [APT](#debian-and-ubuntu) or Cargo, then run the example below.
+
+<details markdown="1">
+<summary>Install the CLI with Cargo</summary>
+
+Build the [command-line tool](https://crates.io/crates/llmserde-cli/0.1.0)
+with Rust 1.88 or later.
+
+```{.bash data-copy="CLI installation with Cargo"}
+cargo install --locked llmserde-cli --version 0.1.0
+```
+
+</details>
+
+In a POSIX shell, ask for a report on the same reply.
+
+```{.bash data-copy="CLI report example"}
 llmserde-cli --version
-printf '%s' '{"ok": true,}' | llmserde-cli sanitize --report
+printf '%s' 'Scores [8, 9,]' | llmserde-cli sanitize --report
 ```
 
-The report should show an accepted value of `{"ok":true}` and
-`syntax_normalization` for the trailing comma. [Read the full report](getting-started.html#inspect-a-cli-result).
+Look for `"status": "accepted"` and the value `[8, 9]`.
+The report records `extract_candidate` for finding the list and
+`syntax_normalization` for removing the trailing comma.
 
-## Node.js and npm
-
-**The main npm package is pending.** The signed archive passed its [installation checks](launch.html#package-verification-for-010).
-The seven npm targets are Linux x64 and ARM64 with glibc or musl, macOS x64 and ARM64, and Windows ARM64.
-
-**Windows x64 requires a source build.** This includes x64 Node on Windows ARM64.
-Check your Node architecture with `node -p "process.arch"`.
-[Build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation) while publication is pending.
-
-Use the following commands in a Node 24 project only after the
-[release record](launch.html#package-verification-for-010) confirms npm publication. Keep optional dependencies
-enabled so npm can install the native binary for your platform.
-
-```bash
-npm install --save-exact llmserde@0.1.0
-node -e "console.log(require('llmserde').parseLlmJson('42'))"
-```
-
-The check prints `42`. For a report, import `parseWithReport` from
-`llmserde/report.js`.
-
-## Python
-
-Install [llmserde 0.1.0 from PyPI](https://pypi.org/project/llmserde/0.1.0/) with CPython 3.10 or newer.
-In a fresh directory, use a POSIX shell to create a virtual environment and try one reply.
-
-```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install llmserde==0.1.0
-python -c 'import llmserde; print(llmserde.parse("Draft {\"ok\": true,}"))'
-```
-
-The example prints `{'ok': True}` without calling a model.
-[Try the dataclass example or see the Windows instructions](getting-started.html#python-compose-a-runtime-decoder).
-The [release record](launch.html#package-verification-for-010) lists wheel platforms and installation checks.
+[Read a report step by step](getting-started.html#inspect-a-cli-result)
+or [compare accepted and rejected replies](examples.html).

@@ -18,9 +18,9 @@ BUILD_DIR = '_build'
 REPOSITORY_NAME = 'llmserde.github.io'
 FIXED_FILES = {'CNAME', '.nojekyll', 'LICENSE-MIT', 'LICENSE-APACHE',
                'SOURCE.json', 'sitemap.xml', 'robots.txt', 'favicon.svg', 'social-preview.png',
-               'logo-llmserde.jpg'}
-# Older identified exports predate one or both images.
-REQUIRED_FILES = (FIXED_FILES - {'social-preview.png', 'logo-llmserde.jpg'}) | {'index.html', 'style.css'}
+               'logo-llmserde.jpg', 'copy.js'}
+# Older identified exports can predate the optional images and Copy controls.
+REQUIRED_FILES = (FIXED_FILES - {'social-preview.png', 'logo-llmserde.jpg', 'copy.js'}) | {'index.html', 'style.css'}
 IDENTITY_KEYS = {'source_repository', 'source_sha', 'source_dirty', 'domain', 'mail_status'}
 # This repository's own source and tooling. The exporter never reads, writes,
 # hashes or deletes these; everything else at the destination root is either
