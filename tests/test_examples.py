@@ -58,9 +58,10 @@ class Pages(unittest.TestCase):
             rendered = build.render(f'site/{page}.md', f'{page}.html')
             self.assertIn('Rust libraries 0.1.0 are on crates.io.', rendered)
             self.assertNotIn('Packages for 0.1.0 are unpublished.', rendered)
-            self.assertIn('Python and Node.js', rendered)
-            if page != 'index':
-                self.assertIn('PyPI and npm publication', rendered)
+            self.assertIn('href="install.html#python"', rendered)
+            self.assertIn('PyPI', rendered)
+            self.assertIn('Node.js addon from source', rendered)
+            self.assertNotIn('PyPI and npm publication', rendered)
             self.assertNotIn('-preparation', rendered)
 
     def test_published_rust_libraries_link_to_the_pinned_versions(self):

@@ -76,9 +76,19 @@ class FieldGuideLayout(unittest.TestCase):
         for text in ('llmserde-typed@=0.1.0', 'cargo install --locked llmserde-cli',
                      'https://llmserde.org/apt/', 'sudo apt install llmserde-cli',
                      'llmserde-cli_0.1.0-1_amd64.deb', 'sha256sum --check',
-                     'npm install --save-exact llmserde@0.1.0', 'PyPI publication is pending'):
+                     'npm install --save-exact llmserde@0.1.0', 'https://pypi.org/project/llmserde/0.1.0/',
+                     'python3 -m venv .venv', 'python -m pip install llmserde==0.1.0',
+                     'llmserde.parse(', 'Windows x64 package', 'Build the Node.js addon from source'):
             self.assertIn(text, page)
-        self.assertLess(page.index('npm publication is pending'), page.index('npm install'))
+        self.assertLess(page.index('main npm package is pending'), page.index('npm install'))
+        self.assertNotIn('PyPI publication is pending', page)
+        release = build.render('docs/LAUNCH.md', 'launch.html')
+        self.assertIn('https://github.com/llmserde/llmserde-bindings/actions/runs/50251596816', release)
+        self.assertIn('llmserde-win32-x64-msvc', release)
+        quickstart = build.render('docs/GETTING_STARTED.md', 'getting-started.html')
+        self.assertIn('https://pypi.org/project/llmserde/0.1.0/', quickstart)
+        self.assertLess(quickstart.index('pip install llmserde==0.1.0'), quickstart.index('maturin=='))
+        self.assertNotIn('PyPI and npm publication is pending', quickstart)
 
     def test_home_title_slot_is_required_and_unique(self):
         original = build.read_source

@@ -67,8 +67,9 @@ The report should show an accepted value of `{"ok":true}` and
 
 ## Node.js and npm
 
-**npm publication is pending.** For now, [build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation)
-with Node 24. The bindings parse replies locally.
+**The main npm package is pending.** [Build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation)
+with Node 24. Seven native packages are public. npm blocked publication of
+the Windows x64 package, so we are holding the main package.
 
 Once the [release record](launch.html#package-verification-for-010) confirms npm
 availability, run these commands in a Node project. Keep optional dependencies
@@ -84,5 +85,16 @@ The check prints `{ ok: true }`. For a report, import `parseWithReport` from
 
 ## Python
 
-PyPI publication is pending. [Build the Python wheel from source](getting-started.html#python-compose-a-runtime-decoder)
-and try the dataclass example.
+Install [llmserde 0.1.0 from PyPI](https://pypi.org/project/llmserde/0.1.0/) with CPython 3.10 or newer.
+In a fresh directory, use a POSIX shell to create a virtual environment and try one reply.
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install llmserde==0.1.0
+python -c 'import llmserde; print(llmserde.parse("Draft {\"ok\": true,}"))'
+```
+
+The example prints `{'ok': True}` without calling a model.
+[Try the dataclass example or see the Windows instructions](getting-started.html#python-compose-a-runtime-decoder).
+The [release record](launch.html#package-verification-for-010) lists wheel platforms and installation checks.

@@ -26,7 +26,7 @@ Python and TypeScript annotations validate nothing by themselves; the decoder
 you supply does. Those guides use a separate tool-argument example, with their
 own setup and rejection checks.
 
-<p class="source-status">Rust libraries 0.1.0 are on crates.io. Build the Python and Node.js bindings from source while PyPI and npm publication is pending. <a href="#run-the-triage-example">Try the Rust example with Cargo →</a></p>
+<p class="source-status">Rust libraries 0.1.0 are on crates.io. <a href="install.html#python">LLMSerde 0.1.0 for Python is on PyPI.</a> <a href="getting-started.html#typescript-infer-from-runtime-validation">Build the Node.js addon from source.</a> <a href="#run-the-triage-example">Try the Rust example with Cargo →</a></p>
 
 ## One object, one report
 

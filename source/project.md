@@ -57,7 +57,8 @@ make different architectural choices.
 
 - Rust libraries 0.1.0 are on crates.io. [Try the Rust example](use.html#run-the-triage-example)
   or browse the [public source repositories](ecosystem.html#repository-responsibilities).
-  Python and Node.js require source builds while PyPI and npm publication is pending.
+  [Install LLMSerde 0.1.0 for Python from PyPI](install.html#python) or
+  [build the Node.js addon from source](getting-started.html#typescript-infer-from-runtime-validation).
   [Check release status](launch.html).
 - One maintainer looks after the project. [Governance](../GOVERNANCE.md)
   describes ownership. The project claims no independent adoption or endorsement.
