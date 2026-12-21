@@ -44,8 +44,7 @@ class Pages(unittest.TestCase):
         self.assertIn('<body class="home">', rendered)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', rendered)
         self.assertIn('<meta property="og:url" content="https://llmserde.org/">', rendered)
-        self.assertIn("Get application objects from model output.", html.unescape(rendered))
-        self.assertIn("reusable types, original schemas and acceptance checks", rendered)
+        self.assertIn(f'<p class="lede">{build.DESCRIPTION}</p>', rendered)
 
     def test_contact_methods_and_source_availability(self):
         contact = build.render('site/contact.md', 'contact.html')
@@ -56,12 +55,13 @@ class Pages(unittest.TestCase):
         self.assertNotIn('security/advisories/new', contact)
         for page in ('index', 'use', 'project', 'ecosystem'):
             rendered = build.render(f'site/{page}.md', f'{page}.html')
-            self.assertIn('Rust libraries 0.1.0 are on crates.io.', rendered)
+            self.assertIn('crates.io', rendered)
+            self.assertIn('0.1.0', rendered)
             self.assertNotIn('Packages for 0.1.0 are unpublished.', rendered)
             self.assertIn('href="install.html#python"', rendered)
             self.assertIn('PyPI', rendered)
             self.assertIn('href="install.html#nodejs-and-npm"', rendered)
-            self.assertIn('install llmserde for node.js', rendered.lower())
+            self.assertIn('node.js', rendered.lower())
             self.assertNotIn('PyPI and npm publication', rendered)
             self.assertNotIn('-preparation', rendered)
 

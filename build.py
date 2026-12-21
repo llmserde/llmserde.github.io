@@ -28,6 +28,10 @@ OUT = ROOT / "_build"
 SOURCE = ROOT / "source"
 CORE_REPOSITORY = "llmserde/llmserde"
 SITE_REPOSITORY = "llmserde/llmserde.github.io"
+ORIGIN = "https://llmserde.org"
+DESCRIPTION = "LLMSerde parses untrusted LLM output into typed objects with an audit report."
+INDEXNOW_KEY = "ed30a5dcf580aaf6839a88d4b4543695"
+CRAWLERS = ("*", "Googlebot", "Bingbot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot")
 # Core paths of the pages this site publishes. `source/` holds the site
 # pages; they keep the core-relative identity of the old `site/` directory so
 # that their existing relative links into `../docs/` resolve unchanged. Their
@@ -80,7 +84,8 @@ EYEBROWS = {
     "launch.html": "Project / Release",
     "contributing.html": "Project / Contributor setup",
 }
-COPIED_ASSETS = ("style.css", "copy.js", "favicon.svg", "social-preview.png", "logo-llmserde.jpg")
+COPIED_ASSETS = ("style.css", "copy.js", "favicon.svg", "social-preview.png", "logo-llmserde.jpg",
+                 "llms.txt", "llms-full.txt")
 CORE_ASSETS = ("LICENSE-MIT", "LICENSE-APACHE")
 
 # Local SVG paths from Simple Icons 16.0.0 (CC0). No third-party requests.
@@ -290,7 +295,7 @@ def fixture_panel(key, case, envelope, compact=False):
 <p class="field-label">Recorded checks{' · excerpt' if compact else ''}</p>{report_rows(report, compact)}
 <details><summary>Report excerpt · selection and observed stages</summary>{code_block(excerpt)}
 <p>Spans are zero-based, half-open UTF-8 byte offsets, not character indices. Normalization records a stage, not each edited character. Coverage: <code>{html.escape(operations['coverage'])}</code>.</p></details>
-<details><summary>Complete reference envelope</summary>{code_block(envelope, kind='raw-envelope')}</details>
+<details><summary>{'View the full acceptance report' if compact else 'Complete reference envelope'}</summary>{code_block(envelope, kind='raw-envelope')}</details>
 <aside class="limits"><strong>Not established</strong><p>Acceptance does not establish factual truth, intended meaning, exact preservation, provider completion, authorization or permission to execute a tool. Schema and application rules require separate checks.</p></aside>
 {clause}
 </div>'''
@@ -372,13 +377,38 @@ def document_metadata(source, text):
     return metadata + chronology_notice(source, text)
 
 
+def canonical_url(destination):
+    return ORIGIN + "/" + ("" if destination == "index.html" else destination)
+
+
+def project_metadata():
+    repository = f"https://github.com/{CORE_REPOSITORY}"
+    data = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "@id": ORIGIN + "/#software",
+        "name": "LLMSerde",
+        "url": ORIGIN,
+        "description": DESCRIPTION,
+        "codeRepository": repository,
+        "license": [ORIGIN + "/LICENSE-MIT", ORIGIN + "/LICENSE-APACHE"],
+        "usageInfo": repository + "#license",
+        "programmingLanguage": ["Rust", "Python", "TypeScript"],
+        "sameAs": [repository, "https://crates.io/crates/llmserde",
+                   "https://pypi.org/project/llmserde/", "https://www.npmjs.com/package/llmserde"],
+    }
+    # Keep JSON valid while preventing an accidental HTML script terminator.
+    payload = json.dumps(data, indent=2).replace("<", r"\u003c")
+    return f'<script type="application/ld+json">{payload}</script>'
+
+
 def render(source, destination):
     text = read_source(source).decode("utf-8")
     title = text.splitlines()[0].removeprefix("# ")
     page_title = "LLMSerde — Your model speaks text. Your application speaks types." if destination == "index.html" else title + " · LLMSerde"
     descriptions = {
         "install.html": "Install LLMSerde with npm, pip, Cargo or APT. Parse a sample reply locally and inspect the CLI report without an API key.",
-        "index.html": "Get application objects from model output. Less cleanup code; reusable types, original schemas and acceptance checks across supported provider paths.",
+        "index.html": DESCRIPTION,
         "getting-started.html": "Parse model-proposed JSON arguments into your own application objects. Runnable Rust, Python and TypeScript examples, with explicit runtime checks.",
         "examples.html": "See why model text becomes a value or a rejection. Inspect complete reference reports for normalization, competing candidates, duplicate keys and recovery.",
         "ecosystem.html": "Use the parser without the client, the codecs without the parser, or the test cases without either. Find each LLMSerde repository's job, API and limits.",
@@ -465,10 +495,12 @@ def render(source, destination):
     css_version = hashlib.sha256((SOURCE / "style.css").read_bytes()).hexdigest()[:16]
     body_class = ' class="home"' if destination == "index.html" else (' class="notebook"' if destination == 'examples.html' else ' class="document-page"')
     main_class = ' class="home-page"' if destination == "index.html" else ''
-    script = ""
+    script = project_metadata() if destination == "index.html" else ""
     if install:
         main_class = ' class="install-page"'
-        script = '<script src="copy.js" defer></script>'
+    if install or destination == "index.html":
+        script += '<script src="copy.js" defer></script>'
+    canonical = html.escape(canonical_url(destination), quote=True)
     nav = "\n".join(f'<a href="{prefix}{url}"' + (' aria-current="page"' if url == destination else '') + f'>{label}</a>' for label, url in NAV)
     if source in SITE_PAGES:
         source_url = (f"https://github.com/{SITE_REPOSITORY}/blob/{site_head()}/"
@@ -479,11 +511,12 @@ def render(source, destination):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(page_title)}</title>
 <meta name="description" content="{html.escape(description, quote=True)}">
-<link rel="canonical" href="https://llmserde.org/{destination if destination != 'index.html' else ''}">
-<meta property="og:site_name" content="llmserde"><meta property="og:url" content="https://llmserde.org/{destination if destination != 'index.html' else ''}">
+<link rel="canonical" href="{canonical}">
+<meta property="og:site_name" content="LLMSerde"><meta property="og:url" content="{canonical}">
 <meta property="og:type" content="website"><meta property="og:title" content="{html.escape(page_title)}">
 <meta property="og:description" content="{html.escape(description, quote=True)}">
 <meta property="og:image" content="https://llmserde.org/logo-llmserde.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1408"><meta property="og:image:height" content="768">
 <meta property="og:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{html.escape(page_title)}">
@@ -554,10 +587,13 @@ def build():
                   "domain": "llmserde.org",
                   "mail_status": "maintainer_confirmed"}
     (OUT / "SOURCE.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
-    urls = ["https://llmserde.org/" + ("" if page == "index.html" else page) for page in PAGES.values()]
+    # The APT repository publishes its own canonical page under this domain.
+    urls = [canonical_url(page) for page in (*PAGES.values(), "apt/")]
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
         "".join(f"<url><loc>{html.escape(url)}</loc></url>\n" for url in urls) + "</urlset>\n", encoding="utf-8")
-    (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://llmserde.org/sitemap.xml\n", encoding="utf-8")
+    rules = "".join(f"User-agent: {agent}\nAllow: /\n\n" for agent in CRAWLERS)
+    (OUT / "robots.txt").write_text(rules + f"Sitemap: {ORIGIN}/sitemap.xml\n", encoding="utf-8")
+    (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     files = {path.relative_to(OUT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
              for path in sorted(OUT.rglob("*")) if path.is_file()}
     (OUT / "build-manifest.json").write_text(json.dumps({**provenance, "files": files}, indent=2) + "\n", encoding="utf-8")

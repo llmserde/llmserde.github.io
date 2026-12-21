@@ -1,0 +1,74 @@
+# LLMSerde
+
+> LLMSerde parses untrusted LLM output into typed objects with an audit report.
+
+[LLMSerde](https://llmserde.org/) can run locally on a string from a model, an SDK or a test fixture. Keep your existing client. The parser needs no model account, network request or hosted service. The examples below use release `0.1.0`. The report contract has its own identifier, `acceptance-report/0.1`.
+
+## Why candidate selection matters
+
+Suppose an application expects a numeric workspace identifier. A model returns two objects in one reply.
+
+```text
+{"workspace":"x"} {"workspace":7}
+```
+
+Trying each object until one fits the type would select workspace 7. The default `reject_ambiguous` policy returns `ambiguous_candidates` before deserialization. The application gets a rejection with evidence and no value. This is the [competing_actions fixture](https://llmserde.org/examples.html#competing-candidates).
+
+## Install and choose a language
+
+- [Rust quickstart](https://llmserde.org/getting-started.html#rust-deserialize-and-inspect) uses Rust 1.88 or later. Run `cargo add 'llmserde-typed@=0.1.0'` and `cargo add serde --features derive` in your project. The Cargo package is `llmserde-typed`. Import `from_llm_with_report` and `ParseConfig` from `llmserde_typed` in Rust. The core parser crate is [llmserde](https://crates.io/crates/llmserde).
+- [Python quickstart](https://llmserde.org/getting-started.html#python-compose-a-runtime-decoder) uses CPython 3.10 or later. In a virtual environment, run `python -m pip install llmserde==0.1.0` from [PyPI](https://pypi.org/project/llmserde/). Call `llmserde.parse_with_report(raw, decoder=decode)` to check your application type.
+- [TypeScript quickstart](https://llmserde.org/getting-started.html#typescript-infer-from-runtime-validation) uses Node.js 24. Run `npm install --save-exact llmserde@0.1.0` from [npm](https://www.npmjs.com/package/llmserde). Import `parseWithReport` from `llmserde/report.js` and call `parseWithReport(raw, decode)`. Keep optional dependencies enabled for the native binary.
+- [CLI installation](https://llmserde.org/install.html#debian-and-ubuntu) covers the signed Debian and Ubuntu amd64 repository. After adding it and updating the package index, run `sudo apt install llmserde-cli`. Use `llmserde-cli sanitize --report` to inspect a reply from standard input.
+
+The Python and Node.js bindings cover local parsing and synchronous runtime decoders. Use an application validator for constraints that a type annotation alone cannot enforce. See the [installation page](https://llmserde.org/install.html) for platform support and source builds.
+
+## Inspect two decisions in Python
+
+```python
+import llmserde
+
+result = llmserde.parse_with_report('prefix {"a":1,} suffix')
+assert result["status"] == "accepted"
+assert result["value"] == {"a": 1}
+assert result["report"]["checks"]["schema"] == "not_run"
+
+ambiguous = llmserde.parse_with_report('{"workspace":"x"} {"workspace":7}')
+assert ambiguous["error"]["code"] == "ambiguous_candidates"
+assert "value" not in ambiguous
+```
+
+The first reply contains prose and a trailing comma. The parser extracts and normalizes a candidate. The original and effective syntax checks can disagree. The second reply fails selection. Neither invocation calls a model.
+
+## Read the acceptance-report/0.1 contract
+
+[RFC 0004](https://llmserde.org/rfcs/0004-acceptance-report.html) defines the report and the [contract guide](https://llmserde.org/contract.html) links the project decisions.
+
+1. Select at most one candidate. Explicit `first` and `last` policies use source order. A failed decode ends that attempt without trying another object.
+2. Check the value before conversion. Duplicate decoded object names fail with `duplicate_key`, even in fields the target type ignores. Integral values outside the inclusive range from -9007199254740991 to 9007199254740991 fail with `unsafe_integer`. Fractions use binary64 and can round. Use validated strings for exact identifiers.
+3. Read the outer `status`. An accepted envelope carries `value` and `report`. A rejected envelope carries `error` and a partial `report` with no value. Rust exposes a Result, while the bindings expose a discriminated result.
+4. Inspect `report.disposition`. Explicit truncation repair or nested salvage can yield an outer `accepted` with disposition `recovered`. Ordinary syntax normalization can yield disposition `accepted`. A recovered fragment gives no assurance that the model finished its response.
+5. Read `report.checks` and `report.transformations`. Selection spans use zero-based UTF-8 byte offsets with an exclusive end. Transformation records identify observed stages rather than an edit-by-edit history. A `not_run` check supplies no evidence of success. With no independent check for loss, `report.preservation.status` remains `unknown`.
+
+Compare the [report schema](https://github.com/llmserde/llmserde/blob/main/contract/acceptance-report.schema.json), [input cases](https://github.com/llmserde/llmserde/blob/main/contract/acceptance-cases.json) and [reference envelopes](https://github.com/llmserde/llmserde/blob/main/contract/expected-envelopes.json). A match establishes agreement on that input and policy. It cannot authenticate who ran the checks.
+
+## Providers, schema checks and tools
+
+The optional Rust crate `llmserde-providers` converts supported provider requests, responses and stream events. The Rust crate `llmserde-client` handles HTTP transport for supported protocols. Rust imports use `llmserde_providers` and `llmserde_client`. Check the [provider matrix](https://llmserde.org/compatibility.html) for the evidence available on each path. Offline fixtures and SDK replays do not establish current behavior on a live deployment.
+
+Provider structured outputs can constrain generation. Retain the original application schema when sending a projection to a provider. The parser report API leaves schema and application rules to the caller. Validate the selected value against the original schema, then recheck any transformed arguments when the schema must hold at dispatch. Keep those results separate from the parser report.
+
+A host still decides whether the user may perform an action. Parser acceptance cannot establish factual accuracy, model intent or permission to run a tool. See [schema guarantees](https://llmserde.org/guarantees.html) and the [MCP host example](https://llmserde.org/valid-json-is-not-an-accepted-action.html).
+
+## Related tools
+
+- [BAML](https://github.com/BoundaryML/baml) provides a language and runtime for typed agent functions. Use LLMSerde to inspect a reply from an existing application without rewriting the call.
+- [Instructor](https://python.useinstructor.com/) uses Pydantic response models and can retry after validation errors. The local LLMSerde parser evaluates one supplied reply and leaves any retry decision to the caller.
+- [json_repair](https://github.com/mangiucugna/json_repair) focuses on repairing malformed JSON, including schema-guided modes. LLMSerde records the candidate selection, checks and disposition, including cases where it refuses to choose a candidate.
+
+## Project
+
+- [Core source](https://github.com/llmserde/llmserde) is available under MIT OR Apache-2.0.
+- [Release record](https://llmserde.org/launch.html) tracks package availability and versions.
+- [Repository guide](https://llmserde.org/ecosystem.html) describes each package and its responsibilities.
+- [Contact](https://llmserde.org/contact.html) includes support and security reporting channels.

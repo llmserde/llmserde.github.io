@@ -1,5 +1,6 @@
 """The shared field-guide design is a local snapshot, not a sibling build input."""
 import hashlib
+import html
 import re
 import unittest
 from unittest.mock import patch
@@ -47,11 +48,18 @@ class FieldGuideLayout(unittest.TestCase):
         hero = re.search(r'<section class="hero".*?</section>', page, re.S)[0]
         self.assertIn(heading, hero)
         self.assertEqual(page.count('<h1'), 1)
-        self.assertIn('class="dependency-map value-flow"', hero)
-        self.assertIn('class="delivery-flow"', hero)
-        self.assertIn('class="step-label"', hero)
-        self.assertIn('<h2 id="value-flow-title">', hero)
-        self.assertIn('<figcaption>Illustrative model reply, checked locally.', hero)
+        install = build.render('site/install.md', 'install.html')
+        commands = re.findall(r'<code data-copy="[^"]+">([^<]+)</code>', hero)
+        self.assertEqual(len(commands), 4)
+        for command, prefix in zip(commands, ['cargo add', 'python -m pip', 'npm install', 'sudo apt']):
+            self.assertTrue(command.startswith(prefix))
+            self.assertIn(html.unescape(command), html.unescape(install))
+        self.assertIn('Set up signed APT first', hero)
+        matrix = re.search(r'<table class="surfaces">.*?</table>', page, re.S)[0]
+        self.assertLess(page.index(matrix), page.index('class="routes"'))
+        for label in ('Local parsing', 'Type checks', 'llmserde-providers', 'llmserde-client', 'Your runtime decoder'):
+            self.assertIn(label, matrix)
+        self.assertEqual(matrix.count('Use your SDK'), 2)
         self.assertIn('id="main" class="home-page"', page)
         self.assertNotIn('<!-- HERO_TITLE -->', page)
 
@@ -90,7 +98,7 @@ class FieldGuideLayout(unittest.TestCase):
         self.assertIn('<script src="copy.js" defer></script>', page)
         self.assertIn('copy.js', build.COPIED_ASSETS)
         self.assertIn('copy.js', build.Links(page).links)
-        self.assertNotIn('src="copy.js"', build.render('site/index.md', 'index.html'))
+        self.assertIn('src="copy.js"', build.render('site/index.md', 'index.html'))
         commands = re.findall(r'<pre tabindex="0"><code [^>]*data-copy="([^"]+)">', page)
         self.assertEqual(len(commands), page.count('<pre '))
         self.assertEqual(len(commands), len(set(commands)))

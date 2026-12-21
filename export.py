@@ -16,9 +16,10 @@ MANIFEST = 'build-manifest.json'
 REPOSITORY = 'llmserde/llmserde'
 BUILD_DIR = '_build'
 REPOSITORY_NAME = 'llmserde.github.io'
+DISCOVERY_FILES = {'llms.txt', 'llms-full.txt', 'ed30a5dcf580aaf6839a88d4b4543695.txt'}
 FIXED_FILES = {'CNAME', '.nojekyll', 'LICENSE-MIT', 'LICENSE-APACHE',
                'SOURCE.json', 'sitemap.xml', 'robots.txt', 'favicon.svg', 'social-preview.png',
-               'logo-llmserde.jpg', 'copy.js'}
+               'logo-llmserde.jpg', 'copy.js'} | DISCOVERY_FILES
 # Older identified exports can predate the optional images and Copy controls.
 REQUIRED_FILES = (FIXED_FILES - {'social-preview.png', 'logo-llmserde.jpg', 'copy.js'}) | {'index.html', 'style.css'}
 IDENTITY_KEYS = {'source_repository', 'source_sha', 'source_dirty', 'domain', 'mail_status'}
@@ -105,7 +106,10 @@ def manifest(data, *, previous=False):
     for key in ('source_sha', 'site_source_sha'):
         if key in value and not (isinstance(value[key], str) and re.fullmatch('[0-9a-f]{40}', value[key])):
             raise ValueError('build source must be an immutable full SHA')
-    if not isinstance(value['files'], dict) or not REQUIRED_FILES.issubset(value['files']):
+    # Accept the previous published tree when upgrading, but require all
+    # discovery files in a newly produced build.
+    required = REQUIRED_FILES - DISCOVERY_FILES if previous else REQUIRED_FILES
+    if not isinstance(value['files'], dict) or not required.issubset(value['files']):
         raise ValueError('build manifest lacks required site files')
     for name, digest in value['files'].items():
         safe_name(name, owned_ok=previous)

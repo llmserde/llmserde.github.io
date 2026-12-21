@@ -1,6 +1,36 @@
 # llmserde.org · organisation reference site
 
-This repository owns the llmserde.org website: its site pages, the
+LLMSerde parses untrusted LLM output into typed objects with an audit report.
+
+## Try LLMSerde
+
+Pick one install command for your project. The [installation guide](https://llmserde.org/install.html)
+also covers CLI packages and supported platforms.
+
+```sh
+cargo add 'llmserde-typed@=0.1.0'
+python -m pip install llmserde==0.1.0
+npm install --save-exact llmserde@0.1.0
+```
+
+With the Python package installed, run this example offline.
+
+```python
+import llmserde
+
+reply = 'Ticket {"kind":"bug",}'
+result = llmserde.parse_with_report(reply)
+assert result["status"] == "accepted"
+assert result["value"]["kind"] == "bug"
+print(result["report"]["transformations"])
+conflict = reply + ' {"kind":"feature"}'
+rejected = llmserde.parse_with_report(conflict)
+assert rejected["error"]["code"] == "ambiguous_candidates"
+```
+
+## Site sources
+
+This repository owns the llmserde.org website, including its site pages, the
 renderer that builds them, the exporter that publishes a verified build, and
 the generated HTML/CSS served by GitHub Pages from the repository root.
 
@@ -13,9 +43,9 @@ workspaces are never a build input.
 
 | Path | Owner |
 | --- | --- |
-| `source/*.md`, `source/style.css`, `source/copy.js`, `source/favicon.svg`, `source/social-preview.png`, `source/logo-llmserde.jpg` | this repository |
+| `source/*.md`, `source/llms*.txt`, `source/style.css`, `source/copy.js`, `source/favicon.svg`, `source/social-preview.png`, `source/logo-llmserde.jpg` | this repository |
 | `build.py`, `export.py`, `tests/`, `requirements.txt`, this README | this repository |
-| `*.html`, `rfcs/*.html`, `style.css`, `copy.js`, `sitemap.xml`, `robots.txt`, `CNAME`, `.nojekyll`, `favicon.svg`, `social-preview.png`, `logo-llmserde.jpg`, `LICENSE-*`, `SOURCE.json`, `build-manifest.json` | generated output — do not edit by hand |
+| `*.html`, `rfcs/*.html`, `style.css`, `copy.js`, `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`, the public IndexNow key file `ed30a5dcf580aaf6839a88d4b4543695.txt`, `CNAME`, `.nojekyll`, `favicon.svg`, `social-preview.png`, `logo-llmserde.jpg`, `LICENSE-*`, `SOURCE.json`, `build-manifest.json` | generated output — do not edit by hand |
 | `docs/**`, `docs/rfcs/**`, the licences | `llmserde/llmserde` |
 
 `SOURCE.json` and `build-manifest.json` record the core revision the pages were
@@ -34,7 +64,7 @@ python3 -m http.server 8000 --directory .
 ```
 
 Open http://localhost:8000. All instructions work without JavaScript.
-The installation page uses a local script for optional Copy buttons on commands.
+The homepage and installation page use a local script for optional Copy buttons on commands.
 It writes to the clipboard only when a reader clicks a button. No account,
 model endpoint, analytics, web fonts or hosted llmserde service are required.
 
@@ -69,7 +99,15 @@ The optional browser check uses Node.js, Playwright and Chromium.
 After building, run `node tests/verify_install_layout.cjs` to check the desktop
 columns and mobile reading order with both current and shared styles. Set
 `CHROMIUM` to use a system browser. Pass an installation page URL as the first
-argument to test a deployment.
+argument to test a deployment. Run `node tests/verify_home.cjs` to check the
+homepage with and without JavaScript, or pass the deployed homepage URL.
+
+The renderer adds SoftwareSourceCode JSON-LD to the homepage. Every page has
+one canonical URL, which also appears in the sitemap. The signed APT repository
+publishes its own index at `/apt/`. The language quickstarts share
+`/getting-started.html` and use fragment links for navigation. The public
+IndexNow key lets search engines verify notifications for this domain. Building
+and exporting the site never sends a notification.
 
 `build.py` renders into `_build/`: `--core` is the core checkout to read from
 (default `../llmserde`) and `--core-sha` the revision to pin (default that
@@ -95,9 +133,9 @@ the diff. Running the same command without `--write` checks it against the
 provider Git object selected by core's release manifest. The website build
 reads only the committed core page and requires no provider checkout or network.
 
-The homepage introduces independently usable libraries and shared contracts,
-then demonstrates the work between a model reply and an application object:
-extracting JSON, deciding between candidates and inspecting normalization.
+The homepage opens with install commands and a comparison of the language
+surfaces. It shows the ambiguous reply and rejection directly. Readers can
+expand the reference envelope to see the full acceptance report.
 An issue-triage assistant makes the result concrete: an illustrative reply with
 prose and a trailing comma becomes the application's `Triage` object. Extraction
 and normalization are visible beside it. `source/use.md` previews the outcomes

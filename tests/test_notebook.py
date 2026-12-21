@@ -80,7 +80,10 @@ class Notebook(unittest.TestCase):
         self.assertIn("Not established", rendered)
         self.assertIn("Keep your SDK", rendered)
         self.assertIn('href="valid-json-is-not-an-accepted-action.html"', rendered)
-        self.assertNotIn("<script", rendered)
+        self.assertEqual(re.findall(r'<script[^>]*>', rendered),
+                         ['<script type="application/ld+json">', '<script src="copy.js" defer>'])
+        self.assertLess(rendered.index('Rejection · no value returned'), rendered.index('<details'))
+        self.assertRegex(rendered, r'(?s)<details><summary>[^<]+</summary><pre class="raw-envelope".*?</details>')
 
     def test_homepage_leads_with_use_case_and_bounds_replay(self):
         rendered = build.render("site/index.md", "index.html")
@@ -131,8 +134,8 @@ class Notebook(unittest.TestCase):
                     'https://docs.pydantic.dev/latest/concepts/models/',
                     'https://python.useinstructor.com/architecture/'):
             self.assertIn(f'href="{url}"', page)
-        self.assertIn('not decide whether the issue is really a bug', page)
-        self.assertIn('No recovery used', page)
+        self.assertIn('or decide whether the issue is really a bug', page)
+        self.assertIn('used no recovery in this example', page)
         self.assertRegex(page, r'If your SDK has already decoded the reply, validate that object\s+directly')
         self.assertIn('use.html#run-the-triage-example', page)
         use = build.Links(build.render('site/use.md', 'use.html'))

@@ -1,0 +1,26 @@
+# LLMSerde
+
+> LLMSerde parses untrusted LLM output into typed objects with an audit report.
+
+Parse a captured reply locally without an API key. The `acceptance-report/0.1` contract records which checks ran, what changed and why a value was accepted or rejected. The default policy rejects competing candidates before decoding. Applications decide whether to trust or act on a result.
+
+## Start here
+
+- [Installation](https://llmserde.org/install.html) covers Cargo, pip, npm and the signed APT repository for `llmserde-cli`.
+- [Rust](https://llmserde.org/getting-started.html#rust-deserialize-and-inspect) uses the `llmserde-typed` Cargo package, imported as `llmserde_typed`, for Serde types. The core parser crate is `llmserde`.
+- [Python](https://llmserde.org/getting-started.html#python-compose-a-runtime-decoder) and [TypeScript on Node.js](https://llmserde.org/getting-started.html#typescript-infer-from-runtime-validation) use the `llmserde` package on PyPI and npm respectively. Supply a runtime decoder for application types.
+- [Provider support](https://llmserde.org/compatibility.html) covers the optional Rust crates `llmserde-providers` for protocol conversion and `llmserde-client` for HTTP transport. The Python and Node bindings expose local parsing.
+- [Full Markdown guide](https://llmserde.org/llms-full.txt) includes install commands, examples and report fields.
+
+## Understand a decision
+
+- [Examples](https://llmserde.org/examples.html) show normalization, ambiguous actions, duplicate keys and opt-in recovery.
+- [RFC 0004](https://llmserde.org/rfcs/0004-acceptance-report.html) specifies the acceptance report. A schema check marked `not_run` gives no evidence that the value matches a schema.
+- [Contract](https://llmserde.org/contract.html) distinguishes accepted project decisions from proposals.
+- [Source and licenses](https://github.com/llmserde/llmserde) cover the core library under MIT OR Apache-2.0.
+
+## Related tools
+
+- [BAML](https://github.com/BoundaryML/baml) is a language for typed agent functions. LLMSerde can inspect output from an existing SDK call.
+- [Instructor](https://python.useinstructor.com/) validates model responses with Pydantic and can retry a request. LLMSerde can evaluate a single reply offline.
+- [json_repair](https://github.com/mangiucugna/json_repair) repairs malformed JSON. LLMSerde adds a decision about which candidate to decode and records the outcome of that decision.
