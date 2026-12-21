@@ -1,6 +1,6 @@
 // Commands remain readable and selectable if the clipboard is unavailable.
 if (navigator.clipboard?.writeText) {
-  for (const code of document.querySelectorAll('.install-page pre > code[data-copy]')) {
+  for (const code of document.querySelectorAll('.install-page pre > code[data-copy], .quick-install pre > code[data-copy]')) {
     const pre = code.parentElement;
     const block = document.createElement('div');
     block.className = 'install-command';
