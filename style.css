@@ -145,7 +145,7 @@ footer p { margin:0; }
 .value-flow pre code { overflow-wrap:anywhere; }
 .value-flow p { margin:0; }
 .value-flow > p { margin-top:.75rem; font-size:.925rem; }
-.value-flow pre + p { color:var(--muted); }
+.value-flow pre + p { color:var(--muted); margin-top:.3rem; }
 .value-flow p code { padding:0; }
 @media (max-width:900px) {
   .value-flow { padding:1rem; }

@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="LLMSerde – Parse JSON from LLMs in Rust, Python and Node.js">
 <meta name="twitter:description" content="LLMSerde parses untrusted LLM output into typed objects with an audit report."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=f652594899d780c6"><script type="application/ld+json">{
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=5435de22e966b671"><script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "@id": "https://llmserde.org/#software",
@@ -67,8 +67,8 @@
 <div>
 <h1 id="your-model-speaks-textyour-application-speaks-types">Your model speaks text.<br>Your application speaks types.</h1>
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
-<p>Parse a saved reply offline without an API key.</p>
-<p class="hero-links"><a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a><a href="#value-flow-title">See a delivery note ↓</a></p>
+<p>Try the forecast example offline without an API key.</p>
+<p class="hero-links"><a href="getting-started.html#rust-deserialize-and-inspect">Rust →</a><a href="getting-started.html#python-compose-a-runtime-decoder">Python →</a><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript →</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
 <p class="eyebrow"><a href="install.html">Install LLMSerde · 0.1.0 →</a></p>
@@ -84,18 +84,19 @@
 </section>
 
 <figure class="value-flow" aria-labelledby="value-flow-title">
-<figcaption id="value-flow-title"><span>Delivery note</span> “The 12 cartons for order 00417 arrived this morning.” <a href="reproduce.html#replay-an-airllm-receiving-note">Replay the experiment →</a></figcaption>
+<figcaption id="value-flow-title"><span>You ask</span> “What’s the weather in Boston for the next three days?” <a href="#from-model-arguments-to-an-mcp-tool-call">Follow the MCP call ↓</a></figcaption>
 <ol class="delivery-flow">
-<li><span class="step-label">01 / Qwen3-4B reply</span>
-<pre tabindex="0"><code>{"order_ref":"00417","cartons":12}</code></pre></li>
-<li><span class="step-label">02 / LLMSerde + your decoder</span>
-<pre tabindex="0"><code>DeliveryDraft(order_ref='00417',
-              cartons=12)</code></pre>
-<p>Report · <code>application_type</code> passed</p></li>
-<li><span class="step-label">03 / Receiving desk</span>
-<p>The app finds order <code>00417</code> and fills in 12 cartons for a clerk to confirm.</p></li>
+<li><span class="step-label">01 / Model proposes arguments</span>
+<pre tabindex="0"><code>{"location":"Boston, MA","days":3}</code></pre></li>
+<li><span class="step-label">02 / LLMSerde + Serde</span>
+<pre tabindex="0"><code>ForecastArgs {
+  location: "Boston, MA", days: 3
+}</code></pre></li>
+<li><span class="step-label">03 / Your app calls the tool</span>
+<pre tabindex="0"><code>tools/call → get_forecast</code></pre>
+<p>Boston, MA · 3 days</p></li>
 </ol>
-<p><a href="#from-model-reply-to-application-code">What if Qwen invents an order number? ↓</a></p>
+<p><a href="#from-model-reply-to-application-code">Boston or Rome?</a> If the model sets <code>location</code> twice, LLMSerde reports <code>duplicate_key</code> and the app skips the call.</p>
 </figure>
 
 <table class="surfaces">
@@ -116,79 +117,28 @@
 </ol>
 
 <h2 id="from-model-reply-to-application-code">From model reply to application code</h2>
-<p><strong>The next note left out the order number.</strong></p>
-<blockquote>
-<p>Eight cartons came on the afternoon truck. Order number to follow.</p>
-</blockquote>
-<p>The model returned <code>{"order_ref":"ORDERNUMBERTOFOLLOW","cartons":8}</code>.
-The decoder accepts the string. The warehouse app looks it up, finds no
-matching order and sends the draft for review. <strong>A type check cannot tell
-you whether an order exists.</strong></p>
-<p>For a third note, the model returned <code>{"cartons": "UNKNOWN"}</code>. This time the
-decoder requires a positive integer, so LLMSerde reports
-<code>application_type_rejected</code> and returns no draft.</p>
-<p>The notes are fictional. These three replies came from a local Qwen3-4B run.
-With just order <code>00417</code> in the register, the program prints these results.</p>
-<pre tabindex="0"><code class="language-text">Confirm DeliveryDraft(order_ref='00417', cartons=12)
-Review order ORDERNUMBERTOFOLLOW
-application_type_rejected
+<p><strong>Which city would your app look up?</strong> In a second example, the model
+supplies <code>location</code> twice. Try the raw arguments in <a href="install.html#nodejs-and-npm">Node.js</a>.</p>
+<pre tabindex="0"><code class="language-javascript">import { parseWithReport } from 'llmserde/report.js'
+
+const raw = '{&quot;location&quot;:&quot;Boston&quot;,&quot;location&quot;:&quot;Rome&quot;,&quot;days&quot;:2}'
+console.log(JSON.parse(raw).location)  // Rome
+
+const result = parseWithReport(raw)
+if (result.status === 'rejected') {
+  console.log(result.error.code)  // duplicate_key
+}
 </code></pre>
-<p><a href="install.html#python">Install the Python binding</a> to try the same replies offline.</p>
-<details>
-<summary>Show the Python example</summary>
-
-
-<pre tabindex="0"><code class="language-python">from dataclasses import dataclass
-import llmserde
-
-@dataclass(frozen=True)
-class DeliveryDraft:
-    order_ref: str | None
-    cartons: int
-
-def decode_draft(value):
-    if not isinstance(value, dict) or value.keys() - {&quot;order_ref&quot;, &quot;cartons&quot;}:
-        raise ValueError(&quot;expected a receiving draft&quot;)
-    cartons = value.get(&quot;cartons&quot;)
-    if type(cartons) is not int or cartons &lt; 1:
-        raise ValueError(&quot;cartons must be a positive integer&quot;)
-    ref = value.get(&quot;order_ref&quot;)
-    if ref is not None and (not isinstance(ref, str) or not ref.strip()):
-        raise ValueError(&quot;order_ref must be a nonblank string&quot;)
-    return DeliveryDraft(ref, cartons)
-
-known_orders = {&quot;00417&quot;}
-replies = [
-    '{&quot;order_ref&quot;:&quot;00417&quot;,&quot;cartons&quot;:12}',
-    '{&quot;order_ref&quot;:&quot;ORDERNUMBERTOFOLLOW&quot;,&quot;cartons&quot;:8}',
-    '{&quot;cartons&quot;: &quot;UNKNOWN&quot;}',
-]
-for text in replies:
-    result = llmserde.parse_with_report(
-        text, decoder=decode_draft, capture_error_input=False
-    )
-    if result[&quot;status&quot;] == &quot;rejected&quot;:
-        print(result[&quot;error&quot;][&quot;code&quot;])
-        continue
-    draft = result[&quot;value&quot;]
-    if draft.order_ref in known_orders:
-        print(&quot;Confirm&quot;, draft)
-    else:
-        print(&quot;Review order&quot;, draft.order_ref)
-</code></pre>
-
-
-</details>
-
-<p>The report records the decoder’s decision in <code>checks.application_type</code>.
-The app keeps <code>00417</code> as text so the leading zeros survive. This example
-never updates inventory.</p>
-<p><strong>The same JSON can lead to a different decision.</strong> In another run, Qwen
-returned exactly the first reply but hit its token limit. LLMSerde accepted
-the draft again. In the full replay, the app checks how generation ended
-and holds that draft back.</p>
-<p><a href="reproduce.html#replay-an-airllm-receiving-note">Replay all five captured replies →</a>
-· <a href="examples.html#parse-json-inside-a-markdown-code-fence">Try JSON inside a Markdown code fence</a></p>
+<p>By the time a validator sees the object from <code>JSON.parse</code>, Boston is gone.
+LLMSerde reads the original text and rejects the duplicate before it reaches
+your decoder. The <a href="#from-model-arguments-to-an-mcp-tool-call">MCP host</a> sends
+no forecast request.</p>
+<p><strong>Try the three-day forecast</strong> in <a href="getting-started.html#rust-deserialize-and-inspect">Rust</a>,
+<a href="getting-started.html#python-compose-a-runtime-decoder">Python</a> or
+<a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript</a>.
+Each quickstart turns the arguments into <code>ForecastArgs</code>, then shows what
+happens when the model writes <code>"three"</code> instead of <code>3</code> or repeats <code>days</code>.
+The quickstarts run locally and stop before calling a tool.</p>
 <p><strong>Already getting typed objects from your SDK?</strong> That is useful, and not unique
 to LLMSerde. Reach for this parser when you need a repeatable decision about
 supplied text: which candidate was selected, what was normalized, and why a
@@ -239,18 +189,17 @@ implementation. A second implementation can expose a disagreement without
 adopting LLMSerde's runtime. That is the shared layer this project is building.
 <a href="implement.html">Bring your implementation →</a></p>
 <h2 id="from-model-arguments-to-an-mcp-tool-call">From model arguments to an MCP tool call</h2>
-<p>A model proposes <code>{"location":"Boston, MA","days":3}</code> for <code>get_forecast</code>.
-The Rust host converts the arguments to <code>ForecastArgs</code> and sends one
-<code>tools/call</code>. Change <code>days</code> to <code>30</code> and the schema check stops the call.
-The tool accepts forecasts of one to fourteen days.</p>
-<p>The
-<a href="https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host">executable host recipe</a>
-keeps the tool's original <code>inputSchema</code>, not just its provider-facing projection.
-The host checks completion and parsing policy, runs a separate schema check,
-converts to its Rust type, and revalidates the object intended for dispatch
-before sending <code>tools/call</code>.</p>
-<p>Its <a href="valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies"><code>NativeStrict</code> argument profile</a>
-can refuse extraction or normalization that the <a href="use.html#run-the-triage-example">Rust example</a> permits.
+<p>In the <a href="https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host">Rust host recipe</a>,
+the three-day Boston request reaches <code>get_forecast</code> once. The host checks
+that the model finished, parses the arguments with LLMSerde and runs a
+separate schema check. It builds <code>ForecastArgs</code> and checks the serialized
+arguments again before sending <code>tools/call</code>.</p>
+<p><strong>What about a 30-day forecast?</strong> The model proposes
+<code>{"location":"Boston","days":30}</code>. Parsing succeeds. Rust can store <code>30</code>
+in a <code>u8</code>, but the tool accepts only 1 to 14 days. The host rejects
+<code>/days</code> before typed conversion. No tool call goes out.</p>
+<p>The host’s <a href="valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies"><code>NativeStrict</code> argument profile</a>
+can refuse extraction or normalization that the <a href="use.html#run-the-triage-example">general parser</a> permits.
 <strong>The application decides what is acceptable for the job.</strong></p>
 <p><a href="valid-json-is-not-an-accepted-action.html">Follow the checks and replay this case →</a></p>
 <p>This is one offline Rust recipe using <code>rmcp 3.13.0</code> and a synthetic fixture, not a
@@ -362,6 +311,6 @@ MIT OR Apache-2.0. <a href="contract.html">Read the contract →</a> · <a href=
 <p>Local or hosted models: keep your SDK, or choose an optional Rust adapter and client.
 <a href="ecosystem.html#provider-surfaces">Implemented surfaces and their limits →</a>
 · <a href="ecosystem.html#repository-responsibilities">Available components and the proposal →</a>
-· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/f2dfb82f81e926da7971c4e8d63e0133d7d84261/source/index.md">View source ↗</a></p></main>
+· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dc0df4a4b62d9ecd61b4a6ab5017fbd2d88351e1/source/index.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
