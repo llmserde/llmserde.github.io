@@ -4,8 +4,8 @@
 <div>
 <!-- HERO_TITLE -->
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
-<p>Inspect what changed or why a reply was rejected. Try it offline.</p>
-<p class="hero-links"><a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a><a href="#from-model-reply-to-application-code">See it in code ↓</a></p>
+<p>Parse a saved reply offline without an API key.</p>
+<p class="hero-links"><a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a><a href="#value-flow-title">See an example ↓</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
 <p class="eyebrow"><a href="install.html">Install LLMSerde · 0.1.0 →</a></p>
@@ -19,6 +19,20 @@
 <pre><code data-copy="APT installation">sudo apt install llmserde-cli</code></pre></div>
 </div>
 </section>
+
+<figure class="value-flow" aria-labelledby="value-flow-title">
+<figcaption id="value-flow-title"><span>Support ticket</span> “Users can’t sign in.” <a href="#from-model-reply-to-application-code">See the Rust code ↓</a></figcaption>
+<ol class="delivery-flow">
+<li><span class="step-label">01 / Model reply with JSON</span>
+<pre><code>Suggested triage:
+{"kind":"bug","urgent":true,}</code></pre></li>
+<li><span class="step-label">02 / Your Rust value</span>
+<pre><code>Triage { kind: Bug, urgent: true }</code></pre>
+<p><code>Bug</code> is an enum variant. <code>urgent</code> is a boolean.</p></li>
+<li><span class="step-label">03 / Acceptance report</span>
+<p>LLMSerde extracted one object and normalized the trailing comma. No recovery was needed.</p></li>
+</ol>
+</figure>
 
 <table class="surfaces">
 <caption>What you get in each language</caption>
@@ -39,9 +53,8 @@
 
 ## From model reply to application code
 
-You are building an assistant that triages issues like “Users can't sign in.”
-Your model proposes a classification. Your application needs an enum and a
-boolean. Here the reply includes a short introduction and a trailing comma.
+For the sign-in ticket above, the application flags urgent bugs for review.
+The model suggests a classification. The Rust code decides what to do with it.
 
 ```rust
 #[derive(Debug, serde::Deserialize)]
@@ -73,6 +86,7 @@ objects: the default policy refuses to choose. These are different failures,
 with different recorded stages. No model retry is needed to inspect them.
 
 [Run this example and inspect the decisions →](use.html#run-the-triage-example)
+· [Try JSON inside a Markdown code fence](examples.html#parse-json-inside-a-markdown-code-fence)
 
 **Already getting typed objects from your SDK?** That is useful, and not unique
 to LLMSerde. Reach for this parser when you need a repeatable decision about

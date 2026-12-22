@@ -1,4 +1,5 @@
 """Public crawler files must agree with the rendered pages and the pinned contract."""
+import html
 import json
 from pathlib import Path
 import re
@@ -49,6 +50,30 @@ class Discovery(unittest.TestCase):
         self.assertEqual((self.root / f'{build.INDEXNOW_KEY}.txt').read_bytes(),
                          build.INDEXNOW_KEY.encode('ascii'))
 
+    def test_search_metadata_is_specific_and_navigation_uses_the_canonical_home(self):
+        self.assertEqual(set(build.PAGE_METADATA), set(build.PAGES.values()))
+        titles, descriptions = set(), set()
+        for path in self.root.rglob('*.html'):
+            with self.subTest(page=path.name):
+                page = path.read_text(encoding='utf-8')
+                title, = re.findall(r'<title>(.*?)</title>', page)
+                description, = re.findall(r'<meta name="description" content="([^"]+)">', page)
+                self.assertEqual(title.count('LLMSerde'), 1)
+                self.assertNotIn(title, titles)
+                self.assertNotIn(description, descriptions)
+                self.assertNotIn("Explore LLMSerde's application-owned", html.unescape(description))
+                titles.add(title)
+                descriptions.add(description)
+                for prefix in ('property="og:', 'name="twitter:'):
+                    self.assertIn(f'{prefix}title" content="{title}"', page)
+                    self.assertIn(f'{prefix}description" content="{description}"', page)
+                prefix = '' if path.parent == self.root else '../'
+                home = prefix or './'
+                self.assertIn(f'class="brand" href="{home}"', page)
+                self.assertRegex(page, rf'<a href="{re.escape(home)}"(?: aria-current="page")?>Home</a>')
+                self.assertNotIn(f'href="{prefix}index.html"', page)
+        self.assertRegex(self.home, r'<title>LLMSerde[^<]+JSON[^<]+Rust, Python and Node.js</title>')
+
     def test_static_homepage_and_project_entity(self):
         head, body = self.home.split('</head>')
         self.assertIn('<h1', body)
@@ -56,8 +81,9 @@ class Discovery(unittest.TestCase):
         self.assertIn('data-case="competing_actions"', body)
         self.assertIn('<details><summary>View the full acceptance report</summary><pre class="raw-envelope"', body)
         blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', head, re.S)
-        self.assertEqual(len(blocks), 1)
-        data = json.loads(blocks[0])
+        data, website = map(json.loads, blocks)
+        self.assertEqual(website, {'@context': 'https://schema.org', '@type': 'WebSite',
+                                   'name': 'LLMSerde', 'url': 'https://llmserde.org/'})
         self.assertEqual(data['@context'], 'https://schema.org')
         self.assertEqual(data['@type'], 'SoftwareSourceCode')
         self.assertEqual(data['name'], 'LLMSerde')

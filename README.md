@@ -102,7 +102,9 @@ columns and mobile reading order with both current and shared styles. Set
 argument to test a deployment. Run `node tests/verify_home.cjs` to check the
 homepage with and without JavaScript, or pass the deployed homepage URL.
 
-The renderer adds SoftwareSourceCode JSON-LD to the homepage. Every page has
+The renderer adds SoftwareSourceCode and WebSite JSON-LD to the homepage.
+Each published page needs a title and summary in `PAGE_METADATA` in
+`build.py`. These also supply Open Graph and Twitter previews. Every page has
 one canonical URL, which also appears in the sitemap. The signed APT repository
 publishes its own index at `/apt/`. The language quickstarts share
 `/getting-started.html` and use fragment links for navigation. The public
@@ -248,7 +250,7 @@ The snapshot regression test requires an explicit update when that shared
 design is intentionally revised. OpenRADIS is read-only reference material,
 not a checkout, network resource or private repository required by this build.
 
-The homepage's first Markdown heading still supplies its title and anchor;
+The homepage's first Markdown heading supplies the visible headline and anchor.
 `<!-- HERO_TITLE -->` places it inside the two-column hero. The renderer refuses
 a missing or repeated slot. Site-page eyebrows precede the title visually,
 while documentation and RFC text, links and original heading IDs are retained.

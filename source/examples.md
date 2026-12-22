@@ -15,6 +15,23 @@ as the RFCs, not executions in your browser or during the website build.
 
 <!-- FIXTURE_EXPLORER -->
 
+## Parse JSON inside a Markdown code fence
+
+Try a variation of the [support ticket example](use.html#run-the-triage-example).
+Suppose the model wraps the same reply in a Markdown code block.
+
+~~~~text
+```json
+{"kind":"bug","urgent":true,}
+```
+~~~~
+
+With the default Rust parser in 0.1.0, the report records `extract_candidate`
+for the object inside the fence and `syntax_normalization` for the trailing
+comma. Remove that comma and run it again. The same
+`Triage { kind: Bug, urgent: true }` comes back, but the report now records
+only extraction. Neither input needs truncation repair or nested salvage.
+
 ## Reproduce or challenge the result
 
 **Have a reply that broke your application? Make it a small, repeatable case.**

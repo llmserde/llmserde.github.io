@@ -398,29 +398,112 @@ def project_metadata():
                    "https://pypi.org/project/llmserde/", "https://www.npmjs.com/package/llmserde"],
     }
     # Keep JSON valid while preventing an accidental HTML script terminator.
-    payload = json.dumps(data, indent=2).replace("<", r"\u003c")
-    return f'<script type="application/ld+json">{payload}</script>'
+    website = {"@context": "https://schema.org", "@type": "WebSite",
+               "name": "LLMSerde", "url": canonical_url("index.html")}
+    scripts = []
+    for entity in (data, website):
+        payload = json.dumps(entity, indent=2).replace("<", r"\u003c")
+        scripts.append(f'<script type="application/ld+json">{payload}</script>')
+    return "\n".join(scripts)
+
+
+# Keep search and link previews descriptive even when the visible heading
+# is conversational. Each new destination needs its own title and summary.
+PAGE_METADATA = {
+    "index.html": ("LLMSerde – Parse JSON from LLMs in Rust, Python and Node.js", DESCRIPTION),
+    "install.html": (
+        "Install LLMSerde with Cargo, pip, npm or APT",
+        "Install the Rust crates, Python package, Node.js bindings or Debian CLI. Check platform support and try the parser offline."),
+    "getting-started.html": (
+        "Rust, Python and TypeScript quickstarts · LLMSerde",
+        "Parse JSON from an LLM reply into a Rust struct, a Python dataclass or a runtime-checked TypeScript object. Inspect the result in the CLI."),
+    "use.html": (
+        "Parse an LLM reply into a typed object · LLMSerde",
+        "Run the Rust ticket example on captured text. Compare a typed result, a wrong field type and two competing objects without calling a model."),
+    "examples.html": (
+        "LLM JSON parsing examples and rejection reports · LLMSerde",
+        "Compare input text with acceptance reports for clean JSON, normalization, competing objects, duplicate keys and opt-in recovery."),
+    "ecosystem.html": (
+        "Parser, schema tools and provider libraries · LLMSerde",
+        "Choose Rust crates for typed parsing, JSON Schema, provider codecs or HTTP transport. See which APIs Python and Node.js expose."),
+    "provider-contract.html": (
+        "Test one Rust validation rule across five LLM providers · LLMSerde",
+        "Replay synthetic replies through OpenAI, Anthropic, Mistral, Ollama and vLLM adapters. Use the same Rust type, JSON Schema and business rule."),
+    "valid-json-is-not-an-accepted-action.html": (
+        "Validate MCP tool arguments before dispatch in Rust · LLMSerde",
+        "Follow a proposed tool call through JSON parsing, schema validation and a host decision. Run the offline Rust example and replay its checks."),
+    "contract.html": (
+        "LLMSerde parsing contract and acceptance reports",
+        "Read the acceptance-report/0.1 contract, learn what each check establishes and find the RFCs, JSON Schema and reference cases."),
+    "implement.html": (
+        "Test an LLM parser with shared fixtures · LLMSerde",
+        "Implement the acceptance envelope, compare decisions on captured replies and replay provider fixtures against your own decoder."),
+    "compatibility.html": (
+        "LLM provider compatibility matrix · LLMSerde",
+        "Look up codecs and client profiles by provider and endpoint. See which behaviors have fixture, SDK or deployment evidence and what still needs testing."),
+    "support.html": (
+        "Provider support policy and protocol coverage · LLMSerde",
+        "Learn how LLMSerde defines support for provider endpoints, streaming and tool calls, and which deployment checks a new integration needs."),
+    "project.html": (
+        "About LLMSerde and its open source libraries",
+        "Explore the project’s design, licensing and approach to sharing parsing rules across languages while keeping application policy in your code."),
+    "contact.html": (
+        "Contact LLMSerde and report security issues",
+        "Find the project email for questions and contributions, and the private channel for reporting a suspected vulnerability."),
+    "evidence.html": (
+        "Test evidence for LLM parsing and provider support · LLMSerde",
+        "Trace project claims to test results and source revisions. Compare the scope of offline replay, package checks and live provider tests."),
+    "acceptance-evidence.html": (
+        "Acceptance report verification results · LLMSerde",
+        "Inspect the tested revisions, acceptance cases and local Qwen check for version 0.1.0, including the limits of each result."),
+    "architecture.html": (
+        "Rust crate architecture and dependencies · LLMSerde",
+        "Follow the dependency graph from the core parser to typed helpers, schema tools, provider adapters and the optional HTTP client."),
+    "guarantees.html": (
+        "JSON Schema validation and provider constraints · LLMSerde",
+        "Compare the original application schema with its provider projection. See how generation constraints, validation and application rules differ."),
+    "contributing.html": (
+        "Build and test LLMSerde from source",
+        "Set up sibling repositories and build the CLI, Rust libraries and language bindings from source with the correct local dependencies."),
+    "launch.html": (
+        "LLMSerde release status and package verification",
+        "Check release versions, package availability, installation evidence and the provider scope of the initial public release."),
+    "roadmap.html": (
+        "LLMSerde roadmap and integration priorities",
+        "Review what ships in 0.1.0, which integrations are planned and how to contribute examples or evidence for future releases."),
+    "reproduce.html": (
+        "Reproduce LLM parsing and MCP checks · LLMSerde",
+        "Follow the commands to replay captured model replies, the AirLLM receiving example and the Rust MCP host recipe."),
+    "rfcs/index.html": (
+        "LLMSerde RFCs and design decisions",
+        "Browse accepted decisions and draft proposals for typed parsing, acceptance reports, provider protocols, MCP and language bindings."),
+    "rfcs/0000-template.html": (
+        "RFC proposal template for LLMSerde contributors",
+        "Use this template to describe a problem, proposed change, compatibility impact, alternatives and open questions for an LLMSerde RFC."),
+    "rfcs/0001-approximations-are-opt-in.html": (
+        "RFC 0001 · Opt-in approximations and reporting · LLMSerde",
+        "Learn why repairing truncated JSON and salvaging nested values require separate opt-ins, and how the parser reports each operation."),
+    "rfcs/0002-fixtures-come-from-vendors.html": (
+        "RFC 0002 · Provider fixtures from vendor contracts · LLMSerde",
+        "Learn how to source expected provider behavior independently of the adapter being tested and record the origin of each fixture."),
+    "rfcs/0003-launch-scope-and-responses-transport.html": (
+        "RFC 0003 · Native OpenAI Responses transport · LLMSerde",
+        "Review the initial provider scope and the decision to support the OpenAI Responses protocol in the Rust HTTP client and CLI."),
+    "rfcs/0004-acceptance-report.html": (
+        "RFC 0004 · LLMSerde acceptance report specification",
+        "Inspect the acceptance-report/0.1 fields for candidate selection, transformations, checks, rejection and recovery."),
+    "rfcs/0005-mcp-acceptance-boundary.html": (
+        "Draft RFC 0005 · MCP host validation of model output · LLMSerde",
+        "Review a proposed division of responsibility between the parser and the MCP host, with an offline Rust example and open questions."),
+    "rfcs/0006-typed-admission-across-languages.html": (
+        "Draft RFC 0006 · A proposed C ABI for LLMSerde",
+        "Review the proposal for sharing parsing decisions across languages, its constraints and the feedback needed from potential binding authors."),
+}
 
 
 def render(source, destination):
     text = read_source(source).decode("utf-8")
-    title = text.splitlines()[0].removeprefix("# ")
-    page_title = "LLMSerde — Your model speaks text. Your application speaks types." if destination == "index.html" else title + " · LLMSerde"
-    descriptions = {
-        "install.html": "Install LLMSerde with npm, pip, Cargo or APT. Parse a sample reply locally and inspect the CLI report without an API key.",
-        "index.html": DESCRIPTION,
-        "getting-started.html": "Parse model-proposed JSON arguments into your own application objects. Runnable Rust, Python and TypeScript examples, with explicit runtime checks.",
-        "examples.html": "See why model text becomes a value or a rejection. Inspect complete reference reports for normalization, competing candidates, duplicate keys and recovery.",
-        "ecosystem.html": "Use the parser without the client, the codecs without the parser, or the test cases without either. Find each LLMSerde repository's job, API and limits.",
-        "compatibility.html": "Find the evidence for your provider and protocol. Inspect an offline fixture, a pinned SDK replay or an identified deployment, and contribute a result.",
-        "provider-contract.html": "Change the provider. Keep your application contract. Run one original schema, Rust type and acceptance function through five adapters, offline; inspect the limits.",
-        "valid-json-is-not-an-accepted-action.html": "Follow an MCP tool proposal through original-schema validation, typed conversion and the host's dispatch decision. Replay the checks offline.",
-        "rfcs/index.html": "The decisions behind the LLMSerde API: application types, parsing policy, inspectable reports and proposals for MCP and more language bindings.",
-        "use.html": "Try one captured reply, without another model call. See an application object, recorded normalization and explained rejection; choose Rust, Python or TypeScript.",
-        "contract.html": "A reading map of the LLMSerde contract: the standards it relies on, the definitions it adds, the proposals still open, and the exact artifact set.",
-        "implement.html": "For implementers: replay the acceptance envelopes, the provider corpus and the boundary suite against your own code, or produce the envelope from another parser.",
-    }
-    description = descriptions.get(destination, f"{title}. Explore LLMSerde's application-owned parsing boundary, documented behavior and reproducible checks.")
+    page_title, description = PAGE_METADATA[destination]
     extensions = ["fenced_code", "tables", "toc"]
     install = destination == "install.html"
     if install:
@@ -434,8 +517,7 @@ def render(source, destination):
             raise ValueError('homepage needs one title and one HERO_TITLE slot')
         content = content[title_match.end():].replace('<!-- HERO_TITLE -->', title_match[1])
     else:
-        # Site-owned pages put their title first for metadata extraction.
-        # Visually, the field-guide eyebrow precedes it, as on core pages.
+        # Show the eyebrow before the heading, as on core pages.
         content = re.sub(r'^(<h1\b[^>]*>.*?</h1>)\s*(<p class="eyebrow">.*?</p>)',
                          r'\2\1', content, count=1, flags=re.S)
     def heading(match):
@@ -501,7 +583,12 @@ def render(source, destination):
     if install or destination == "index.html":
         script += '<script src="copy.js" defer></script>'
     canonical = html.escape(canonical_url(destination), quote=True)
-    nav = "\n".join(f'<a href="{prefix}{url}"' + (' aria-current="page"' if url == destination else '') + f'>{label}</a>' for label, url in NAV)
+    home = prefix or "./"
+    nav = "\n".join(
+        f'<a href="{home if url == "index.html" else prefix + url}"'
+        + (' aria-current="page"' if url == destination else '') + f'>{label}</a>'
+        for label, url in NAV
+    )
     if source in SITE_PAGES:
         source_url = (f"https://github.com/{SITE_REPOSITORY}/blob/{site_head()}/"
                        f"source/{PurePosixPath(source).name}")
@@ -525,7 +612,7 @@ def render(source, destination):
 <link rel="icon" href="{prefix}favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="{prefix}style.css?v={css_version}">{script}</head>
 <body{body_class}><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
-<a class="brand" href="{prefix}index.html"><span class="brand-mark"><img src="{prefix}logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
+<a class="brand" href="{home}"><span class="brand-mark"><img src="{prefix}logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
 <span class="edition">A field guide to model output</span>
 {PROJECT_LINKS}
 </header>
@@ -559,6 +646,8 @@ def check_links():
             if parts.scheme or parts.netloc:
                 continue
             target = (path.parent / unquote(parts.path)).resolve() if parts.path else path
+            if parts.path.endswith("/"):
+                target = (target / "index.html").resolve()
             if not target.is_relative_to(OUT) or not target.is_file():
                 raise ValueError(f"{path}: broken local link {link}")
             if parts.fragment and target in pages and unquote(parts.fragment) not in pages[target].ids:

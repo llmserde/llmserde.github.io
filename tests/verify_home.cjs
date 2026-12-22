@@ -19,6 +19,8 @@ async function main() {
       const buttons = page.locator('.quick-install button');
       assert.equal(await codes.count(), 4);
       assert.equal(await buttons.count(), javaScriptEnabled ? 4 : 0);
+      assert.equal(await page.locator('.value-flow li').count(), 3);
+      assert.ok(await page.locator('.value-flow').isVisible());
       assert.ok(await page.locator('[data-case="competing_actions"] .returned-value').isVisible());
       const envelope = page.locator('.raw-envelope');
       assert.ok(await envelope.isHidden());
@@ -28,11 +30,15 @@ async function main() {
         await page.setViewportSize({ width, height });
         const layout = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - innerWidth,
+          exampleEnd: document.querySelector('.value-flow li:last-child').getBoundingClientRect().bottom + scrollY,
+          exampleOverflow: Array.from(document.querySelectorAll('.value-flow pre')).some(pre => pre.scrollWidth > pre.clientWidth),
           commands: Array.from(document.querySelectorAll('.quick-install pre'), pre => ({
             end: pre.getBoundingClientRect().bottom + scrollY, overflow: pre.scrollWidth - pre.clientWidth
           }))
         }));
         assert.equal(layout.overflow, 0, JSON.stringify({ width, layout }));
+        assert.equal(layout.exampleOverflow, false);
+        if (width >= 1024) assert.ok(layout.exampleEnd <= height, JSON.stringify({ width, layout }));
         for (const command of layout.commands) assert.equal(command.overflow, 0, String(width));
         const firstScreen = layout.commands.filter(c => c.end <= height).length;
         assert.ok(firstScreen >= (width >= 1024 ? 4 : 1), JSON.stringify({ width, layout }));

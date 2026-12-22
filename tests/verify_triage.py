@@ -52,6 +52,7 @@ CONTROLS = r'''
     assert!(serde_json::from_str::<Triage>(reply).is_err());
 
     let normalized = llmserde_typed::from_llm_with_report::<Triage>(reply, Default::default())?;
+    assert_eq!(format!("{:?}", normalized.value), "Triage { kind: Bug, urgent: true }");
     assert!(matches!(normalized.value.kind, IssueKind::Bug) && normalized.value.urgent);
     assert_eq!(normalized.report.disposition, "accepted");
     assert_eq!(normalized.report.checks["original_syntax"], "failed");
@@ -66,6 +67,18 @@ CONTROLS = r'''
     assert_eq!(operations.len(), 2);
     assert_eq!(operations[0]["code"], "extract_candidate");
     assert_eq!(operations[1]["code"], "syntax_normalization");
+    for (json, count) in [(clean, 1), (r#"{"kind":"bug","urgent":true,}"#, 2)] {
+        let fenced = format!("```json\n{json}\n```");
+        let result = llmserde_typed::from_llm_with_report::<Triage>(&fenced, Default::default())?;
+        assert!(matches!(result.value.kind, IssueKind::Bug) && result.value.urgent);
+        let steps = result.report.transformations["operations"].as_array().unwrap();
+        assert_eq!(steps.len(), count);
+        for i in 0..count {
+            assert_eq!(steps[i]["code"], operations[i]["code"]);
+        }
+        assert_eq!(result.report.outcome["was_repaired"], false);
+        assert_eq!(result.report.outcome["was_salvaged"], false);
+    }
     for operation in operations {
         let span = operation["input_span"].as_array().unwrap();
         let start = span[0].as_u64().unwrap() as usize;

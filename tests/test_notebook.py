@@ -81,7 +81,7 @@ class Notebook(unittest.TestCase):
         self.assertIn("Keep your SDK", rendered)
         self.assertIn('href="valid-json-is-not-an-accepted-action.html"', rendered)
         self.assertEqual(re.findall(r'<script[^>]*>', rendered),
-                         ['<script type="application/ld+json">', '<script src="copy.js" defer>'])
+                         ['<script type="application/ld+json">'] * 2 + ['<script src="copy.js" defer>'])
         self.assertLess(rendered.index('Rejection · no value returned'), rendered.index('<details'))
         self.assertRegex(rendered, r'(?s)<details><summary>[^<]+</summary><pre class="raw-envelope".*?</details>')
 
@@ -318,7 +318,9 @@ class Notebook(unittest.TestCase):
 
     def test_binding_validation_is_separate_from_report_evidence(self):
         contract = build.render('site/contract.md', 'contract.html')
-        reference = build.render('docs/INTEGRATION-REFERENCE.md', 'integration-reference.html')
+        # This source-only reference has no published page or search metadata.
+        with patch.dict(build.PAGE_METADATA, {'integration-reference.html': ('Integration reference', '')}):
+            reference = build.render('docs/INTEGRATION-REFERENCE.md', 'integration-reference.html')
         self.assertIn('checks.schema: not_run', contract)
         self.assertIn('convenience API without a report', contract)
         self.assertIn('id="python-and-node-entry-points"', reference)

@@ -63,6 +63,18 @@ class FieldGuideLayout(unittest.TestCase):
         self.assertIn('id="main" class="home-page"', page)
         self.assertNotIn('<!-- HERO_TITLE -->', page)
 
+    def test_home_triage_stays_between_install_and_language_table(self):
+        source = build.read_source('site/index.md').decode()
+        page = build.render('site/index.md', 'index.html')
+        figure = re.search(r'<figure class="value-flow".*?</figure>', page, re.S)[0]
+        self.assertLess(page.index('sudo apt install llmserde-cli'), page.index(figure))
+        self.assertLess(page.index(figure), page.index('class="surfaces"'))
+        reply = re.search(r'let reply = r#"(.*?)"#;', source, re.S)[1]
+        self.assertEqual(re.findall(r'<pre tabindex="0"><code>(.*?)</code></pre>', figure, re.S),
+                         [reply, 'Triage { kind: Bug, urgent: true }'])
+        self.assertIn('normalized the trailing comma', figure)
+        self.assertIn('No recovery was needed.', figure)
+
     def test_project_links_logo_and_install_work_at_both_depths(self):
         logo = 'logo-llmserde.jpg'
         self.assertIn(logo, build.COPIED_ASSETS)
