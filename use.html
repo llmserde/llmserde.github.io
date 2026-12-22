@@ -1,29 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your objects. · LLMSerde</title>
-<meta name="description" content="Try one captured reply, without another model call. See an application object, recorded normalization and explained rejection; choose Rust, Python or TypeScript.">
+<title>Parse an LLM reply into a typed object · LLMSerde</title>
+<meta name="description" content="Run the Rust ticket example on captured text. Compare a typed result, a wrong field type and two competing objects without calling a model.">
 <link rel="canonical" href="https://llmserde.org/use.html">
 <meta property="og:site_name" content="LLMSerde"><meta property="og:url" content="https://llmserde.org/use.html">
-<meta property="og:type" content="website"><meta property="og:title" content="Your objects. · LLMSerde">
-<meta property="og:description" content="Try one captured reply, without another model call. See an application object, recorded normalization and explained rejection; choose Rust, Python or TypeScript.">
+<meta property="og:type" content="website"><meta property="og:title" content="Parse an LLM reply into a typed object · LLMSerde">
+<meta property="og:description" content="Run the Rust ticket example on captured text. Compare a typed result, a wrong field type and two competing objects without calling a model.">
 <meta property="og:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1408"><meta property="og:image:height" content="768">
 <meta property="og:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Your objects. · LLMSerde">
-<meta name="twitter:description" content="Try one captured reply, without another model call. See an application object, recorded normalization and explained rejection; choose Rust, Python or TypeScript."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Parse an LLM reply into a typed object · LLMSerde">
+<meta name="twitter:description" content="Run the Rust ticket example on captured text. Compare a typed result, a wrong field type and two competing objects without calling a model."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=a604fc4945385685"></head>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=793a2e7bbf133a08"></head>
 <body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
-<a class="brand" href="index.html"><span class="brand-mark"><img src="logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
+<a class="brand" href="./"><span class="brand-mark"><img src="logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
 <span class="edition">A field guide to model output</span>
 <span class="project-links">
 <a href="https://github.com/llmserde" aria-label="LLMSerde on GitHub" title="GitHub"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
 <a href="https://llmserde.substack.com/" aria-label="LLMSerde on Substack" title="Substack"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg></a>
 </span>
 </header>
-<nav class="site-nav" aria-label="Site"><a href="index.html">Home</a>
+<nav class="site-nav" aria-label="Site"><a href="./">Home</a>
 <a href="install.html">Install</a>
 <a href="use.html" aria-current="page">Use</a>
 <a href="ecosystem.html">Integrate</a>
@@ -327,6 +327,6 @@ that does not establish another tool's result on the same reply.</p>
 
 <p>Overlap is expected, and this is not a ranking. You can parse text with
 LLMSerde and keep validating with the tools you already use.</p>
-<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/03a085855e99e0409b8d9a72d255e25682b1b803/source/use.md">View source ↗</a></p></main>
+<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/a22e406e6d1110ece61cc139b18ff1defb5ff6a8/source/use.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
