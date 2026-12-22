@@ -1,7 +1,6 @@
 """The shared field-guide design is a local snapshot, not a sibling build input."""
 import hashlib
 import html
-import json
 import re
 import unittest
 from unittest.mock import patch
@@ -64,20 +63,17 @@ class FieldGuideLayout(unittest.TestCase):
         self.assertIn('id="main" class="home-page"', page)
         self.assertNotIn('<!-- HERO_TITLE -->', page)
 
-    def test_receiving_note_stays_between_install_and_language_table(self):
-        capture = json.loads(build.read_source('examples/airllm_receiving/capture.json'))
-        case = next(c for c in capture['cases'] if c['id'] == 'with-order')
+    def test_forecast_stays_between_install_and_language_table(self):
         page = build.render('site/index.md', 'index.html')
         figure = re.search(r'<figure class="value-flow".*?</figure>', page, re.S)[0]
         self.assertLess(page.index('sudo apt install llmserde-cli'), page.index(figure))
         self.assertLess(page.index(figure), page.index('class="surfaces"'))
-        self.assertIn(case['note'], figure)
-        self.assertIn(capture['model'].split('/')[-1], figure)
-        reply, draft = re.findall(r'<pre tabindex="0"><code>(.*?)</code></pre>', figure, re.S)
-        self.assertEqual(reply, case['text'])
-        self.assertEqual(''.join(draft.split()), "DeliveryDraft(order_ref='00417',cartons=12)")
-        self.assertIn('for a clerk to confirm', figure)
-        self.assertIn('application_type</code> passed', figure)
+        self.assertIn('weather in Boston for the next three days', figure)
+        raw, args, call = re.findall(r'<pre tabindex="0"><code>(.*?)</code></pre>', figure, re.S)
+        self.assertEqual(raw, '{"location":"Boston, MA","days":3}')
+        self.assertEqual(' '.join(args.split()), 'ForecastArgs { location: "Boston, MA", days: 3 }')
+        self.assertEqual(call, 'tools/call → get_forecast')
+        self.assertIn('duplicate_key', figure)
         self.assertEqual(page.count('<div'), page.count('</div>'))
 
     def test_project_links_logo_and_install_work_at_both_depths(self):

@@ -1,5 +1,4 @@
 """Contract-backed presentation and navigation; no parser execution claims."""
-import ast
 import copy
 import html
 from html.parser import HTMLParser
@@ -73,7 +72,6 @@ class Notebook(unittest.TestCase):
         self.assertNotRegex(rendered, r'<details\b[^>]*\bopen\b')
         self.assertLess(rendered.index('id="start-with-your-language"'),
                         rendered.index('data-case="competing_actions"'))
-        self.assertIn("Try the Rust example with Cargo", rendered)
         self.assertNotIn("public release planned for 1 October 2026", rendered)
         self.assertNotIn("Release status and outstanding checks", rendered)
         self.assertNotIn("Until registry installation is verified", rendered)
@@ -92,14 +90,14 @@ class Notebook(unittest.TestCase):
         self.assertIn("Your model speaks text", rendered)
         self.assertIn("Your application speaks types", rendered)
         self.assertLess(rendered.index('id="from-model-reply-to-application-code"'),
-                        rendered.index("class DeliveryDraft"))
-        self.assertLess(rendered.index("class DeliveryDraft"),
+                        rendered.index("JSON.parse(raw)"))
+        self.assertLess(rendered.index("JSON.parse(raw)"),
                         rendered.index('id="start-with-your-language"'))
-        lead, recipe = rendered.split('id="from-model-arguments-to-an-mcp-tool-call"')
-        self.assertNotIn("ForecastArgs", lead)
-        self.assertIn("Boston, MA", recipe)
+        recipe = rendered.split('id="from-model-arguments-to-an-mcp-tool-call"')[1]
         self.assertIn("ForecastArgs", recipe)
         self.assertIn("get_forecast", recipe)
+        self.assertIn('{"location":"Boston","days":30}', html.unescape(recipe))
+        self.assertIn('1 to 14 days', recipe)
         self.assertIn("not shipped", rendered)
         self.assertRegex(rendered, r"runtime\s+validation in their own languages")
         self.assertIn("not a shipped MCP adapter", rendered)
@@ -115,27 +113,21 @@ class Notebook(unittest.TestCase):
         self.assertIn("-- --exact", article)
         self.assertRegex(article, r"does not\s+automatically intercept calls")
 
-    def test_homepage_replays_the_three_completed_captures(self):
-        source = build.read_source("site/index.md").decode()
-        program = re.search(r"```python\n(.*?)\n```", source, re.S)[1]
-        blocks = Blocks(build.render("site/index.md", "index.html")).blocks
-        self.assertIn(program, [text.rstrip() for _, text in blocks])
-        capture = json.loads(build.read_source("examples/airllm_receiving/capture.json"))
-        cases = {case["id"]: case for case in capture["cases"]}
-        self.assertIn(cases["missing-order"]["note"], source)
-        self.assertEqual(cases["with-order"]["text"], cases["json-at-limit"]["text"])
-        code = ast.parse(program)
-        replies = next(stmt.value for stmt in code.body if isinstance(stmt, ast.Assign)
-                       and stmt.targets[0].id == "replies")
-        self.assertEqual(ast.literal_eval(replies), [cases[name]["text"] for name in
-                         ("with-order", "missing-order", "missing-quantity")])
-        replay = ast.parse(build.read_source("examples/airllm_receiving/replay.py"))
-
-        def definition(tree, name):
-            return ast.dump(next(n for n in tree.body if getattr(n, "name", None) == name))
-
-        for name in ("DeliveryDraft", "decode_draft"):
-            self.assertEqual(definition(code, name), definition(replay, name))
+    def test_forecast_matches_each_linked_language_quickstart(self):
+        page = build.render("site/index.md", "index.html")
+        hero = page.split('</section>', 1)[0]
+        guide = build.read_source("docs/GETTING_STARTED.md").decode()
+        raw = re.search(r'<figure class="value-flow".*?<code>(.*?)</code>', page, re.S)[1]
+        for lang, anchor in (("rust", "rust-deserialize-and-inspect"),
+                             ("python", "python-compose-a-runtime-decoder"),
+                             ("typescript", "typescript-infer-from-runtime-validation")):
+            with self.subTest(lang=lang):
+                self.assertIn(f'href="getting-started.html#{anchor}"', hero)
+                program = re.search(r"```" + lang + r"\n(.*?)\n```", guide, re.S)[1]
+                for fragment in (raw, "ForecastArgs", '"days":"three"', '"days":3,"days":30'):
+                    self.assertIn(fragment, program)
+        from verify_triage import block
+        self.assertIn(block("index.md", "javascript"), [text.rstrip() for _, text in Blocks(page).blocks])
 
     def test_rust_walkthrough_checks_the_accepted_value(self):
         use = build.read_source("site/use.md").decode()
@@ -154,8 +146,8 @@ class Notebook(unittest.TestCase):
                     'https://docs.pydantic.dev/latest/concepts/models/',
                     'https://python.useinstructor.com/architecture/'):
             self.assertIn(f'href="{url}"', page)
-        self.assertIn('you whether an order exists', page)
-        self.assertIn('checks.application_type', page)
+        self.assertIn('rejects the duplicate before it reaches', page)
+        self.assertIn('checks.schema: not_run', page)
         self.assertRegex(page, r'If your SDK has already decoded the reply, validate that object\s+directly')
         self.assertIn('use.html#run-the-triage-example', page)
         use = build.Links(build.render('site/use.md', 'use.html'))

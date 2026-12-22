@@ -4,8 +4,8 @@
 <div>
 <!-- HERO_TITLE -->
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
-<p>Parse a saved reply offline without an API key.</p>
-<p class="hero-links"><a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a><a href="#value-flow-title">See a delivery note ↓</a></p>
+<p>Try the forecast example offline without an API key.</p>
+<p class="hero-links"><a href="getting-started.html#rust-deserialize-and-inspect">Rust →</a><a href="getting-started.html#python-compose-a-runtime-decoder">Python →</a><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript →</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
 <p class="eyebrow"><a href="install.html">Install LLMSerde · 0.1.0 →</a></p>
@@ -21,18 +21,19 @@
 </section>
 
 <figure class="value-flow" aria-labelledby="value-flow-title">
-<figcaption id="value-flow-title"><span>Delivery note</span> “The 12 cartons for order 00417 arrived this morning.” <a href="reproduce.html#replay-an-airllm-receiving-note">Replay the experiment →</a></figcaption>
+<figcaption id="value-flow-title"><span>You ask</span> “What’s the weather in Boston for the next three days?” <a href="#from-model-arguments-to-an-mcp-tool-call">Follow the MCP call ↓</a></figcaption>
 <ol class="delivery-flow">
-<li><span class="step-label">01 / Qwen3-4B reply</span>
-<pre><code>{"order_ref":"00417","cartons":12}</code></pre></li>
-<li><span class="step-label">02 / LLMSerde + your decoder</span>
-<pre><code>DeliveryDraft(order_ref='00417',
-              cartons=12)</code></pre>
-<p>Report · <code>application_type</code> passed</p></li>
-<li><span class="step-label">03 / Receiving desk</span>
-<p>The app finds order <code>00417</code> and fills in 12 cartons for a clerk to confirm.</p></li>
+<li><span class="step-label">01 / Model proposes arguments</span>
+<pre><code>{"location":"Boston, MA","days":3}</code></pre></li>
+<li><span class="step-label">02 / LLMSerde + Serde</span>
+<pre><code>ForecastArgs {
+  location: "Boston, MA", days: 3
+}</code></pre></li>
+<li><span class="step-label">03 / Your app calls the tool</span>
+<pre><code>tools/call → get_forecast</code></pre>
+<p>Boston, MA · 3 days</p></li>
 </ol>
-<p><a href="#from-model-reply-to-application-code">What if Qwen invents an order number? ↓</a></p>
+<p><a href="#from-model-reply-to-application-code">Boston or Rome?</a> If the model sets <code>location</code> twice, LLMSerde reports <code>duplicate_key</code> and the app skips the call.</p>
 </figure>
 
 <table class="surfaces">
@@ -54,86 +55,32 @@
 
 ## From model reply to application code
 
-**The next note left out the order number.**
+**Which city would your app look up?** In a second example, the model
+supplies `location` twice. Try the raw arguments in [Node.js](install.html#nodejs-and-npm).
 
-> Eight cartons came on the afternoon truck. Order number to follow.
+```javascript
+import { parseWithReport } from 'llmserde/report.js'
 
-The model returned `{"order_ref":"ORDERNUMBERTOFOLLOW","cartons":8}`.
-The decoder accepts the string. The warehouse app looks it up, finds no
-matching order and sends the draft for review. **A type check cannot tell
-you whether an order exists.**
+const raw = '{"location":"Boston","location":"Rome","days":2}'
+console.log(JSON.parse(raw).location)  // Rome
 
-For a third note, the model returned `{"cartons": "UNKNOWN"}`. This time the
-decoder requires a positive integer, so LLMSerde reports
-`application_type_rejected` and returns no draft.
-
-The notes are fictional. These three replies came from a local Qwen3-4B run.
-With just order `00417` in the register, the program prints these results.
-
-```text
-Confirm DeliveryDraft(order_ref='00417', cartons=12)
-Review order ORDERNUMBERTOFOLLOW
-application_type_rejected
+const result = parseWithReport(raw)
+if (result.status === 'rejected') {
+  console.log(result.error.code)  // duplicate_key
+}
 ```
 
-[Install the Python binding](install.html#python) to try the same replies offline.
+By the time a validator sees the object from `JSON.parse`, Boston is gone.
+LLMSerde reads the original text and rejects the duplicate before it reaches
+your decoder. The [MCP host](#from-model-arguments-to-an-mcp-tool-call) sends
+no forecast request.
 
-<details>
-<summary>Show the Python example</summary>
-
-```python
-from dataclasses import dataclass
-import llmserde
-
-@dataclass(frozen=True)
-class DeliveryDraft:
-    order_ref: str | None
-    cartons: int
-
-def decode_draft(value):
-    if not isinstance(value, dict) or value.keys() - {"order_ref", "cartons"}:
-        raise ValueError("expected a receiving draft")
-    cartons = value.get("cartons")
-    if type(cartons) is not int or cartons < 1:
-        raise ValueError("cartons must be a positive integer")
-    ref = value.get("order_ref")
-    if ref is not None and (not isinstance(ref, str) or not ref.strip()):
-        raise ValueError("order_ref must be a nonblank string")
-    return DeliveryDraft(ref, cartons)
-
-known_orders = {"00417"}
-replies = [
-    '{"order_ref":"00417","cartons":12}',
-    '{"order_ref":"ORDERNUMBERTOFOLLOW","cartons":8}',
-    '{"cartons": "UNKNOWN"}',
-]
-for text in replies:
-    result = llmserde.parse_with_report(
-        text, decoder=decode_draft, capture_error_input=False
-    )
-    if result["status"] == "rejected":
-        print(result["error"]["code"])
-        continue
-    draft = result["value"]
-    if draft.order_ref in known_orders:
-        print("Confirm", draft)
-    else:
-        print("Review order", draft.order_ref)
-```
-
-</details>
-
-The report records the decoder’s decision in `checks.application_type`.
-The app keeps `00417` as text so the leading zeros survive. This example
-never updates inventory.
-
-**The same JSON can lead to a different decision.** In another run, Qwen
-returned exactly the first reply but hit its token limit. LLMSerde accepted
-the draft again. In the full replay, the app checks how generation ended
-and holds that draft back.
-
-[Replay all five captured replies →](reproduce.html#replay-an-airllm-receiving-note)
-· [Try JSON inside a Markdown code fence](examples.html#parse-json-inside-a-markdown-code-fence)
+**Try the three-day forecast** in [Rust](getting-started.html#rust-deserialize-and-inspect),
+[Python](getting-started.html#python-compose-a-runtime-decoder) or
+[TypeScript](getting-started.html#typescript-infer-from-runtime-validation).
+Each quickstart turns the arguments into `ForecastArgs`, then shows what
+happens when the model writes `"three"` instead of `3` or repeats `days`.
+The quickstarts run locally and stop before calling a tool.
 
 **Already getting typed objects from your SDK?** That is useful, and not unique
 to LLMSerde. Reach for this parser when you need a repeatable decision about
@@ -199,20 +146,19 @@ adopting LLMSerde's runtime. That is the shared layer this project is building.
 
 ## From model arguments to an MCP tool call
 
-A model proposes `{"location":"Boston, MA","days":3}` for `get_forecast`.
-The Rust host converts the arguments to `ForecastArgs` and sends one
-`tools/call`. Change `days` to `30` and the schema check stops the call.
-The tool accepts forecasts of one to fourteen days.
+In the [Rust host recipe](https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host),
+the three-day Boston request reaches `get_forecast` once. The host checks
+that the model finished, parses the arguments with LLMSerde and runs a
+separate schema check. It builds `ForecastArgs` and checks the serialized
+arguments again before sending `tools/call`.
 
-The
-[executable host recipe](https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host)
-keeps the tool's original `inputSchema`, not just its provider-facing projection.
-The host checks completion and parsing policy, runs a separate schema check,
-converts to its Rust type, and revalidates the object intended for dispatch
-before sending `tools/call`.
+**What about a 30-day forecast?** The model proposes
+`{"location":"Boston","days":30}`. Parsing succeeds. Rust can store `30`
+in a `u8`, but the tool accepts only 1 to 14 days. The host rejects
+`/days` before typed conversion. No tool call goes out.
 
-Its [`NativeStrict` argument profile](valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies)
-can refuse extraction or normalization that the [Rust example](use.html#run-the-triage-example) permits.
+The host’s [`NativeStrict` argument profile](valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies)
+can refuse extraction or normalization that the [general parser](use.html#run-the-triage-example) permits.
 **The application decides what is acceptable for the job.**
 
 [Follow the checks and replay this case →](valid-json-is-not-an-accepted-action.html)

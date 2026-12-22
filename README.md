@@ -135,14 +135,15 @@ the diff. Running the same command without `--write` checks it against the
 provider Git object selected by core's release manifest. The website build
 reads only the committed core page and requires no provider checkout or network.
 
-The homepage follows installation with recorded replies from the Qwen3-4B
-receiving experiment. The tests compare the three completed replies and the
-Python decoder against the core capture and replay. With llmserde 0.1.0
-installed, run `python tests/verify_receiving.py` to execute the homepage
-example offline and check its printed results. The application looks up
-order references separately. The complete five-case replay also checks the
-generation stop reason. Readers can expand the later ambiguity example for
-the full acceptance report.
+The homepage follows installation with the Boston forecast example shared by
+the Rust, Python and TypeScript quickstarts. In the full Rust MCP host recipe,
+the first fixture dispatches once. The duplicate-location fixture stops at
+parsing. The thirty-day fixture stops at the original schema. The three
+quickstarts exercise the parser and language types without calling a tool.
+Run `python3 tests/verify_forecast.py --node-project /path/to/project` with
+Node 24 and a project containing llmserde 0.1.0 to check the JavaScript
+example offline. Pass `--client /path/to/llmserde-client` to also compare
+the three inputs with the pinned recipe in a local Git clone.
 
 The standalone Rust walkthrough in `source/use.md` demonstrates issue triage.
 Its program asserts the accepted conversion, a type refusal and an ambiguity
@@ -173,10 +174,8 @@ manifest, program and contrasting inputs offline. Its temporary
 consumers and execution record stay under `/tmp`; none is a website build input,
 anonymous GitHub-access check or registry-install claim.
 
-The existing MCP forecast recipe stays in the detailed integration article;
-its accepted/schema-refusal fixtures and the per-language tool-argument
-quickstarts remain unchanged. Native language checks differ. The parser report
-does not run JSON Schema validation; the host owns additional checks and dispatch.
+The integration article links to the executable MCP recipe. Use the
+recipe's offline tests to verify the dispatch and refusal outcomes.
 
 The ecosystem page starts with all eight implementation/distribution repositories
 and the job each owns, not a featured vendor. Parsing, schema projection,

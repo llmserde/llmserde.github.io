@@ -21,12 +21,8 @@ async function main() {
       assert.equal(await buttons.count(), javaScriptEnabled ? 4 : 0);
       assert.equal(await page.locator('.value-flow li').count(), 3);
       assert.ok(await page.locator('.value-flow').isVisible());
-      assert.match(await page.locator('.value-flow').textContent(), /00417.*cartons/s);
-      const sample = page.locator('details .language-python');
-      assert.ok(await sample.isHidden());
-      await page.locator('details:has(.language-python) > summary').click();
-      assert.ok(await sample.isVisible());
-      assert.match(await sample.textContent(), /llmserde\.parse_with_report/);
+      assert.match(await page.locator('.value-flow').textContent(), /Boston.*ForecastArgs.*get_forecast/s);
+      assert.match(await page.locator('.language-javascript').textContent(), /parseWithReport\(raw\)/);
       assert.ok(await page.locator('[data-case="competing_actions"] .returned-value').isVisible());
       const envelope = page.locator('.raw-envelope');
       assert.ok(await envelope.isHidden());
@@ -36,7 +32,7 @@ async function main() {
         await page.setViewportSize({ width, height });
         const layout = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - innerWidth,
-          exampleEnd: document.querySelector('.value-flow li:last-child').getBoundingClientRect().bottom + scrollY,
+          exampleEnd: document.querySelector('.value-flow ol').getBoundingClientRect().bottom + scrollY,
           exampleOverflow: Array.from(document.querySelectorAll('.value-flow pre')).some(pre => pre.scrollWidth > pre.clientWidth),
           commands: Array.from(document.querySelectorAll('.quick-install pre'), pre => ({
             end: pre.getBoundingClientRect().bottom + scrollY, overflow: pre.scrollWidth - pre.clientWidth
