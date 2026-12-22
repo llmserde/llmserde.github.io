@@ -84,8 +84,8 @@ EYEBROWS = {
     "launch.html": "Project / Release",
     "contributing.html": "Project / Contributor setup",
 }
-COPIED_ASSETS = ("style.css", "copy.js", "favicon.svg", "social-preview.png", "logo-llmserde.jpg",
-                 "llms.txt", "llms-full.txt")
+COPIED_ASSETS = ("style.css", "copy.js", "favicon.svg", "logo-llmserde.jpg",
+                 "llms.txt", "llms-full.txt", "demo.css", "demo.js", "parser.wasm")
 CORE_ASSETS = ("LICENSE-MIT", "LICENSE-APACHE")
 
 # Local SVG paths from Simple Icons 16.0.0 (CC0). No third-party requests.
@@ -501,8 +501,25 @@ PAGE_METADATA = {
 }
 
 
+def demo_data():
+    """Package the pinned core fixtures without computing results in the demo."""
+    cases, expected, _ = contract_data()
+    payload = {"cases": list(cases.values()), "expected": expected}
+    return (json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode()
+
+
+def demo_markup(text):
+    # The static and interactive views share one recorded CLI result.
+    record = json.loads(read_source("site/batch-example.json"))
+    result = json.dumps(record["result"], indent=2)
+    return (text.replace("<!-- DEMO_RESULT -->", html.escape(result, quote=False))
+            .replace("<!-- BATCH_RESULT -->", json.dumps(record, indent=2)))
+
+
 def render(source, destination):
     text = read_source(source).decode("utf-8")
+    if destination == "index.html":
+        text = demo_markup(text)
     page_title, description = PAGE_METADATA[destination]
     extensions = ["fenced_code", "tables", "toc"]
     install = destination == "install.html"
@@ -585,6 +602,13 @@ def render(source, destination):
         main_class = ' class="install-page"'
     if install or destination == "index.html":
         script += '<script src="copy.js" defer></script>'
+    if destination == "index.html":
+        css = hashlib.sha256((SOURCE / "demo.css").read_bytes()).hexdigest()[:16]
+        js = hashlib.sha256((SOURCE / "demo.js").read_bytes()).hexdigest()[:16]
+        wasm = hashlib.sha256((SOURCE / "parser.wasm").read_bytes()).hexdigest()
+        cases = hashlib.sha256(demo_data()).hexdigest()
+        script += (f'<link rel="stylesheet" href="demo.css?v={css}">'
+                   f'<script src="demo.js?v={js}" data-wasm="{wasm}" data-cases="{cases}" defer></script>')
     canonical = html.escape(canonical_url(destination), quote=True)
     home = prefix or "./"
     nav = "\n".join(
@@ -665,6 +689,7 @@ def build():
         target = OUT / destination
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(render(source, destination), encoding="utf-8")
+    (OUT / "demo-data.json").write_bytes(demo_data())
     for name in COPIED_ASSETS:
         shutil.copyfile(SOURCE / name, OUT / name)
     for name in CORE_ASSETS:

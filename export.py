@@ -17,21 +17,22 @@ REPOSITORY = 'llmserde/llmserde'
 BUILD_DIR = '_build'
 REPOSITORY_NAME = 'llmserde.github.io'
 DISCOVERY_FILES = {'llms.txt', 'llms-full.txt', 'ed30a5dcf580aaf6839a88d4b4543695.txt'}
+DEMO_FILES = {'parser.wasm', 'demo.js', 'demo.css', 'demo-data.json'}
 FIXED_FILES = {'CNAME', '.nojekyll', 'LICENSE-MIT', 'LICENSE-APACHE',
-               'SOURCE.json', 'sitemap.xml', 'robots.txt', 'favicon.svg', 'social-preview.png',
-               'logo-llmserde.jpg', 'copy.js'} | DISCOVERY_FILES
+               'SOURCE.json', 'sitemap.xml', 'robots.txt', 'favicon.svg',
+               'logo-llmserde.jpg', 'copy.js'} | DISCOVERY_FILES | DEMO_FILES
 # Older identified exports can predate the optional images and Copy controls.
-REQUIRED_FILES = (FIXED_FILES - {'social-preview.png', 'logo-llmserde.jpg', 'copy.js'}) | {'index.html', 'style.css'}
+REQUIRED_FILES = (FIXED_FILES - {'logo-llmserde.jpg', 'copy.js'}) | {'index.html', 'style.css'}
 IDENTITY_KEYS = {'source_repository', 'source_sha', 'source_dirty', 'domain', 'mail_status'}
 # This repository's own source and tooling. The exporter never reads, writes,
 # hashes or deletes these; everything else at the destination root is either
 # generated output it owns or unmanaged content it refuses to touch. Earlier
 # identified exports generated `README.md`, which is now hand-written here.
-REPOSITORY_OWNED = {'source', 'build.py', 'export.py', 'tests', 'requirements.txt',
+REPOSITORY_OWNED = {'source', 'parser', 'build.py', 'export.py', 'tests', 'requirements.txt',
                     '.gitignore', 'README.md', BUILD_DIR, '.git', '__pycache__'}
 # What a build renders from. Publishing a build changes only the generated
 # tree, so a build stays current while these paths are unchanged.
-SITE_SOURCE = ('source', 'build.py', 'export.py', 'requirements.txt')
+SITE_SOURCE = ('source', 'parser', 'build.py', 'export.py', 'requirements.txt')
 
 
 def git(root, *args):
@@ -73,7 +74,7 @@ def safe_name(name, *, owned_ok=False):
     path = PurePosixPath(name)
     if path.is_absolute() or path.as_posix() != name or any(p in {'.', '..'} for p in path.parts):
         raise ValueError('unsafe manifest path')
-    if owned_ok and repository_owned(name):
+    if owned_ok and (repository_owned(name) or name == 'social-preview.png'):
         return name
     if name not in FIXED_FILES:
         if path.suffix not in {'.html', '.css'} or any(p.startswith('.') for p in path.parts):
@@ -107,8 +108,8 @@ def manifest(data, *, previous=False):
         if key in value and not (isinstance(value[key], str) and re.fullmatch('[0-9a-f]{40}', value[key])):
             raise ValueError('build source must be an immutable full SHA')
     # Accept the previous published tree when upgrading, but require all
-    # discovery files in a newly produced build.
-    required = REQUIRED_FILES - DISCOVERY_FILES if previous else REQUIRED_FILES
+    # discovery and demo files in a newly produced build.
+    required = REQUIRED_FILES - (DISCOVERY_FILES | DEMO_FILES) if previous else REQUIRED_FILES
     if not isinstance(value['files'], dict) or not required.issubset(value['files']):
         raise ValueError('build manifest lacks required site files')
     for name, digest in value['files'].items():

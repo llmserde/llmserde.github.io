@@ -63,17 +63,25 @@ class FieldGuideLayout(unittest.TestCase):
         self.assertIn('id="main" class="home-page"', page)
         self.assertNotIn('<!-- HERO_TITLE -->', page)
 
-    def test_forecast_stays_between_install_and_language_table(self):
+    def test_parser_demo_stays_between_install_and_language_table(self):
         page = build.render('site/index.md', 'index.html')
-        figure = re.search(r'<figure class="value-flow".*?</figure>', page, re.S)[0]
-        self.assertLess(page.index('sudo apt install llmserde-cli'), page.index(figure))
-        self.assertLess(page.index(figure), page.index('class="surfaces"'))
-        self.assertIn('weather in Boston for the next three days', figure)
-        raw, args, call = re.findall(r'<pre tabindex="0"><code>(.*?)</code></pre>', figure, re.S)
-        self.assertEqual(raw, '{"location":"Boston, MA","days":3}')
-        self.assertEqual(' '.join(args.split()), 'ForecastArgs { location: "Boston, MA", days: 3 }')
-        self.assertEqual(call, 'tools/call → get_forecast')
-        self.assertIn('duplicate_key', figure)
+        demo = re.search(r'<section class="parse-demo".*?</section>', page, re.S)[0]
+        self.assertLess(page.index('sudo apt install llmserde-cli'), page.index(demo))
+        self.assertLess(page.index(demo), page.index('class="surfaces"'))
+        self.assertIn('href="#try"', page.split('</section>', 1)[0])
+        self.assertIn('id="try" aria-labelledby="try-title"', demo)
+        self.assertIn('<h2 id="try-title">From model reply to JSON</h2>', demo)
+        self.assertEqual(re.findall(r'class="step-label"[^>]*>([^<]+)', demo),
+                         ['01 / Raw reply', '02 / JSON for your app', '03 / Audit report'])
+        self.assertIn('for="raw"', demo)
+        self.assertRegex(demo, r'<textarea id="raw"[^>]*\breadonly\b[^>]*aria-describedby="hint"')
+        self.assertIn('aria-labelledby="out-title"', demo)
+        self.assertIn('id="ruling" aria-live="polite">Accepted', demo)
+        self.assertIn('<noscript>', demo)
+        self.assertNotIn('<form', demo)
+        self.assertIn('class="demo-act" hidden', demo)
+        self.assertTrue({'sample', 'comma', 'replay', 'save', 'load', 'suite', 'export',
+                         'full-json', 'results', 'outcome'} <= build.Links(demo).ids)
         self.assertEqual(page.count('<div'), page.count('</div>'))
 
     def test_project_links_logo_and_install_work_at_both_depths(self):

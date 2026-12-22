@@ -1,5 +1,6 @@
 """Contract-backed presentation and navigation; no parser execution claims."""
 import copy
+import hashlib
 import html
 from html.parser import HTMLParser
 import json
@@ -79,55 +80,113 @@ class Notebook(unittest.TestCase):
         self.assertIn("Not established", rendered)
         self.assertIn("Keep your SDK", rendered)
         self.assertIn('href="valid-json-is-not-an-accepted-action.html"', rendered)
-        self.assertEqual(re.findall(r'<script[^>]*>', rendered),
-                         ['<script type="application/ld+json">'] * 2 + ['<script src="copy.js" defer>'])
         fixture = rendered.split('data-case="competing_actions"', 1)[1]
         self.assertLess(fixture.index('Rejection · no value returned'), fixture.index('<details'))
         self.assertRegex(rendered, r'(?s)<details><summary>[^<]+</summary><pre class="raw-envelope".*?</details>')
 
-    def test_homepage_leads_with_use_case_and_bounds_replay(self):
+    def test_homepage_loads_local_versioned_parser_after_copy_controls(self):
+        rendered = build.render("site/index.md", "index.html")
+        scripts = re.findall(r'<script[^>]*>', rendered)
+        self.assertEqual(scripts[:-1],
+                         ['<script type="application/ld+json">'] * 2 + ['<script src="copy.js" defer>'])
+        version = hashlib.sha256((build.SOURCE / "demo.js").read_bytes()).hexdigest()[:16]
+        wasm = hashlib.sha256((build.SOURCE / "parser.wasm").read_bytes()).hexdigest()
+        data = build.demo_data()
+        self.assertEqual(json.loads(data), {"cases": list(self.cases.values()), "expected": self.expected})
+        cases = hashlib.sha256(data).hexdigest()
+        self.assertEqual(scripts[-1], f'<script src="demo.js?v={version}" data-wasm="{wasm}" '
+                                     f'data-cases="{cases}" defer>')
+        self.assertNotIn('demo.js', build.render("site/install.md", "install.html"))
+
+    def test_recorded_demo_and_batch_example_agree_without_javascript(self):
+        rendered = build.render("site/index.md", "index.html")
+        expected = json.loads((build.SOURCE / "batch-example.json").read_text())
+        raw = html.unescape(re.search(r'<textarea id="raw"[^>]*>(.*?)</textarea>', rendered, re.S)[1])
+        self.assertEqual(raw, 'Suggested tags:\n{"tags":["rust","json"],}')
+        value = json.loads(html.unescape(re.search(r'<code id="value">(.*?)</code>', rendered, re.S)[1]))
+        self.assertEqual(value, {"tags": ["rust", "json"]})
+        full = re.search(r'<code id="full-json">(.*?)</code>', rendered, re.S)[1]
+        result = json.loads(html.unescape(full))
+        self.assertEqual(result, expected["result"])
+        self.assertEqual(result["status"], "accepted")
+        self.assertEqual(result["value"], value)
+        report = result["report"]
+        self.assertEqual(report["contract_version"], "acceptance-report/0.1")
+        start, end = report["selection"]["input_span"]
+        self.assertEqual(raw.encode()[start:end], b'{"tags":["rust","json"],}')
+        self.assertIn(f'[{start}, {end})', rendered)
+        self.assertEqual([op["code"] for op in report["transformations"]["operations"]],
+                         ["extract_candidate", "syntax_normalization"])
+        self.assertEqual(report["checks"]["original_syntax"], "failed")
+        self.assertEqual(report["checks"]["effective_syntax"], "passed")
+        for check in ("schema", "application_type", "application_rules"):
+            self.assertEqual(report["checks"][check], "not_run")
+        section = rendered.split('id="from-model-reply-to-application-code"', 1)[1]
+        section = section.split('id="test-the-same-reply-twice"', 1)[0]
+        record, command, output, program = [text.rstrip() for _, text in Blocks(section).blocks]
+        self.assertEqual(json.loads(record), {"id": "r42", "text": raw})
+        self.assertEqual(command, "llmserde-cli batch --file replies.jsonl")
+        self.assertEqual(json.loads(output), expected)
+        self.assertEqual(expected["id"], "r42")
+        from verify_triage import block
+        self.assertEqual(program, block("index.md", "python"))
+        self.assertIn('llmserde.parse_with_report(record["text"], capture_error_input=False)', program)
+
+    def test_homepage_distinguishes_replay_from_reference_comparison(self):
         rendered = build.render("site/index.md", "index.html")
         self.assertIn("Your model speaks text", rendered)
         self.assertIn("Your application speaks types", rendered)
         self.assertLess(rendered.index('id="from-model-reply-to-application-code"'),
-                        rendered.index("JSON.parse(raw)"))
-        self.assertLess(rendered.index("JSON.parse(raw)"),
+                        rendered.index('id="test-the-same-reply-twice"'))
+        self.assertLess(rendered.index('id="test-the-same-reply-twice"'),
                         rendered.index('id="start-with-your-language"'))
-        recipe = rendered.split('id="from-model-arguments-to-an-mcp-tool-call"')[1]
-        self.assertIn("ForecastArgs", recipe)
-        self.assertIn("get_forecast", recipe)
-        self.assertIn('{"location":"Boston","days":30}', html.unescape(recipe))
-        self.assertIn('1 to 14 days', recipe)
+        self.assertIn("The file includes the raw reply", rendered)
+        self.assertIn("reviewed expectations", rendered)
+        self.assertIn("Replay tells you whether a decision changed", rendered)
+        self.assertIn(f"Run {len(self.cases)} conformance cases", rendered)
+        for link in ("#try", "examples.html#normalized", "reproduce.html#recheck-captured-output",
+                     "reproduce.html#replay-the-acceptance-contract-envelopes",
+                     f"{build.SOURCE_BASE}contract/expected-envelopes.json"):
+            self.assertIn(f'href="{link}"', rendered)
         self.assertIn("not shipped", rendered)
         self.assertRegex(rendered, r"runtime\s+validation in their own languages")
-        self.assertIn("not a shipped MCP adapter", rendered)
-        self.assertLess(rendered.index('id="from-model-arguments-to-an-mcp-tool-call"'),
-                        rendered.index('data-case="competing_actions"'))
-        self.assertRegex(rendered, r"separate\s+schema check")
-        self.assertRegex(rendered, r"synthetic fixture, not a\s+live model response")
         self.assertRegex(rendered, r"does not replay or undo the\s+real tool action")
+
+    def test_mcp_example_is_in_its_own_article(self):
+        rendered = build.render("site/index.md", "index.html")
+        self.assertNotIn("ForecastArgs", rendered)
+        self.assertNotIn("Boston", rendered)
+        self.assertLess(rendered.index('id="from-model-arguments-to-an-mcp-tool-call"'),
+                        rendered.index('href="valid-json-is-not-an-accepted-action.html"'))
         article = build.render("site/valid-json-is-not-an-accepted-action.md",
                                "valid-json-is-not-an-accepted-action.html")
+        self.assertIn("ForecastArgs", article)
+        self.assertIn('{"location":"Boston, MA","days":3}', html.unescape(article))
+        self.assertIn('{"location":"Boston","days":30}', html.unescape(article))
+        self.assertIn("one to fourteen days", article)
+        self.assertIn("synthetic, in-process SDK exchange", article)
+        self.assertIn("no shipped LLMSerde MCP adapter", article)
+        self.assertRegex(article, r"zero tool calls\s+are dispatched")
         self.assertIn('id="replay-the-decision-not-the-action"', article)
         self.assertIn("--locked --offline", article)
         self.assertIn("-- --exact", article)
         self.assertRegex(article, r"does not\s+automatically intercept calls")
 
-    def test_forecast_matches_each_linked_language_quickstart(self):
+    def test_homepage_language_links_reach_their_quickstarts(self):
         page = build.render("site/index.md", "index.html")
         hero = page.split('</section>', 1)[0]
         guide = build.read_source("docs/GETTING_STARTED.md").decode()
-        raw = re.search(r'<figure class="value-flow".*?<code>(.*?)</code>', page, re.S)[1]
+        ids = build.Links(build.render("docs/GETTING_STARTED.md", "getting-started.html")).ids
         for lang, anchor in (("rust", "rust-deserialize-and-inspect"),
                              ("python", "python-compose-a-runtime-decoder"),
                              ("typescript", "typescript-infer-from-runtime-validation")):
             with self.subTest(lang=lang):
                 self.assertIn(f'href="getting-started.html#{anchor}"', hero)
+                self.assertIn(anchor, ids)
                 program = re.search(r"```" + lang + r"\n(.*?)\n```", guide, re.S)[1]
-                for fragment in (raw, "ForecastArgs", '"days":"three"', '"days":3,"days":30'):
+                for fragment in ('{"location":"Boston, MA","days":3}', "ForecastArgs",
+                                 '"days":"three"', '"days":3,"days":30'):
                     self.assertIn(fragment, program)
-        from verify_triage import block
-        self.assertIn(block("index.md", "javascript"), [text.rstrip() for _, text in Blocks(page).blocks])
 
     def test_rust_walkthrough_checks_the_accepted_value(self):
         use = build.read_source("site/use.md").decode()
@@ -146,8 +205,8 @@ class Notebook(unittest.TestCase):
                     'https://docs.pydantic.dev/latest/concepts/models/',
                     'https://python.useinstructor.com/architecture/'):
             self.assertIn(f'href="{url}"', page)
-        self.assertIn('rejects the duplicate before it reaches', page)
-        self.assertIn('checks.schema: not_run', page)
+        self.assertIn('Duplicate key', page)
+        self.assertIn('contract.html#the-acceptance-envelope', page)
         self.assertRegex(page, r'If your SDK has already decoded the reply, validate that object\s+directly')
         self.assertIn('use.html#run-the-triage-example', page)
         use = build.Links(build.render('site/use.md', 'use.html'))
@@ -202,7 +261,7 @@ class Notebook(unittest.TestCase):
         policies = [e['report']['policy'] for e in self.expected.values()]
         self.assertTrue(any('repair_truncated' in policy for policy in policies))
         article_anchor = 'valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies'
-        for page in ('index.md', 'use.md', 'ecosystem.md'):
+        for page in ('use.md', 'ecosystem.md'):
             self.assertIn(article_anchor, build.read_source('site/' + page).decode())
 
     def test_recent_local_evidence_does_not_replace_historical_identity(self):

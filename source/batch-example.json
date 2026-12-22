@@ -1,0 +1,84 @@
+{
+  "batch_version": 1,
+  "id": "r42",
+  "record": 1,
+  "result": {
+    "report": {
+      "checks": {
+        "application_rules": "not_run",
+        "application_type": "not_run",
+        "deserialization": "passed",
+        "effective_syntax": "passed",
+        "original_syntax": "failed",
+        "parser_route": "serde_json",
+        "schema": "not_run",
+        "value_policy": "passed"
+      },
+      "contract_version": "acceptance-report/0.1",
+      "disposition": "accepted",
+      "outcome": {
+        "candidate_index": 0,
+        "incomplete_reason": null,
+        "was_extracted": false,
+        "was_repaired": false,
+        "was_salvaged": false
+      },
+      "policy": {
+        "candidate_selection": "reject_ambiguous",
+        "duplicate_keys": "reject",
+        "json5_fallback": false,
+        "max_json_bytes": 1048576,
+        "max_nesting_depth": 512,
+        "max_raw_input_bytes": 2097152,
+        "numbers": "safe_integers_binary64_fractions",
+        "profile": "normalized",
+        "repair_truncated": false,
+        "salvage_nested": false
+      },
+      "preservation": {
+        "losses": null,
+        "scope": null,
+        "status": "unknown"
+      },
+      "provider": {
+        "status": "unavailable"
+      },
+      "selection": {
+        "attempt_ordinal": 0,
+        "attempts": null,
+        "candidate_ordinal": 0,
+        "coverage": "observed",
+        "input_span": [
+          16,
+          41
+        ]
+      },
+      "transformations": {
+        "coverage": "observed_pipeline",
+        "operations": [
+          {
+            "code": "extract_candidate",
+            "input_span": [
+              16,
+              41
+            ]
+          },
+          {
+            "code": "syntax_normalization",
+            "input_span": [
+              16,
+              41
+            ]
+          }
+        ]
+      }
+    },
+    "status": "accepted",
+    "value": {
+      "tags": [
+        "rust",
+        "json"
+      ]
+    }
+  }
+}

@@ -90,6 +90,7 @@ class ExportTests(unittest.TestCase):
         self.run_export()
         self.commit()
         for name, data in [('source/index.md', '# page'), ('build.py', 'pass\n'),
+                           ('parser/src/lib.rs', '// adapter'),
                            ('tests/test_x.py', 'pass\n'), ('README.md', '# hand written\n'),
                            ('requirements.txt', 'Markdown\n')]:
             path = self.root / name
@@ -100,6 +101,34 @@ class ExportTests(unittest.TestCase):
         self.run_export()
         self.assertEqual((self.dest / 'README.md').read_text(), '# hand written\n')
         self.assertEqual((self.dest / 'source/index.md').read_text(), '# page')
+
+    def test_upgrade_retires_only_the_verified_previous_preview(self):
+        self.run_export()
+        old = 'social-preview.png'
+        (self.dest / old).write_bytes(b'old preview')
+        files = self.identity['files']
+        files[old] = hashlib.sha256(b'old preview').hexdigest()
+        with self.assertRaisesRegex(ValueError, 'non-site file'):
+            export.manifest(json.dumps(self.identity))
+        for name in export.DEMO_FILES:
+            del files[name]
+            (self.dest / name).unlink()
+        (self.dest / export.MANIFEST).write_text(json.dumps(self.identity))
+        self.commit()
+        self.write_build()
+        result = self.run_export()
+        self.assertEqual(result['removed_owned_files'], [old])
+        self.assertFalse((self.dest / old).exists())
+        for name in export.DEMO_FILES:
+            self.assertTrue((self.dest / name).is_file())
+
+    def test_export_requires_all_demo_assets(self):
+        for name in export.DEMO_FILES:
+            with self.subTest(asset=name):
+                files = self.identity['files'].copy()
+                del files[name]
+                with self.assertRaisesRegex(ValueError, 'required site files'):
+                    export.manifest(json.dumps({**self.identity, 'files': files}))
 
     def test_previous_export_manifest_without_site_sha_or_owned_readme(self):
         """An identified export made before this repository owned its source

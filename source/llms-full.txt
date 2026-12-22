@@ -4,6 +4,8 @@
 
 [LLMSerde](https://llmserde.org/) can run locally on a string from a model, an SDK or a test fixture. Keep your existing client. The parser needs no model account, network request or hosted service. The examples below use release `0.1.0`. The report contract has its own identifier, `acceptance-report/0.1`.
 
+[Run the browser example](https://llmserde.org/#try) on a document tagger’s reply. Removing the trailing comma leaves the JSON value unchanged and changes the original syntax check. The demo uses the Rust parser compiled to WebAssembly, accepts up to 64 KiB of reply text and leaves schema and application checks to your code. [Replay a saved test or compare 18 reference results](https://llmserde.org/#test-the-same-reply-twice). Saved tests contain the raw reply.
+
 ## Why candidate selection matters
 
 Suppose an application expects a numeric workspace identifier. A model returns two objects in one reply.

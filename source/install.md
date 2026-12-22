@@ -154,13 +154,13 @@ llmserde-cli --help
 
 ## Run the local demo {#demo}
 
-This ticket contains a trailing comma. Run the CLI to see the JSON it accepts and what it changed.
+Parse the [homepage example](./#try) and inspect the JSON result and its audit report.
 
 ```{.bash data-copy="CLI report example"}
-printf '%s' 'Ticket: {"kind":"bug","urgent":true,}' | llmserde-cli sanitize --report
+printf '%s\n%s' 'Suggested tags:' '{"tags":["rust","json"],}' | llmserde-cli sanitize --report
 ```
 
-The report shows how LLMSerde found the object and removed the trailing comma.
+The result contains `{"tags":["rust","json"]}`. The report records extraction and syntax normalization.
 
 [Read the report step by step →](getting-started.html#inspect-a-cli-result)
 

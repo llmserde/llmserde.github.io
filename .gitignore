@@ -3,3 +3,6 @@ _build/
 
 # Local Python helper bytecode
 __pycache__/
+
+# Local Cargo output for the browser adapter
+/parser/target/
