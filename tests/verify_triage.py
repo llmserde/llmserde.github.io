@@ -28,10 +28,6 @@ def block(page, language):
                      (ROOT / 'source' / page).read_text(), re.S)[1]
 
 
-def raw_reply(code):
-    return re.search(r'let reply = r#"(.*?)"#;', code, re.S)[1]
-
-
 def git(root, *args):
     return subprocess.check_output(['git', '-C', str(root), *args], text=True).strip()
 
@@ -121,10 +117,7 @@ def main():
     for name, sha in SOURCE_SHAS.items():
         identified(sources / name, sha)
         assert f'git -C {name} checkout --detach {sha}' in use_source
-    homepage, program = block('index.md', 'rust'), block('use.md', 'rust')
-    assert raw_reply(homepage) == raw_reply(program)
-    assert all(line.strip() in [s.strip() for s in program.splitlines()]
-               for line in homepage.splitlines())
+    program = block('use.md', 'rust')
 
     out = Path(tempfile.mkdtemp(prefix='llmserde-triage-check-'))
     # Isolated clones expose missing sibling manifests rather than following
@@ -140,7 +133,6 @@ def main():
     manifest = block('use.md', 'toml') + '\n'
     (consumer / 'Cargo.toml').write_text(manifest)
     (consumer / 'src/main.rs').write_text(program + '\n')
-    wrapper = 'fn main() -> Result<(), Box<dyn std::error::Error>> {\n'
     env = dict(os.environ, CARGO_TARGET_DIR=str(out / 'target'))
     records = []
 
@@ -162,11 +154,12 @@ def main():
     app_lock = hashlib.sha256((consumer / 'Cargo.lock').read_bytes()).hexdigest()
     # Additional test consumers are separate from the exact documented setup.
     (consumer / 'Cargo.toml').write_text(manifest + 'serde_json = "1"\n')
-    (consumer / 'src/bin/homepage.rs').write_text(wrapper + homepage + '\nOk(())\n}\n')
-    (consumer / 'src/bin/controls.rs').write_text(wrapper + homepage + CONTROLS + '\nOk(())\n}\n')
+    ending = '    Ok(())\n}'
+    assert program.endswith(ending)
+    controls = program.removesuffix(ending) + CONTROLS + '\n' + ending
+    (consumer / 'src/bin/controls.rs').write_text(controls)
     run(['cargo', 'generate-lockfile', '--offline'])
-    for name in ('homepage', 'controls'):
-        run(['cargo', 'run', '--locked', '--offline', '--quiet', '--bin', name])
+    run(['cargo', 'run', '--locked', '--offline', '--quiet', '--bin', 'controls'])
     for name, sha in SOURCE_SHAS.items():
         identified(sources / name, sha)
     report = {'core_sha': CORE_SHA, 'typed_sha': TYPED_SHA, 'site_source': git(ROOT, 'rev-parse', 'HEAD'),
@@ -174,8 +167,7 @@ def main():
               'isolated_source_clones': SOURCE_SHAS,
               'documented_cargo_lock_sha256': app_lock,
               'control_cargo_lock_sha256': hashlib.sha256((consumer / 'Cargo.lock').read_bytes()).hexdigest(),
-              'source_sha256': {name: hashlib.sha256((ROOT / 'source' / name).read_bytes()).hexdigest()
-                                for name in ('index.md', 'use.md')},
+              'source_sha256': {'use.md': hashlib.sha256((ROOT / 'source/use.md').read_bytes()).hexdigest()},
               'scope': 'Isolated clones via local Git transport; cached dependency fetch; no model call, anonymous GitHub clone or public registry install.'}
     (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(f'Verification artifacts: {out}')

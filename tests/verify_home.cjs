@@ -21,6 +21,12 @@ async function main() {
       assert.equal(await buttons.count(), javaScriptEnabled ? 4 : 0);
       assert.equal(await page.locator('.value-flow li').count(), 3);
       assert.ok(await page.locator('.value-flow').isVisible());
+      assert.match(await page.locator('.value-flow').textContent(), /00417.*cartons/s);
+      const sample = page.locator('details .language-python');
+      assert.ok(await sample.isHidden());
+      await page.locator('details:has(.language-python) > summary').click();
+      assert.ok(await sample.isVisible());
+      assert.match(await sample.textContent(), /llmserde\.parse_with_report/);
       assert.ok(await page.locator('[data-case="competing_actions"] .returned-value').isVisible());
       const envelope = page.locator('.raw-envelope');
       assert.ok(await envelope.isHidden());

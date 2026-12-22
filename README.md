@@ -135,17 +135,19 @@ the diff. Running the same command without `--write` checks it against the
 provider Git object selected by core's release manifest. The website build
 reads only the committed core page and requires no provider checkout or network.
 
-The homepage opens with install commands and a comparison of the language
-surfaces. It shows the ambiguous reply and rejection directly. Readers can
-expand the reference envelope to see the full acceptance report.
-An issue-triage assistant makes the result concrete: an illustrative reply with
-prose and a trailing comma becomes the application's `Triage` object. Extraction
-and normalization are visible beside it. `source/use.md` previews the outcomes
-before setup and offers language choices before the Rust walkthrough. Its
-complete local-source program asserts the accepted conversion, a type refusal
-and an ambiguity refusal; `tests/verify_triage.py` executes both Rust snippets
-and additional controls against identified checkouts.
-This is a parser demonstration, not a model-classification accuracy claim.
+The homepage follows installation with recorded replies from the Qwen3-4B
+receiving experiment. The tests compare the three completed replies and the
+Python decoder against the core capture and replay. With llmserde 0.1.0
+installed, run `python tests/verify_receiving.py` to execute the homepage
+example offline and check its printed results. The application looks up
+order references separately. The complete five-case replay also checks the
+generation stop reason. Readers can expand the later ambiguity example for
+the full acceptance report.
+
+The standalone Rust walkthrough in `source/use.md` demonstrates issue triage.
+Its program asserts the accepted conversion, a type refusal and an ambiguity
+refusal. `tests/verify_triage.py` executes that program and additional controls
+against identified checkouts.
 The comparison distinguishes generation constraints, object validation and
 call/retry orchestration without claiming that typed output is unique to
 LLMSerde. Its links are primary documentation. The 26 September reader-journey
@@ -167,7 +169,7 @@ cached. The verifier creates isolated local clones of those four revisions,
 fetches cached dependencies offline and checks that providers/schema code is
 not in the trial's normal dependency graph. Their manifests are needed for
 source-path resolution, not model transport. It compiles the exact documented
-manifest/program, homepage excerpt and contrasting inputs offline. Its temporary
+manifest, program and contrasting inputs offline. Its temporary
 consumers and execution record stay under `/tmp`; none is a website build input,
 anonymous GitHub-access check or registry-install claim.
 

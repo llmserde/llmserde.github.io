@@ -570,7 +570,10 @@ def render(source, destination):
         content = content.replace('<!-- FIXTURE_EXPLORER -->', example_content())
     content = public_project_links(content)
     content = re.sub(r'href="([^"]+)"', lambda m: rewrite_link(m, source, destination), content)
-    content = content.replace("<table>", '<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table"><table>').replace("</table>", "</table></div>")
+    # Only Markdown tables need this wrapper. Hand-styled tables manage their own layout.
+    content = re.sub(r"<table>.*?</table>",
+                     r'<div class="table-scroll" tabindex="0" role="region" aria-label="Reference table">\g<0></div>',
+                     content, flags=re.S)
     # Long code samples remain keyboard-scrollable without a browser script.
     content = re.sub(r'<pre(?![^>]*\btabindex=)([^>]*)>', r'<pre\1 tabindex="0">', content)
     prefix = "../" if "/" in destination else ""

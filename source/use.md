@@ -34,7 +34,7 @@ The issue-triage assistant declares three possible issue kinds and a real
 boolean. The program below checks three replies. Before you install anything,
 here is what you should observe:
 
-1. **A usable object.** The homepage's reply has prose and a trailing comma.
+1. **A usable object.** The reply below includes prose and a trailing comma.
    It becomes a `Triage` that application code flags for review. The report
    records extraction and normalization, with no opt-in recovery.
 2. **A refused type mismatch.** Change `urgent` from `true` to `"yes"`.
@@ -53,7 +53,7 @@ Hold the type and default policy fixed; change only the text:
 | Input | Result with the default policy |
 |---|---|
 | `{"kind":"bug","urgent":true}` | A `Triage`; no extraction or normalization needed |
-| The illustrative reply on the homepage | The same field values; extraction and normalization recorded |
+| The `Suggested triage` reply with a trailing comma | The same field values; extraction and normalization recorded |
 | `{"kind":"bug","urgent":"yes"}` | Rejected at deserialization; a string is not the declared boolean |
 | `{"kind":"bug","urgent":true,"urgent":false}` | Duplicate key refused before deserialization |
 | `{"kind":"bug","urgent":true} {"kind":"question","urgent":false}` | `ambiguous_candidates`; no silent choice between objects |

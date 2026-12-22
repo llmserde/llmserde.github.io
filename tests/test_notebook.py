@@ -1,4 +1,5 @@
 """Contract-backed presentation and navigation; no parser execution claims."""
+import ast
 import copy
 import html
 from html.parser import HTMLParser
@@ -82,20 +83,23 @@ class Notebook(unittest.TestCase):
         self.assertIn('href="valid-json-is-not-an-accepted-action.html"', rendered)
         self.assertEqual(re.findall(r'<script[^>]*>', rendered),
                          ['<script type="application/ld+json">'] * 2 + ['<script src="copy.js" defer>'])
-        self.assertLess(rendered.index('Rejection · no value returned'), rendered.index('<details'))
+        fixture = rendered.split('data-case="competing_actions"', 1)[1]
+        self.assertLess(fixture.index('Rejection · no value returned'), fixture.index('<details'))
         self.assertRegex(rendered, r'(?s)<details><summary>[^<]+</summary><pre class="raw-envelope".*?</details>')
 
     def test_homepage_leads_with_use_case_and_bounds_replay(self):
         rendered = build.render("site/index.md", "index.html")
         self.assertIn("Your model speaks text", rendered)
         self.assertIn("Your application speaks types", rendered)
-        self.assertIn("let triage: Triage = parsed.value;", rendered)
         self.assertLess(rendered.index('id="from-model-reply-to-application-code"'),
-                        rendered.index("struct Triage"))
-        self.assertLess(rendered.index("struct Triage"),
+                        rendered.index("class DeliveryDraft"))
+        self.assertLess(rendered.index("class DeliveryDraft"),
                         rendered.index('id="start-with-your-language"'))
-        self.assertNotIn("Boston", rendered)
-        self.assertNotIn("ForecastArgs", rendered)
+        lead, recipe = rendered.split('id="from-model-arguments-to-an-mcp-tool-call"')
+        self.assertNotIn("ForecastArgs", lead)
+        self.assertIn("Boston, MA", recipe)
+        self.assertIn("ForecastArgs", recipe)
+        self.assertIn("get_forecast", recipe)
         self.assertIn("not shipped", rendered)
         self.assertRegex(rendered, r"runtime\s+validation in their own languages")
         self.assertIn("not a shipped MCP adapter", rendered)
@@ -111,19 +115,35 @@ class Notebook(unittest.TestCase):
         self.assertIn("-- --exact", article)
         self.assertRegex(article, r"does not\s+automatically intercept calls")
 
-    def test_homepage_typed_excerpt_matches_the_runnable_program(self):
+    def test_homepage_replays_the_three_completed_captures(self):
         source = build.read_source("site/index.md").decode()
+        program = re.search(r"```python\n(.*?)\n```", source, re.S)[1]
+        blocks = Blocks(build.render("site/index.md", "index.html")).blocks
+        self.assertIn(program, [text.rstrip() for _, text in blocks])
+        capture = json.loads(build.read_source("examples/airllm_receiving/capture.json"))
+        cases = {case["id"]: case for case in capture["cases"]}
+        self.assertIn(cases["missing-order"]["note"], source)
+        self.assertEqual(cases["with-order"]["text"], cases["json-at-limit"]["text"])
+        code = ast.parse(program)
+        replies = next(stmt.value for stmt in code.body if isinstance(stmt, ast.Assign)
+                       and stmt.targets[0].id == "replies")
+        self.assertEqual(ast.literal_eval(replies), [cases[name]["text"] for name in
+                         ("with-order", "missing-order", "missing-quantity")])
+        replay = ast.parse(build.read_source("examples/airllm_receiving/replay.py"))
+
+        def definition(tree, name):
+            return ast.dump(next(n for n in tree.body if getattr(n, "name", None) == name))
+
+        for name in ("DeliveryDraft", "decode_draft"):
+            self.assertEqual(definition(code, name), definition(replay, name))
+
+    def test_rust_walkthrough_checks_the_accepted_value(self):
         use = build.read_source("site/use.md").decode()
-        excerpt = re.search(r"```rust\n(.*?)\n```", source, re.S)[1]
         program = re.search(r"```rust\n(.*?)\n```", use, re.S)[1]
-        self.assertIn('struct Triage { kind: IssueKind, urgent: bool }', excerpt)
-        self.assertIn('#[serde(deny_unknown_fields)]', excerpt)
-        raw = re.search(r'let reply = (r#".*?"#);', excerpt, re.S)[1]
-        self.assertIn(raw, program)
-        for line in excerpt.splitlines():
-            self.assertIn(line.strip(), [part.strip() for part in program.splitlines()])
-        self.assertIn('let triage: Triage = parsed.value;', excerpt)
-        self.assertIn('assert!(needs_review);', excerpt)
+        self.assertIn('struct Triage { kind: IssueKind, urgent: bool }', program)
+        self.assertIn('#[serde(deny_unknown_fields)]', program)
+        self.assertIn('let triage: Triage = parsed.value;', program)
+        self.assertIn('assert!(needs_review);', program)
         self.assertIn('"schema"], "not_run"', program)
         self.assertNotIn('ForecastArgs', use)
         self.assertNotIn('Boston', use)
@@ -134,8 +154,8 @@ class Notebook(unittest.TestCase):
                     'https://docs.pydantic.dev/latest/concepts/models/',
                     'https://python.useinstructor.com/architecture/'):
             self.assertIn(f'href="{url}"', page)
-        self.assertIn('or decide whether the issue is really a bug', page)
-        self.assertIn('used no recovery in this example', page)
+        self.assertIn('you whether an order exists', page)
+        self.assertIn('checks.application_type', page)
         self.assertRegex(page, r'If your SDK has already decoded the reply, validate that object\s+directly')
         self.assertIn('use.html#run-the-triage-example', page)
         use = build.Links(build.render('site/use.md', 'use.html'))
