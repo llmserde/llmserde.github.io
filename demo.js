@@ -52,10 +52,22 @@
     tags: initial,
     plain: initial.replace(',}', '}'),
     clean: '{"tags":["rust","json"]}',
+    fenced: '```json\n{"tags":["rust","json"]}\n```',
+    wrongType: '{"tags":"rust"}',
     dupe: '{"tags":["rust"],"tags":["json"]}',
     two: '{"tags":["rust"]} {"tags":["json"]}',
     truncated: '{"tags":["rust","json"',
     custom: ''
+  };
+  const explanations = {
+    tags: 'The tags stay the same. Watch the syntax check change.',
+    plain: 'Same tags. The parser extracted the object and left its syntax alone.',
+    clean: 'The entire reply is one JSON object. No text was removed.',
+    fenced: 'The JSON came from a Markdown code fence. Look for was_extracted in the report.',
+    wrongType: 'Valid JSON. The tagger needs an array of strings. See the Python check below.',
+    dupe: 'Which list should win? The parser rejects the duplicate before it can overwrite a value.',
+    two: 'Either object could fit. The default policy refuses to choose between them.',
+    truncated: 'The reply ends inside the array. Truncation repair is off by default.'
   };
   const errorMessage = code => ({
     duplicate_key: 'The same key appears twice.',
@@ -106,6 +118,7 @@
   const setControls = disabled => {
     for (const id of ['save', 'replay', 'export']) byId(id).disabled = disabled;
   };
+  // Indenting a nested result can make a valid test exceed the loader’s size limit.
   const serialize = current => JSON.stringify({
     format: testVersion,
     parser: version,
@@ -113,18 +126,20 @@
     raw: current.raw,
     options: policy,
     expected: current.envelope
-  }, null, 2);
+  });
 
   function render(raw) {
     status('');
     show(local, '');
     byId('full').hidden = false;
     setControls(false);
-    byId('comma').parentElement.hidden = !(raw === initial || raw === samples.plain);
-    byId('comma').textContent = raw === initial ? 'Remove trailing comma' : 'Restore trailing comma';
-    byId('insight').textContent = raw === initial
-      ? 'See what changes in the report when the output stays the same.'
-      : 'Same JSON. Original syntax now passes. Only extraction is recorded.';
+    const sample = Object.keys(samples).find(k => samples[k] === raw) || 'custom';
+    menu.value = sample;
+    const toggle = byId('comma');
+    toggle.parentElement.hidden = sample === 'custom';
+    toggle.hidden = sample !== 'tags' && sample !== 'plain';
+    toggle.textContent = sample === 'tags' ? 'Remove trailing comma' : 'Restore trailing comma';
+    byId('insight').textContent = explanations[sample] || '';
     try {
       const current = parse(raw, policy);
       active = { ...current, raw };
@@ -151,6 +166,7 @@
       byId('full-json').textContent = current.json;
     } catch (e) {
       active = null;
+      toggle.parentElement.hidden = true;
       setControls(true);
       byId('full').hidden = true;
       for (const id of ['value', 'summary', 'ruling', 'changes', 'syntax', 'full-json']) byId(id).textContent = '';
@@ -161,17 +177,13 @@
 
   function select(raw) {
     box.value = raw;
-    menu.value = Object.keys(samples).find(k => samples[k] === raw) || 'custom';
     render(raw);
   }
 
   document.querySelector('.demo-local').textContent = 'LLMSerde 0.1.0 · Runs locally';
   box.readOnly = false;
   box.spellcheck = false;
-  box.addEventListener('input', () => {
-    menu.value = Object.keys(samples).find(k => samples[k] === box.value) || 'custom';
-    render(box.value);
-  });
+  box.addEventListener('input', () => render(box.value));
   menu.onchange = () => {
     const custom = menu.value === 'custom';
     select(samples[menu.value]);
