@@ -112,6 +112,21 @@ async function verifyParser(page, initial, assets) {
   await page.locator('#comma').click();
   assert.deepEqual(await result(page), initial);
 
+  assert.equal(initial.report.outcome.was_extracted, false);
+  await page.locator('#sample').selectOption('fenced');
+  const fenced = await result(page);
+  assert.deepEqual(fenced.value, initial.value);
+  assert.equal(fenced.report.outcome.was_extracted, true);
+  assert.deepEqual(fenced.report.transformations.operations.map(op => op.code), ['extract_candidate']);
+  assert.match(await page.locator('#insight').textContent(), /code fence/);
+  assert.ok(await page.locator('#comma').isHidden());
+  await page.locator('#sample').selectOption('wrongType');
+  const wrongType = await result(page);
+  assert.equal(wrongType.status, 'accepted');
+  assert.deepEqual(wrongType.value, { tags: 'rust' });
+  assert.equal(wrongType.report.checks.application_type, 'not_run');
+  assert.match(await page.locator('#insight').textContent(), /array of strings/);
+
   for (const [sample, code] of [['clean'], ['dupe', 'duplicate_key'], ['two', 'ambiguous_candidates'], ['truncated']]) {
     await page.locator('#sample').selectOption(sample);
     const current = await result(page);
@@ -147,6 +162,17 @@ async function verifyParser(page, initial, assets) {
   await loadTest(page, custom, /Mismatch.*report\.checks\.schema/i);
   custom.options.repair_truncation = true;
   await loadTest(page, custom, /policy/i);
+  // Reload the actual downloaded file. Re-encoding it could hide a size regression.
+  await page.locator('#full summary').click();
+  const nested = '['.repeat(49) + Array(23000).fill(1).join(',') + ']'.repeat(49);
+  await raw.fill(nested);
+  assert.equal((await result(page)).status, 'accepted');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+  await raw.fill('unrelated');
+  await page.locator('#file').setInputFiles(await file.path());
+  await page.locator('#outcome').filter({ hasText: /^Match\./i }).waitFor();
+  assert.equal(await raw.inputValue(), nested);
+
   await raw.fill('é'.repeat(32769)); // 65,538 bytes
   assert.ok(await page.locator('#save').isDisabled());
   assert.equal(await page.locator('#full-json').textContent(), '');

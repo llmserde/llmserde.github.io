@@ -4,7 +4,7 @@ import json
 import re
 import unittest
 
-from test_examples import build, CORE
+from test_examples import build, CORE, configure_core
 
 
 class ProviderBoard(unittest.TestCase):
@@ -12,7 +12,7 @@ class ProviderBoard(unittest.TestCase):
     def setUpClass(cls):
         if not (CORE / ".git").exists():
             raise unittest.SkipTest("board tests require the core checkout")
-        cls.core_sha = build.configure(CORE)
+        cls.core_sha = configure_core()
         cls.page = build.render("docs/PROVIDER-COMPATIBILITY.md", "compatibility.html")
         cls.provider_sha = json.loads(build.read_source("release/manifest.json"))["siblings"]["llmserde-providers"]["sha"]
 

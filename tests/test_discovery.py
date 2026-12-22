@@ -9,7 +9,7 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
-from test_examples import build, CORE
+from test_examples import build, CORE, configure_core
 from test_export import export
 
 
@@ -20,7 +20,7 @@ class Discovery(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temp.cleanup)
         cls.root = Path(temp.name) / 'site'
-        build.configure(CORE)
+        configure_core()
         with patch.object(build, 'OUT', cls.root):
             build.build()
         cls.home = (cls.root / 'index.html').read_text(encoding='utf-8')

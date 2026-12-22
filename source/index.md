@@ -4,7 +4,7 @@
 <div>
 <!-- HERO_TITLE -->
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
-<p>Inspect what changed and replay a saved reply without another model call.</p>
+<p>Keep your SDK. Pass in the raw reply and get a value or a rejection you can reproduce.</p>
 <p class="hero-links"><a href="#try">Try a reply ↓</a><a href="getting-started.html#rust-deserialize-and-inspect">Rust →</a><a href="getting-started.html#python-compose-a-runtime-decoder">Python →</a><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript →</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
@@ -26,9 +26,11 @@
 <p class="demo-local">LLMSerde 0.1.0 · Recorded result</p>
 <label class="demo-pick" hidden>Example
 <select id="sample">
-<option value="tags">Prose + trailing comma</option>
-<option value="plain">Prose + valid JSON</option>
+<option value="tags">Trailing comma</option>
+<option value="plain">Text before JSON</option>
 <option value="clean">Clean JSON</option>
+<option value="fenced">JSON in Markdown</option>
+<option value="wrongType">Tags as a string</option>
 <option value="dupe">Duplicate key</option>
 <option value="two">Competing values</option>
 <option value="truncated">Truncated JSON</option>
@@ -45,22 +47,22 @@
 <div>
 <span class="step-label" id="out-title">02 / JSON for your app</span>
 <pre aria-labelledby="out-title"><code id="value">{"tags":["rust","json"]}</code></pre>
-<p id="summary">One object selected. No recovery.</p>
+<p id="summary">Selected UTF-8 bytes [16, 41).</p>
 </div>
 <div>
 <span class="step-label">03 / Audit report</span>
 <p class="ruling" id="ruling" aria-live="polite">Accepted</p>
 <p id="changes">Extracted the object and normalized its syntax.</p>
-<p id="syntax">Original syntax failed. Effective syntax passed.</p>
+<p id="syntax">Syntax failed → passed · Schema not run</p>
 </div>
 </div>
 <div id="demo-notice" hidden role="status"></div>
 <div class="demo-insight" hidden>
 <button id="comma" type="button">Remove the comma</button>
-<span id="insight">The two replies produce the same JSON. Compare their reports.</span>
+<span id="insight">The tags stay the same. Watch the syntax check change.</span>
 </div>
 <div class="demo-act" hidden>
-<button type="button" class="primary" id="replay">Replay</button>
+<button type="button" class="primary" id="replay" title="Run the same reply again with this parser and these options">Replay</button>
 <button type="button" id="save" title="Downloads the raw reply, options, parser identity and expected result">Save test</button>
 <button type="button" id="load">Load test</button>
 <input id="file" type="file" accept=".json,application/json" hidden>
@@ -68,7 +70,8 @@
 </div>
 <p class="demo-status" id="outcome" role="status" hidden></p>
 <details id="full"><summary>Inspect the complete JSON result <span>acceptance-report/0.1</span></summary>
-<p>LLMSerde returns a value or an error alongside the report. This example parses a JSON value. It leaves schema, application type and business rules to your app.</p>
+<p>The result pairs a value or an error with the report. This demo parses JSON. Your application checks the type, schema and business rules.</p>
+<p>In 0.1.0, <code>extract_candidate</code> means the parser selected part of the reply. <code>was_extracted</code> is true only for a Markdown code fence. A trailing comma counts as <code>syntax_normalization</code>. The <code>was_repaired</code> flag tracks truncation repair.</p>
 <pre><code id="full-json"><!-- DEMO_RESULT --></code></pre>
 <button id="export" hidden type="button">Download result</button>
 </details>
@@ -76,7 +79,7 @@
 <p>Each comparison includes the entire value or error and report, using the policy for that case. The expected JSON comes from the <a href="../contract/expected-envelopes.json">reviewed reference envelopes</a>. A match covers that input and configuration only.</p>
 <ul id="results"></ul>
 </details>
-<p class="demo-foot"><a href="#from-model-reply-to-application-code">Send JSON in and get JSON back ↓</a> <a href="#test-the-same-reply-twice">How replay works ↓</a></p>
+<p class="demo-foot"><a href="#from-model-reply-to-application-code">Test this reply in your app ↓</a> <a href="#test-the-same-reply-twice">Save and replay a test ↓</a></p>
 <noscript><p>This is a recorded parser result. Enable JavaScript and WebAssembly to test your own replies in this browser.</p></noscript>
 </section>
 
@@ -92,34 +95,34 @@
 </table>
 
 <ol class="routes">
-<li><a href="use.html">01 / Use →</a><p><a href="use.html#choose-your-language">Try it in your language</a> with captured text. See what becomes an object and what gets refused.</p></li>
-<li><a href="ecosystem.html">02 / Integrate →</a><p>Find the parts your stack needs: schema tools, Rust provider codecs, streaming or optional HTTP transport. Keep application checks separate from wire formats.</p></li>
-<li><a href="implement.html">03 / Implement →</a><p>Keep your own implementation. Use the plain-JSON cases to test its decisions, or implement the report contract in another language.</p></li>
+<li><a href="use.html">01 / Use →</a><p><a href="use.html#choose-your-language">Try it in your language</a> with a saved reply. Check the fields your app needs.</p></li>
+<li><a href="ecosystem.html">02 / Integrate →</a><p>Use Rust provider codecs, streaming or HTTP transport with your existing application checks.</p></li>
+<li><a href="implement.html">03 / Implement →</a><p>Compare your parser with the reference cases. Bring a reply where the two disagree.</p></li>
 </ol>
 
 ## From model reply to application code
 
-Your app asks a model to tag a document. The SDK returns text with an introduction
-and a trailing comma. Your app passes that text to LLMSerde and reads
-`status` before using the result.
+A document search app asks a model for tags. After a prompt change, the model
+starts adding a trailing comma. The search index still gets the same tags.
+A test that checks only the tags misses the change.
 
-The [CLI](install.html#try-the-cli) accepts one JSON record per line.
-The app supplies an ID and puts the **original model text** in `text`.
+To find out which replies needed normalization, keep the original text
+alongside a document ID. Save this line as `replies.jsonl`.
 
 ```json
 {"id":"r42","text":"Suggested tags:\n{\"tags\":[\"rust\",\"json\"],}"}
 ```
 
-Save that line as `replies.jsonl` and run the installed CLI.
+Run the [CLI](install.html#try-the-cli) locally. Each line produces one result.
 
 ```bash
 llmserde-cli batch --file replies.jsonl
 ```
 
-The CLI writes one JSON record per line. Here, `result.value` contains
-`{"tags":["rust","json"]}`. The app can store `result.report` with the
-decision. A rejected record has an error and a partial report. It has no
-value to pass downstream.
+For document `r42`, the parser picked UTF-8 bytes `[16, 41)`. The tags are in
+`result.value`. The report records `extract_candidate` and `syntax_normalization`.
+To track changes across prompts, count replies with that second operation.
+Both versions of this reply have the same `accepted` status.
 
 <details><summary>Inspect the complete output for r42</summary>
 
@@ -129,58 +132,66 @@ value to pass downstream.
 
 </details>
 
-To run the same check in a [Python application](install.html#python), pass
-the reply directly to the library. Your existing SDK handles the model call.
+**What if the model returns `{"tags":"rust"}`?** Try “Tags as a string” in
+[the demo](#try). The JSON parses. The index needs a list of strings.
+In [Python](install.html#python), pass that requirement as a decoder.
 
 ```python
-import json
 import llmserde
 
-def process(record):
-    result = llmserde.parse_with_report(record["text"], capture_error_input=False)
-    return {"id": record["id"], "result": result}
+def decode_tags(value):
+    if not isinstance(value, dict) or not isinstance(value.get("tags"), list):
+        raise ValueError("Expected an object with a tags array")
+    if not all(isinstance(item, str) for item in value["tags"]):
+        raise ValueError("Expected string tags")
+    return value["tags"]
 
-record = {"id": "r42", "text": 'Suggested tags:\n{"tags":["rust","json"],}'}
-print(json.dumps(process(record)))
+def read_reply(text):
+    return llmserde.parse_with_report(text, decoder=decode_tags, capture_error_input=False)
+
+reply = 'Suggested tags:\n{"tags":["rust","json"],}'
+result = read_reply(reply)
+assert result["status"] == "accepted"
+assert result["value"] == ["rust", "json"]
+assert read_reply('{"tags":"rust"}')["error"]["code"] == "application_type_rejected"
 ```
 
-**What was checked?** The parser selected bytes `[16, 41)` of the UTF-8 reply.
-The candidate failed the original syntax check. After normalization it
-passed. The report lists `extract_candidate` and `syntax_normalization`.
-The application still needs to check that `tags` is an array of strings
-if it requires that shape. [Read the contract →](contract.html#the-acceptance-envelope)
-· [Try a typed Rust example →](use.html#run-the-triage-example)
+With a duplicate key the parser stops before the decoder runs. With a string
+in place of the array the decoder runs and refuses it. Look at
+`report.checks.application_type` to distinguish `not_run` from `failed`.
+
+[Run all four tagger tests](https://github.com/llmserde/llmserde-bindings/blob/main/recipes/tests/test_tags.py)
+· [Try a typed Rust example](use.html#run-the-triage-example)
+· [Read the report fields](contract.html#the-acceptance-envelope)
 
 ## Test the same reply twice
 
-**Replay** reruns the parser with the original text, build and options,
-then compares the full result. **Save test** downloads those inputs and the complete
-result as a JSON file for a regression test. **Load test** reruns a saved
-case and compares every field. The file includes the raw reply. Use
-non-sensitive examples and keep saved files private.
+**Replay** repeats the current parse without calling a model. **Save test**
+downloads the text, options, parser identity and expected result.
+The file includes the raw reply. Keep it private.
+**Load test** checks every field against the saved result using the same build
+and options. For library upgrades, keep the input and the assertions that
+matter to your app in your own test suite.
 
-**Conformance** compares the parser with the contract’s reviewed expectations.
-Replay tells you whether a decision changed. These cases tell you whether it
-agrees with the reference for that input and policy.
-[Run the 18 cases](#try) or [inspect a reference case](examples.html#normalized).
+**Conformance** checks 18 inputs against the contract’s reviewed expectations.
+Each case has its own policy. [Run the cases](#try) or
+[inspect one example](examples.html#normalized).
 
 [Recheck captured output](reproduce.html#recheck-captured-output) ·
 [Compare Rust, Python and Node](reproduce.html#replay-the-acceptance-contract-envelopes) ·
 [Evidence and limits](evidence.html)
 
-**Already getting typed objects from your SDK?** That is useful, and not unique
-to LLMSerde. Reach for this parser when you need a repeatable decision about
-supplied text: which candidate was selected, what was normalized, and why a
-value was refused. If strict JSON parsing and validation meet your needs, you
-may not need it. If your SDK has already decoded the reply, validate that object
-directly; re-serializing it cannot recover discarded source evidence.
+**Already getting typed objects from your SDK?** If your SDK has already decoded the reply, validate that object
+directly. Re-encoding it cannot recover a duplicate key that was discarded.
+LLMSerde helps when you still have the original text and want to explain a decision.
 
-[Compare named responsibilities: SDK helpers, BAML and json_repair →](use.html#compare-responsibilities)
+[Compare SDK helpers, BAML and json_repair →](use.html#compare-responsibilities)
 
 ## Start with your language
 
-Keep your SDK. Rust returns your Serde type. Python and Node compose runtime
-validation in their own languages; their native type semantics differ.
+For Rust, start with `llmserde-typed` to deserialize into a Serde type.
+The `llmserde` crate also exposes the underlying parser and streaming APIs.
+Python and Node use runtime validation in their own languages.
 
 <ul class="language-list">
 <li><a href="getting-started.html#rust-deserialize-and-inspect">Rust <span>Deserialize into your struct</span></a></li>
@@ -191,76 +202,58 @@ validation in their own languages; their native type semantics differ.
 
 ## Change the provider. Keep the application contract.
 
-Keep what your application accepts in your own code. In Rust, for supported
-Chat paths, `llmserde-providers` translates requests and replies;
-the optional `llmserde-client` handles HTTP. Your types, original JSON Schema,
-validator and acceptance checks stay in your code.
+Only a bug can be urgent in this issue tracker. A feature request marked
+urgent can pass the schema and still fail that rule. The Rust example runs
+both an urgent and an ordinary feature request through OpenAI Chat, Anthropic,
+Mistral, native Ollama and vLLM adapters. The example uses synthetic replies.
 
-A separate Rust example checks issue classifications across OpenAI Chat,
-Anthropic, Mistral, native Ollama and vLLM adapters. A schema-valid object
-can still fail the same application rule on all five. No model account
-needed to try the example. Python and Node
-provide parsing and runtime decoders, not bindings for these codecs or clients.
+[Run the same checks through five adapters →](provider-contract.html)
 
-[Run the same contract through five adapters →](provider-contract.html)
-
-The example uses synthetic replies. Before you switch models, check the
-[provider compatibility matrix](compatibility.html) for the tested behavior,
-known limits and checks that still need a live deployment.
+The [compatibility matrix](compatibility.html) separates observed behavior
+from checks that still need a live deployment. Python and Node use your SDK
+for provider requests and transport.
 
 ## Where LLMSerde fits
 
-The parser handles supplied text. Schema tools prepare a separate generation-facing projection.
-Provider codecs interpret messages and streams. The optional client sends
-requests. You choose the components; your application keeps validation,
-conversation state, retries and permission to act.
-[See the libraries and their boundaries →](ecosystem.html#repository-responsibilities)
+[Structured outputs](guarantees.html) help constrain generation.
+[Instructor](https://python.useinstructor.com/architecture/) coordinates
+generation, validation and retries. When you receive text, LLMSerde can select
+a JSON value before a decoder such as [Pydantic](https://docs.pydantic.dev/latest/concepts/models/)
+checks its fields.
 
-**Already using structured outputs? Keep them.**
-[Generation constraints](guarantees.html)
-help shape a response. [Pydantic](https://docs.pydantic.dev/latest/concepts/models/)
-checks application objects. [Instructor](https://python.useinstructor.com/architecture/)
-coordinates generation, validation and retries. LLMSerde's parsing component
-fits between supplied text and your decoder; it is not a reason to replace your stack.
-
-**Have your own parser or SDK? Test it too.** The acceptance envelopes and
-provider corpus are documented JSON contracts, not tests reserved for the Rust
-implementation. A second implementation can expose a disagreement without
-adopting LLMSerde's runtime. That is the shared layer this project is building.
-[Bring your implementation →](implement.html)
+[Choose the components you need](ecosystem.html#repository-responsibilities)
+· [Test your own parser](implement.html)
 
 <span id="from-model-arguments-to-an-mcp-tool-call"></span>
 
 ## Valid is not accepted.
 
-Parsing, schema validation and permission to act are separate decisions.
-Your type or decoder defines the object. Your original schema and application
-rules define additional checks. LLMSerde reports the parsing decision;
-it does not automatically run those other checks or certify the model's answer.
-[See who owns each check →](use.html#own-the-contract-at-each-step)
-· [Follow a tool call through an MCP host →](valid-json-is-not-an-accepted-action.html)
+A model can propose a well-formed tool call that the user has no permission
+to make. Your app checks the original schema, applies its rules and decides
+whether to act. A parse report records only the checks that ran.
+
+[See who owns each check](use.html#own-the-contract-at-each-step)
+· [Follow a tool call through an MCP host](valid-json-is-not-an-accepted-action.html)
 
 ## See what happened between text and object
 
-Both objects in this reply are valid JSON. The default policy rejects the
-ambiguous reply before checking either object against your type.
+Both objects in this reply are valid JSON. The default policy refuses to
+guess which one the model intended, even if only one fits your type.
 
 <!-- HOME_FIXTURE -->
 
 [Inspect ambiguity, duplicate keys and recovery →](examples.html#competing-candidates)
 
-Keep a captured input and identify the parser, configuration and decoder; you
-can recheck that decision without asking the model again.
-[Turn a troublesome reply into a reproducible case →](examples.html#reproduce-or-challenge-the-result)
+If you find a surprising decision, reduce it to a synthetic reply. Include
+the parser version, options, expected result and observed error code.
+[Reproduce a case](examples.html#reproduce-or-challenge-the-result)
+· [Report a discrepancy](https://github.com/llmserde/llmserde/issues/new/choose)
 
 ## A contract, with boundaries.
 
-Rust, Python and Node are the implemented language surfaces. A C ABI for more
-languages is proposed, **not shipped**. Captured-input replay reruns identified
-checks; it does not replay or undo the real tool action. One maintainer;
-MIT OR Apache-2.0. [Read the contract →](contract.html) · [Browse the RFCs →](rfcs/index.html)
+Rust, Python and Node support `acceptance-report/0.1`. A C ABI for more
+languages is proposed and **not shipped**. Replay checks captured input.
+It does not replay or undo the real tool action.
 
-Local or hosted models: keep your SDK, or choose an optional Rust adapter and client.
-[Implemented surfaces and their limits →](ecosystem.html#provider-surfaces)
-· [Available components and the proposal →](ecosystem.html#repository-responsibilities)
-· [Evidence and its scope →](evidence.html)
+One maintainer · MIT OR Apache-2.0 · [Contract](contract.html) · [RFCs](rfcs/index.html)
+· [Provider support](ecosystem.html#provider-surfaces) · [Evidence](evidence.html)

@@ -5,7 +5,7 @@ import re
 import unittest
 from unittest.mock import patch
 
-from test_examples import build, CORE
+from test_examples import build, CORE, configure_core
 
 
 class SharedDesign(unittest.TestCase):
@@ -25,7 +25,7 @@ class SharedDesign(unittest.TestCase):
 class FieldGuideLayout(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        build.configure(CORE)
+        configure_core()
 
     def test_masthead_and_navigation_are_separate_shared_components(self):
         for source, destination in build.PAGES.items():

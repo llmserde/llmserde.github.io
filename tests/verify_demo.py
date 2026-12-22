@@ -49,8 +49,13 @@ def main():
     reply = subprocess.check_output(shlex.split(line.split("|", 1)[0]))
     check("Install example input", reply.decode(), record["text"])
     check("CLI report", run_json([cli, "sanitize", "--report"], input=reply), example["result"])
-    application = run_json([sys.executable, "-c", block("index.md", "python")])
-    check("Python result", application, {"id": example["id"], "result": example["result"]})
+    code = block("index.md", "python") + "\nimport json\nprint(json.dumps([reply, result]))"
+    reply, result = run_json([sys.executable, "-c", code])
+    check("Python input", reply, record["text"])
+    check("Decoded tags", result["value"], example["result"]["value"]["tags"])
+    check("Application type check", result["report"]["checks"]["application_type"], "passed")
+    check("Schema check", result["report"]["checks"]["schema"], "not_run")
+    check("Parser operations", result["report"]["transformations"], example["result"]["report"]["transformations"])
 
 
 if __name__ == "__main__":

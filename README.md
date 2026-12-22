@@ -62,6 +62,9 @@ python -m unittest discover tests
 python -m http.server 8000 --bind 127.0.0.1 --directory _build
 ```
 
+The tests read the core revision from `_build/SOURCE.json` after a build.
+Without a preview they use the published `SOURCE.json`.
+
 Open [the local demo](http://127.0.0.1:8000/#try) over HTTP so the browser
 can fetch the parser and reference data. To check the layout, copy controls,
 saved tests and parser in Chromium, make Playwright available to Node.js and

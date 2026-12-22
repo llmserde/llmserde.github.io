@@ -1,5 +1,6 @@
 """Website display rules must not expose doctest-only scaffolding."""
 import importlib.util
+import json
 import html
 from pathlib import Path
 import re
@@ -9,6 +10,14 @@ spec = importlib.util.spec_from_file_location('site_build', Path(__file__).resol
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 CORE = build.ROOT.parent / 'llmserde'
+
+
+def configure_core():
+    """Use the preview's core revision, falling back to the published site."""
+    source = build.OUT / 'SOURCE.json'
+    if not source.is_file():
+        source = build.ROOT / 'SOURCE.json'
+    return build.configure(CORE, json.loads(source.read_bytes())['source_sha'])
 
 
 class Examples(unittest.TestCase):
@@ -37,7 +46,7 @@ class Examples(unittest.TestCase):
 @unittest.skipUnless((CORE / '.git').exists(), 'a core checkout is required to resolve documentation pages')
 class Pages(unittest.TestCase):
     def setUp(self):
-        self.sha = build.configure(CORE)
+        self.sha = configure_core()
 
     def test_homepage_has_share_metadata_and_home_class(self):
         rendered = build.render('site/index.md', 'index.html')

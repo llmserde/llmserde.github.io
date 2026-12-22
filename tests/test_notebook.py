@@ -8,7 +8,7 @@ import re
 import unittest
 from unittest.mock import patch
 
-from test_examples import build, CORE
+from test_examples import build, CORE, configure_core
 
 
 class Blocks(HTMLParser):
@@ -37,8 +37,7 @@ class Blocks(HTMLParser):
 class Notebook(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.sha = build.git(CORE, "rev-parse", "HEAD")
-        build.configure(CORE, cls.sha)
+        cls.sha = configure_core()
         cls.cases, cls.expected, _ = build.contract_data()
 
     def test_fixture_inputs_policies_values_and_complete_envelopes(self):
@@ -130,7 +129,10 @@ class Notebook(unittest.TestCase):
         self.assertEqual(expected["id"], "r42")
         from verify_triage import block
         self.assertEqual(program, block("index.md", "python"))
-        self.assertIn('llmserde.parse_with_report(record["text"], capture_error_input=False)', program)
+        self.assertIn('llmserde.parse_with_report(text, decoder=decode_tags, capture_error_input=False)', program)
+        self.assertIn('application_type_rejected', program)
+        self.assertIn('recipes/tests/test_tags.py', section)
+        self.assertIn('was_extracted</code> is true only for a Markdown code fence', rendered)
 
     def test_homepage_distinguishes_replay_from_reference_comparison(self):
         rendered = build.render("site/index.md", "index.html")
@@ -142,7 +144,7 @@ class Notebook(unittest.TestCase):
                         rendered.index('id="start-with-your-language"'))
         self.assertIn("The file includes the raw reply", rendered)
         self.assertIn("reviewed expectations", rendered)
-        self.assertIn("Replay tells you whether a decision changed", rendered)
+        self.assertRegex(rendered, r"using the same build\s+and options")
         self.assertIn(f"Run {len(self.cases)} conformance cases", rendered)
         for link in ("#try", "examples.html#normalized", "reproduce.html#recheck-captured-output",
                      "reproduce.html#replay-the-acceptance-contract-envelopes",
@@ -382,9 +384,9 @@ class Notebook(unittest.TestCase):
         home = build.render('site/index.md', 'index.html')
         self.assertLess(home.index('Already getting typed objects from your SDK?'),
                         home.index('id="start-with-your-language"'))
-        self.assertIn('not unique', home)
+        self.assertIn('Re-encoding it cannot recover a duplicate key', home)
         self.assertIn('Rust provider codecs', home)
-        self.assertRegex(home, r'not bindings for these codecs or clients')
+        self.assertRegex(home, r'Python and Node use your SDK\s+for provider requests and transport')
         self.assertNotIn('moving your application contract into its SDK', home)
 
     def test_binding_validation_is_separate_from_report_evidence(self):
