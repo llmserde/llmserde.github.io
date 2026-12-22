@@ -6,6 +6,7 @@ Parse a captured reply locally without an API key. The `acceptance-report/0.1` c
 
 ## Start here
 
+- [Try the parser](https://llmserde.org/#try) to inspect a reply, compare reports and replay a saved test in the browser.
 - [Installation](https://llmserde.org/install.html) covers Cargo, pip, npm and the signed APT repository for `llmserde-cli`.
 - [Rust](https://llmserde.org/getting-started.html#rust-deserialize-and-inspect) uses the `llmserde-typed` Cargo package, imported as `llmserde_typed`, for Serde types. The core parser crate is `llmserde`.
 - [Python](https://llmserde.org/getting-started.html#python-compose-a-runtime-decoder) and [TypeScript on Node.js](https://llmserde.org/getting-started.html#typescript-infer-from-runtime-validation) use the `llmserde` package on PyPI and npm respectively. Supply a runtime decoder for application types.

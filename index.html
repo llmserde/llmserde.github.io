@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="LLMSerde – Parse JSON from LLMs in Rust, Python and Node.js">
 <meta name="twitter:description" content="LLMSerde parses untrusted LLM output into typed objects with an audit report."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=5435de22e966b671"><script type="application/ld+json">{
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=ef1b1f49947483f4"><script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "@id": "https://llmserde.org/#software",
@@ -43,7 +43,7 @@
   "@type": "WebSite",
   "name": "LLMSerde",
   "url": "https://llmserde.org/"
-}</script><script src="copy.js" defer></script></head>
+}</script><script src="copy.js" defer></script><link rel="stylesheet" href="demo.css?v=188593c6e36735c4"><script src="demo.js?v=1bc388495fd510d0" data-wasm="7f1e55d6fb143910c812e6585165f66fb52dd8d2b4015a3b3c989fb86238653f" data-cases="7bdb91e42db0ad908471e789f23b10442083a0b702d00d93cd34db8114a07bc0" defer></script></head>
 <body class="home"><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
 <a class="brand" href="./"><span class="brand-mark"><img src="logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
@@ -67,8 +67,8 @@
 <div>
 <h1 id="your-model-speaks-textyour-application-speaks-types">Your model speaks text.<br>Your application speaks types.</h1>
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
-<p>Try the forecast example offline without an API key.</p>
-<p class="hero-links"><a href="getting-started.html#rust-deserialize-and-inspect">Rust →</a><a href="getting-started.html#python-compose-a-runtime-decoder">Python →</a><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript →</a></p>
+<p>Inspect what changed and replay a saved reply without another model call.</p>
+<p class="hero-links"><a href="#try">Try a reply ↓</a><a href="getting-started.html#rust-deserialize-and-inspect">Rust →</a><a href="getting-started.html#python-compose-a-runtime-decoder">Python →</a><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript →</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
 <p class="eyebrow"><a href="install.html">Install LLMSerde · 0.1.0 →</a></p>
@@ -83,21 +83,143 @@
 </div>
 </section>
 
-<figure class="value-flow" aria-labelledby="value-flow-title">
-<figcaption id="value-flow-title"><span>You ask</span> “What’s the weather in Boston for the next three days?” <a href="#from-model-arguments-to-an-mcp-tool-call">Follow the MCP call ↓</a></figcaption>
-<ol class="delivery-flow">
-<li><span class="step-label">01 / Model proposes arguments</span>
-<pre tabindex="0"><code>{"location":"Boston, MA","days":3}</code></pre></li>
-<li><span class="step-label">02 / LLMSerde + Serde</span>
-<pre tabindex="0"><code>ForecastArgs {
-  location: "Boston, MA", days: 3
-}</code></pre></li>
-<li><span class="step-label">03 / Your app calls the tool</span>
-<pre tabindex="0"><code>tools/call → get_forecast</code></pre>
-<p>Boston, MA · 3 days</p></li>
-</ol>
-<p><a href="#from-model-reply-to-application-code">Boston or Rome?</a> If the model sets <code>location</code> twice, LLMSerde reports <code>duplicate_key</code> and the app skips the call.</p>
-</figure>
+<section class="parse-demo" id="try" aria-labelledby="try-title">
+<header id="value-flow-title" class="demo-header">
+<h2 id="try-title">From model reply to JSON</h2>
+<p class="demo-local">LLMSerde 0.1.0 · Recorded result</p>
+<label class="demo-pick" hidden>Example
+<select id="sample">
+<option value="tags">Prose + trailing comma</option>
+<option value="plain">Prose + valid JSON</option>
+<option value="clean">Clean JSON</option>
+<option value="dupe">Duplicate key</option>
+<option value="two">Competing values</option>
+<option value="truncated">Truncated JSON</option>
+<option value="custom">Your own reply</option>
+</select></label>
+</header>
+<div class="demo-grid">
+<div>
+<label class="step-label" for="raw">01 / Raw reply</label>
+<textarea id="raw" rows="2" readonly spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" aria-describedby="hint" placeholder="Paste model output here">Suggested tags:
+{"tags":["rust","json"],}</textarea>
+<p id="hint">Example reply · No API key needed</p>
+</div>
+<div>
+<span class="step-label" id="out-title">02 / JSON for your app</span>
+<pre aria-labelledby="out-title" tabindex="0"><code id="value">{"tags":["rust","json"]}</code></pre>
+<p id="summary">One object selected. No recovery.</p>
+</div>
+<div>
+<span class="step-label">03 / Audit report</span>
+<p class="ruling" id="ruling" aria-live="polite">Accepted</p>
+<p id="changes">Extracted the object and normalized its syntax.</p>
+<p id="syntax">Original syntax failed. Effective syntax passed.</p>
+</div>
+</div>
+<div id="demo-notice" hidden role="status"></div>
+<div class="demo-insight" hidden>
+<button id="comma" type="button">Remove the comma</button>
+<span id="insight">The two replies produce the same JSON. Compare their reports.</span>
+</div>
+<div class="demo-act" hidden>
+<button type="button" class="primary" id="replay">Replay</button>
+<button type="button" id="save" title="Downloads the raw reply, options, parser identity and expected result">Save test</button>
+<button type="button" id="load">Load test</button>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<button type="button" id="suite">Run 18 conformance cases</button>
+</div>
+<p class="demo-status" id="outcome" role="status" hidden></p>
+<details id="full"><summary>Inspect the complete JSON result <span>acceptance-report/0.1</span></summary>
+<p>LLMSerde returns a value or an error alongside the report. This example parses a JSON value. It leaves schema, application type and business rules to your app.</p>
+<pre tabindex="0"><code id="full-json">{
+  "report": {
+    "checks": {
+      "application_rules": "not_run",
+      "application_type": "not_run",
+      "deserialization": "passed",
+      "effective_syntax": "passed",
+      "original_syntax": "failed",
+      "parser_route": "serde_json",
+      "schema": "not_run",
+      "value_policy": "passed"
+    },
+    "contract_version": "acceptance-report/0.1",
+    "disposition": "accepted",
+    "outcome": {
+      "candidate_index": 0,
+      "incomplete_reason": null,
+      "was_extracted": false,
+      "was_repaired": false,
+      "was_salvaged": false
+    },
+    "policy": {
+      "candidate_selection": "reject_ambiguous",
+      "duplicate_keys": "reject",
+      "json5_fallback": false,
+      "max_json_bytes": 1048576,
+      "max_nesting_depth": 512,
+      "max_raw_input_bytes": 2097152,
+      "numbers": "safe_integers_binary64_fractions",
+      "profile": "normalized",
+      "repair_truncated": false,
+      "salvage_nested": false
+    },
+    "preservation": {
+      "losses": null,
+      "scope": null,
+      "status": "unknown"
+    },
+    "provider": {
+      "status": "unavailable"
+    },
+    "selection": {
+      "attempt_ordinal": 0,
+      "attempts": null,
+      "candidate_ordinal": 0,
+      "coverage": "observed",
+      "input_span": [
+        16,
+        41
+      ]
+    },
+    "transformations": {
+      "coverage": "observed_pipeline",
+      "operations": [
+        {
+          "code": "extract_candidate",
+          "input_span": [
+            16,
+            41
+          ]
+        },
+        {
+          "code": "syntax_normalization",
+          "input_span": [
+            16,
+            41
+          ]
+        }
+      ]
+    }
+  },
+  "status": "accepted",
+  "value": {
+    "tags": [
+      "rust",
+      "json"
+    ]
+  }
+}</code></pre>
+<button id="export" hidden type="button">Download result</button>
+</details>
+<details id="checks" hidden><summary id="check-summary">Conformance results</summary>
+<p>Each comparison includes the entire value or error and report, using the policy for that case. The expected JSON comes from the <a href="https://github.com/llmserde/llmserde/blob/be38949285403ea0d998034d33c7aa408a0d3e08/contract/expected-envelopes.json">reviewed reference envelopes</a>. A match covers that input and configuration only.</p>
+<ul id="results"></ul>
+</details>
+<p class="demo-foot"><a href="#from-model-reply-to-application-code">Send JSON in and get JSON back ↓</a> <a href="#test-the-same-reply-twice">How replay works ↓</a></p>
+<noscript><p>This is a recorded parser result. Enable JavaScript and WebAssembly to test your own replies in this browser.</p></noscript>
+</section>
 
 <table class="surfaces">
 <caption>What you get in each language</caption>
@@ -117,28 +239,143 @@
 </ol>
 
 <h2 id="from-model-reply-to-application-code">From model reply to application code</h2>
-<p><strong>Which city would your app look up?</strong> In a second example, the model
-supplies <code>location</code> twice. Try the raw arguments in <a href="install.html#nodejs-and-npm">Node.js</a>.</p>
-<pre tabindex="0"><code class="language-javascript">import { parseWithReport } from 'llmserde/report.js'
+<p>Your app asks a model to tag a document. The SDK returns text with an introduction
+and a trailing comma. Your app passes that text to LLMSerde and reads
+<code>status</code> before using the result.</p>
+<p>The <a href="install.html#try-the-cli">CLI</a> accepts one JSON record per line.
+The app supplies an ID and puts the <strong>original model text</strong> in <code>text</code>.</p>
+<pre tabindex="0"><code class="language-json">{&quot;id&quot;:&quot;r42&quot;,&quot;text&quot;:&quot;Suggested tags:\n{\&quot;tags\&quot;:[\&quot;rust\&quot;,\&quot;json\&quot;],}&quot;}
+</code></pre>
+<p>Save that line as <code>replies.jsonl</code> and run the installed CLI.</p>
+<pre tabindex="0"><code class="language-bash">llmserde-cli batch --file replies.jsonl
+</code></pre>
+<p>The CLI writes one JSON record per line. Here, <code>result.value</code> contains
+<code>{"tags":["rust","json"]}</code>. The app can store <code>result.report</code> with the
+decision. A rejected record has an error and a partial report. It has no
+value to pass downstream.</p>
+<details><summary>Inspect the complete output for r42</summary>
 
-const raw = '{&quot;location&quot;:&quot;Boston&quot;,&quot;location&quot;:&quot;Rome&quot;,&quot;days&quot;:2}'
-console.log(JSON.parse(raw).location)  // Rome
 
-const result = parseWithReport(raw)
-if (result.status === 'rejected') {
-  console.log(result.error.code)  // duplicate_key
+<pre tabindex="0"><code class="language-json">{
+  &quot;batch_version&quot;: 1,
+  &quot;id&quot;: &quot;r42&quot;,
+  &quot;record&quot;: 1,
+  &quot;result&quot;: {
+    &quot;report&quot;: {
+      &quot;checks&quot;: {
+        &quot;application_rules&quot;: &quot;not_run&quot;,
+        &quot;application_type&quot;: &quot;not_run&quot;,
+        &quot;deserialization&quot;: &quot;passed&quot;,
+        &quot;effective_syntax&quot;: &quot;passed&quot;,
+        &quot;original_syntax&quot;: &quot;failed&quot;,
+        &quot;parser_route&quot;: &quot;serde_json&quot;,
+        &quot;schema&quot;: &quot;not_run&quot;,
+        &quot;value_policy&quot;: &quot;passed&quot;
+      },
+      &quot;contract_version&quot;: &quot;acceptance-report/0.1&quot;,
+      &quot;disposition&quot;: &quot;accepted&quot;,
+      &quot;outcome&quot;: {
+        &quot;candidate_index&quot;: 0,
+        &quot;incomplete_reason&quot;: null,
+        &quot;was_extracted&quot;: false,
+        &quot;was_repaired&quot;: false,
+        &quot;was_salvaged&quot;: false
+      },
+      &quot;policy&quot;: {
+        &quot;candidate_selection&quot;: &quot;reject_ambiguous&quot;,
+        &quot;duplicate_keys&quot;: &quot;reject&quot;,
+        &quot;json5_fallback&quot;: false,
+        &quot;max_json_bytes&quot;: 1048576,
+        &quot;max_nesting_depth&quot;: 512,
+        &quot;max_raw_input_bytes&quot;: 2097152,
+        &quot;numbers&quot;: &quot;safe_integers_binary64_fractions&quot;,
+        &quot;profile&quot;: &quot;normalized&quot;,
+        &quot;repair_truncated&quot;: false,
+        &quot;salvage_nested&quot;: false
+      },
+      &quot;preservation&quot;: {
+        &quot;losses&quot;: null,
+        &quot;scope&quot;: null,
+        &quot;status&quot;: &quot;unknown&quot;
+      },
+      &quot;provider&quot;: {
+        &quot;status&quot;: &quot;unavailable&quot;
+      },
+      &quot;selection&quot;: {
+        &quot;attempt_ordinal&quot;: 0,
+        &quot;attempts&quot;: null,
+        &quot;candidate_ordinal&quot;: 0,
+        &quot;coverage&quot;: &quot;observed&quot;,
+        &quot;input_span&quot;: [
+          16,
+          41
+        ]
+      },
+      &quot;transformations&quot;: {
+        &quot;coverage&quot;: &quot;observed_pipeline&quot;,
+        &quot;operations&quot;: [
+          {
+            &quot;code&quot;: &quot;extract_candidate&quot;,
+            &quot;input_span&quot;: [
+              16,
+              41
+            ]
+          },
+          {
+            &quot;code&quot;: &quot;syntax_normalization&quot;,
+            &quot;input_span&quot;: [
+              16,
+              41
+            ]
+          }
+        ]
+      }
+    },
+    &quot;status&quot;: &quot;accepted&quot;,
+    &quot;value&quot;: {
+      &quot;tags&quot;: [
+        &quot;rust&quot;,
+        &quot;json&quot;
+      ]
+    }
+  }
 }
 </code></pre>
-<p>By the time a validator sees the object from <code>JSON.parse</code>, Boston is gone.
-LLMSerde reads the original text and rejects the duplicate before it reaches
-your decoder. The <a href="#from-model-arguments-to-an-mcp-tool-call">MCP host</a> sends
-no forecast request.</p>
-<p><strong>Try the three-day forecast</strong> in <a href="getting-started.html#rust-deserialize-and-inspect">Rust</a>,
-<a href="getting-started.html#python-compose-a-runtime-decoder">Python</a> or
-<a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript</a>.
-Each quickstart turns the arguments into <code>ForecastArgs</code>, then shows what
-happens when the model writes <code>"three"</code> instead of <code>3</code> or repeats <code>days</code>.
-The quickstarts run locally and stop before calling a tool.</p>
+
+
+</details>
+
+<p>To run the same check in a <a href="install.html#python">Python application</a>, pass
+the reply directly to the library. Your existing SDK handles the model call.</p>
+<pre tabindex="0"><code class="language-python">import json
+import llmserde
+
+def process(record):
+    result = llmserde.parse_with_report(record[&quot;text&quot;], capture_error_input=False)
+    return {&quot;id&quot;: record[&quot;id&quot;], &quot;result&quot;: result}
+
+record = {&quot;id&quot;: &quot;r42&quot;, &quot;text&quot;: 'Suggested tags:\n{&quot;tags&quot;:[&quot;rust&quot;,&quot;json&quot;],}'}
+print(json.dumps(process(record)))
+</code></pre>
+<p><strong>What was checked?</strong> The parser selected bytes <code>[16, 41)</code> of the UTF-8 reply.
+The candidate failed the original syntax check. After normalization it
+passed. The report lists <code>extract_candidate</code> and <code>syntax_normalization</code>.
+The application still needs to check that <code>tags</code> is an array of strings
+if it requires that shape. <a href="contract.html#the-acceptance-envelope">Read the contract →</a>
+· <a href="use.html#run-the-triage-example">Try a typed Rust example →</a></p>
+<h2 id="test-the-same-reply-twice">Test the same reply twice</h2>
+<p><strong>Replay</strong> reruns the parser with the original text, build and options,
+then compares the full result. <strong>Save test</strong> downloads those inputs and the complete
+result as a JSON file for a regression test. <strong>Load test</strong> reruns a saved
+case and compares every field. The file includes the raw reply. Use
+non-sensitive examples and keep saved files private.</p>
+<p><strong>Conformance</strong> compares the parser with the contract’s reviewed expectations.
+Replay tells you whether a decision changed. These cases tell you whether it
+agrees with the reference for that input and policy.
+<a href="#try">Run the 18 cases</a> or <a href="examples.html#normalized">inspect a reference case</a>.</p>
+<p><a href="reproduce.html#recheck-captured-output">Recheck captured output</a> ·
+<a href="reproduce.html#replay-the-acceptance-contract-envelopes">Compare Rust, Python and Node</a> ·
+<a href="evidence.html">Evidence and limits</a></p>
 <p><strong>Already getting typed objects from your SDK?</strong> That is useful, and not unique
 to LLMSerde. Reach for this parser when you need a repeatable decision about
 supplied text: which candidate was selected, what was normalized, and why a
@@ -171,8 +408,7 @@ provide parsing and runtime decoders, not bindings for these codecs or clients.<
 <a href="compatibility.html">provider compatibility matrix</a> for the tested behavior,
 known limits and checks that still need a live deployment.</p>
 <h2 id="where-llmserde-fits">Where LLMSerde fits</h2>
-<p><strong>Not one all-in-one validator. Not an agent framework.</strong> The parser handles
-supplied text. Schema tools prepare a separate generation-facing projection.
+<p>The parser handles supplied text. Schema tools prepare a separate generation-facing projection.
 Provider codecs interpret messages and streams. The optional client sends
 requests. You choose the components; your application keeps validation,
 conversation state, retries and permission to act.
@@ -188,29 +424,14 @@ provider corpus are documented JSON contracts, not tests reserved for the Rust
 implementation. A second implementation can expose a disagreement without
 adopting LLMSerde's runtime. That is the shared layer this project is building.
 <a href="implement.html">Bring your implementation →</a></p>
-<h2 id="from-model-arguments-to-an-mcp-tool-call">From model arguments to an MCP tool call</h2>
-<p>In the <a href="https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host">Rust host recipe</a>,
-the three-day Boston request reaches <code>get_forecast</code> once. The host checks
-that the model finished, parses the arguments with LLMSerde and runs a
-separate schema check. It builds <code>ForecastArgs</code> and checks the serialized
-arguments again before sending <code>tools/call</code>.</p>
-<p><strong>What about a 30-day forecast?</strong> The model proposes
-<code>{"location":"Boston","days":30}</code>. Parsing succeeds. Rust can store <code>30</code>
-in a <code>u8</code>, but the tool accepts only 1 to 14 days. The host rejects
-<code>/days</code> before typed conversion. No tool call goes out.</p>
-<p>The host’s <a href="valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies"><code>NativeStrict</code> argument profile</a>
-can refuse extraction or normalization that the <a href="use.html#run-the-triage-example">general parser</a> permits.
-<strong>The application decides what is acceptable for the job.</strong></p>
-<p><a href="valid-json-is-not-an-accepted-action.html">Follow the checks and replay this case →</a></p>
-<p>This is one offline Rust recipe using <code>rmcp 3.13.0</code> and a synthetic fixture, not a
-live model response and not a shipped MCP adapter. The host performs schema
-validation and dispatch; the parser report keeps <code>checks.schema: not_run</code>.</p>
+<p><span id="from-model-arguments-to-an-mcp-tool-call"></span></p>
 <h2 id="valid-is-not-accepted">Valid is not accepted.</h2>
 <p>Parsing, schema validation and permission to act are separate decisions.
 Your type or decoder defines the object. Your original schema and application
 rules define additional checks. LLMSerde reports the parsing decision;
 it does not automatically run those other checks or certify the model's answer.
-<a href="use.html#own-the-contract-at-each-step">See who owns each check →</a></p>
+<a href="use.html#own-the-contract-at-each-step">See who owns each check →</a>
+· <a href="valid-json-is-not-an-accepted-action.html">Follow a tool call through an MCP host →</a></p>
 <h2 id="see-what-happened-between-text-and-object">See what happened between text and object</h2>
 <p>Both objects in this reply are valid JSON. The default policy rejects the
 ambiguous reply before checking either object against your type.</p>
@@ -311,6 +532,6 @@ MIT OR Apache-2.0. <a href="contract.html">Read the contract →</a> · <a href=
 <p>Local or hosted models: keep your SDK, or choose an optional Rust adapter and client.
 <a href="ecosystem.html#provider-surfaces">Implemented surfaces and their limits →</a>
 · <a href="ecosystem.html#repository-responsibilities">Available components and the proposal →</a>
-· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/dc0df4a4b62d9ecd61b4a6ab5017fbd2d88351e1/source/index.md">View source ↗</a></p></main>
+· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/a319928056a82ccdd2dc3b14ef6376fa5ad12984/source/index.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
