@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="LLMSerde – Parse JSON from LLMs in Rust, Python and Node.js">
 <meta name="twitter:description" content="LLMSerde parses untrusted LLM output into typed objects with an audit report."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=793a2e7bbf133a08"><script type="application/ld+json">{
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=f652594899d780c6"><script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   "@id": "https://llmserde.org/#software",
@@ -68,7 +68,7 @@
 <h1 id="your-model-speaks-textyour-application-speaks-types">Your model speaks text.<br>Your application speaks types.</h1>
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
 <p>Parse a saved reply offline without an API key.</p>
-<p class="hero-links"><a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a><a href="#value-flow-title">See an example ↓</a></p>
+<p class="hero-links"><a href="use.html#run-the-triage-example">Try the Rust example with Cargo →</a><a href="#value-flow-title">See a delivery note ↓</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
 <p class="eyebrow"><a href="install.html">Install LLMSerde · 0.1.0 →</a></p>
@@ -84,17 +84,18 @@
 </section>
 
 <figure class="value-flow" aria-labelledby="value-flow-title">
-<figcaption id="value-flow-title"><span>Support ticket</span> “Users can’t sign in.” <a href="#from-model-reply-to-application-code">See the Rust code ↓</a></figcaption>
+<figcaption id="value-flow-title"><span>Delivery note</span> “The 12 cartons for order 00417 arrived this morning.” <a href="reproduce.html#replay-an-airllm-receiving-note">Replay the experiment →</a></figcaption>
 <ol class="delivery-flow">
-<li><span class="step-label">01 / Model reply with JSON</span>
-<pre tabindex="0"><code>Suggested triage:
-{"kind":"bug","urgent":true,}</code></pre></li>
-<li><span class="step-label">02 / Your Rust value</span>
-<pre tabindex="0"><code>Triage { kind: Bug, urgent: true }</code></pre>
-<p><code>Bug</code> is an enum variant. <code>urgent</code> is a boolean.</p></li>
-<li><span class="step-label">03 / Acceptance report</span>
-<p>LLMSerde extracted one object and normalized the trailing comma. No recovery was needed.</p></li>
+<li><span class="step-label">01 / Qwen3-4B reply</span>
+<pre tabindex="0"><code>{"order_ref":"00417","cartons":12}</code></pre></li>
+<li><span class="step-label">02 / LLMSerde + your decoder</span>
+<pre tabindex="0"><code>DeliveryDraft(order_ref='00417',
+              cartons=12)</code></pre>
+<p>Report · <code>application_type</code> passed</p></li>
+<li><span class="step-label">03 / Receiving desk</span>
+<p>The app finds order <code>00417</code> and fills in 12 cartons for a clerk to confirm.</p></li>
 </ol>
+<p><a href="#from-model-reply-to-application-code">What if Qwen invents an order number? ↓</a></p>
 </figure>
 
 <table class="surfaces">
@@ -106,7 +107,7 @@
 <tr><th scope="row">Provider codecs</th><td>Optional <code>llmserde-providers</code></td><td>Use your SDK</td></tr>
 <tr><th scope="row">HTTP transport</th><td>Optional <code>llmserde-client</code></td><td>Use your SDK</td></tr>
 </tbody>
-</table></div>
+</table>
 
 <ol class="routes">
 <li><a href="use.html">01 / Use →</a><p><a href="use.html#choose-your-language">Try it in your language</a> with captured text. See what becomes an object and what gets refused.</p></li>
@@ -115,34 +116,78 @@
 </ol>
 
 <h2 id="from-model-reply-to-application-code">From model reply to application code</h2>
-<p>For the sign-in ticket above, the application flags urgent bugs for review.
-The model suggests a classification. The Rust code decides what to do with it.</p>
-<pre tabindex="0"><code class="language-rust">#[derive(Debug, serde::Deserialize)]
-#[serde(rename_all = &quot;snake_case&quot;)]
-enum IssueKind { Bug, Feature, Question }
-
-#[derive(Debug, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Triage { kind: IssueKind, urgent: bool }
-
-let reply = r#&quot;Suggested triage:
-{&quot;kind&quot;:&quot;bug&quot;,&quot;urgent&quot;:true,}&quot;#;
-let parsed = llmserde_typed::from_llm_with_report::&lt;Triage&gt;(
-    reply, Default::default(),
-)?;
-let triage: Triage = parsed.value;
-let needs_review = matches!(triage.kind, IssueKind::Bug) &amp;&amp; triage.urgent;
-assert!(needs_review);
+<p><strong>The next note left out the order number.</strong></p>
+<blockquote>
+<p>Eight cartons came on the afternoon truck. Order number to follow.</p>
+</blockquote>
+<p>The model returned <code>{"order_ref":"ORDERNUMBERTOFOLLOW","cartons":8}</code>.
+The decoder accepts the string. The warehouse app looks it up, finds no
+matching order and sends the draft for review. <strong>A type check cannot tell
+you whether an order exists.</strong></p>
+<p>For a third note, the model returned <code>{"cartons": "UNKNOWN"}</code>. This time the
+decoder requires a positive integer, so LLMSerde reports
+<code>application_type_rejected</code> and returns no draft.</p>
+<p>The notes are fictional. These three replies came from a local Qwen3-4B run.
+With just order <code>00417</code> in the register, the program prints these results.</p>
+<pre tabindex="0"><code class="language-text">Confirm DeliveryDraft(order_ref='00417', cartons=12)
+Review order ORDERNUMBERTOFOLLOW
+application_type_rejected
 </code></pre>
-<p><code>triage</code> is the application's Rust object. <code>parsed.report</code> records
-<code>extract_candidate</code> and <code>syntax_normalization</code>: the default parsing policy
-permits both. <strong>You can distinguish the model's reply from the parser's work.</strong>
-The parser used no recovery in this example. The report records observed stages.
-It cannot prove exact preservation or decide whether the issue is really a bug.</p>
-<p>Change <code>urgent</code> to <code>"yes"</code>: no <code>Triage</code> is returned. Supply two competing
-objects: the default policy refuses to choose. These are different failures,
-with different recorded stages. No model retry is needed to inspect them.</p>
-<p><a href="use.html#run-the-triage-example">Run this example and inspect the decisions →</a>
+<p><a href="install.html#python">Install the Python binding</a> to try the same replies offline.</p>
+<details>
+<summary>Show the Python example</summary>
+
+
+<pre tabindex="0"><code class="language-python">from dataclasses import dataclass
+import llmserde
+
+@dataclass(frozen=True)
+class DeliveryDraft:
+    order_ref: str | None
+    cartons: int
+
+def decode_draft(value):
+    if not isinstance(value, dict) or value.keys() - {&quot;order_ref&quot;, &quot;cartons&quot;}:
+        raise ValueError(&quot;expected a receiving draft&quot;)
+    cartons = value.get(&quot;cartons&quot;)
+    if type(cartons) is not int or cartons &lt; 1:
+        raise ValueError(&quot;cartons must be a positive integer&quot;)
+    ref = value.get(&quot;order_ref&quot;)
+    if ref is not None and (not isinstance(ref, str) or not ref.strip()):
+        raise ValueError(&quot;order_ref must be a nonblank string&quot;)
+    return DeliveryDraft(ref, cartons)
+
+known_orders = {&quot;00417&quot;}
+replies = [
+    '{&quot;order_ref&quot;:&quot;00417&quot;,&quot;cartons&quot;:12}',
+    '{&quot;order_ref&quot;:&quot;ORDERNUMBERTOFOLLOW&quot;,&quot;cartons&quot;:8}',
+    '{&quot;cartons&quot;: &quot;UNKNOWN&quot;}',
+]
+for text in replies:
+    result = llmserde.parse_with_report(
+        text, decoder=decode_draft, capture_error_input=False
+    )
+    if result[&quot;status&quot;] == &quot;rejected&quot;:
+        print(result[&quot;error&quot;][&quot;code&quot;])
+        continue
+    draft = result[&quot;value&quot;]
+    if draft.order_ref in known_orders:
+        print(&quot;Confirm&quot;, draft)
+    else:
+        print(&quot;Review order&quot;, draft.order_ref)
+</code></pre>
+
+
+</details>
+
+<p>The report records the decoder’s decision in <code>checks.application_type</code>.
+The app keeps <code>00417</code> as text so the leading zeros survive. This example
+never updates inventory.</p>
+<p><strong>The same JSON can lead to a different decision.</strong> In another run, Qwen
+returned exactly the first reply but hit its token limit. LLMSerde accepted
+the draft again. In the full replay, the app checks how generation ended
+and holds that draft back.</p>
+<p><a href="reproduce.html#replay-an-airllm-receiving-note">Replay all five captured replies →</a>
 · <a href="examples.html#parse-json-inside-a-markdown-code-fence">Try JSON inside a Markdown code fence</a></p>
 <p><strong>Already getting typed objects from your SDK?</strong> That is useful, and not unique
 to LLMSerde. Reach for this parser when you need a repeatable decision about
@@ -166,10 +211,10 @@ validation in their own languages; their native type semantics differ.</p>
 Chat paths, <code>llmserde-providers</code> translates requests and replies;
 the optional <code>llmserde-client</code> handles HTTP. Your types, original JSON Schema,
 validator and acceptance checks stay in your code.</p>
-<p>The same triage contract can check replies decoded through OpenAI Chat,
-Anthropic, Mistral, native Ollama and vLLM adapters. One application function;
-five wire adapters. A schema-valid object can still fail the same application
-rule on all five. No model account needed to try the example. Python and Node
+<p>A separate Rust example checks issue classifications across OpenAI Chat,
+Anthropic, Mistral, native Ollama and vLLM adapters. A schema-valid object
+can still fail the same application rule on all five. No model account
+needed to try the example. Python and Node
 provide parsing and runtime decoders, not bindings for these codecs or clients.</p>
 <p><a href="provider-contract.html">Run the same contract through five adapters →</a></p>
 <p>The example uses synthetic replies. Before you switch models, check the
@@ -194,14 +239,18 @@ implementation. A second implementation can expose a disagreement without
 adopting LLMSerde's runtime. That is the shared layer this project is building.
 <a href="implement.html">Bring your implementation →</a></p>
 <h2 id="from-model-arguments-to-an-mcp-tool-call">From model arguments to an MCP tool call</h2>
-<p><strong>A model proposed a tool call. Should your host send it?</strong> The
+<p>A model proposes <code>{"location":"Boston, MA","days":3}</code> for <code>get_forecast</code>.
+The Rust host converts the arguments to <code>ForecastArgs</code> and sends one
+<code>tools/call</code>. Change <code>days</code> to <code>30</code> and the schema check stops the call.
+The tool accepts forecasts of one to fourteen days.</p>
+<p>The
 <a href="https://github.com/llmserde/llmserde-client/tree/8b936128f0b167a1deadf50c0ed981c5ad008c18/recipes/mcp-host">executable host recipe</a>
 keeps the tool's original <code>inputSchema</code>, not just its provider-facing projection.
 The host checks completion and parsing policy, runs a separate schema check,
 converts to its Rust type, and revalidates the object intended for dispatch
 before sending <code>tools/call</code>.</p>
 <p>Its <a href="valid-json-is-not-an-accepted-action.html#the-same-evidence-can-support-different-policies"><code>NativeStrict</code> argument profile</a>
-can refuse extraction or normalization that the triage example permits.
+can refuse extraction or normalization that the <a href="use.html#run-the-triage-example">Rust example</a> permits.
 <strong>The application decides what is acceptable for the job.</strong></p>
 <p><a href="valid-json-is-not-an-accepted-action.html">Follow the checks and replay this case →</a></p>
 <p>This is one offline Rust recipe using <code>rmcp 3.13.0</code> and a synthetic fixture, not a
@@ -313,6 +362,6 @@ MIT OR Apache-2.0. <a href="contract.html">Read the contract →</a> · <a href=
 <p>Local or hosted models: keep your SDK, or choose an optional Rust adapter and client.
 <a href="ecosystem.html#provider-surfaces">Implemented surfaces and their limits →</a>
 · <a href="ecosystem.html#repository-responsibilities">Available components and the proposal →</a>
-· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/a22e406e6d1110ece61cc139b18ff1defb5ff6a8/source/index.md">View source ↗</a></p></main>
+· <a href="evidence.html">Evidence and its scope →</a></p><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/f2dfb82f81e926da7971c4e8d63e0133d7d84261/source/index.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

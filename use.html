@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Parse an LLM reply into a typed object · LLMSerde">
 <meta name="twitter:description" content="Run the Rust ticket example on captured text. Compare a typed result, a wrong field type and two competing objects without calling a model."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=793a2e7bbf133a08"></head>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=f652594899d780c6"></head>
 <body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
 <a class="brand" href="./"><span class="brand-mark"><img src="logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
@@ -61,7 +61,7 @@ own setup and rejection checks.</p>
 boolean. The program below checks three replies. Before you install anything,
 here is what you should observe:</p>
 <ol>
-<li><strong>A usable object.</strong> The homepage's reply has prose and a trailing comma.
+<li><strong>A usable object.</strong> The reply below includes prose and a trailing comma.
    It becomes a <code>Triage</code> that application code flags for review. The report
    records extraction and normalization, with no opt-in recovery.</li>
 <li><strong>A refused type mismatch.</strong> Change <code>urgent</code> from <code>true</code> to <code>"yes"</code>.
@@ -87,7 +87,7 @@ classification is right. <a href="#run-the-triage-example">Go to the runnable pr
 <td>A <code>Triage</code>; no extraction or normalization needed</td>
 </tr>
 <tr>
-<td>The illustrative reply on the homepage</td>
+<td>The <code>Suggested triage</code> reply with a trailing comma</td>
 <td>The same field values; extraction and normalization recorded</td>
 </tr>
 <tr>
@@ -327,6 +327,6 @@ that does not establish another tool's result on the same reply.</p>
 
 <p>Overlap is expected, and this is not a ranking. You can parse text with
 LLMSerde and keep validating with the tools you already use.</p>
-<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/a22e406e6d1110ece61cc139b18ff1defb5ff6a8/source/use.md">View source ↗</a></p></main>
+<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/f2dfb82f81e926da7971c4e8d63e0133d7d84261/source/use.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>
