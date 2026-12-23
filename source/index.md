@@ -1,10 +1,10 @@
-# Your model speaks text.<br>Your application speaks types.
+# The JSON is valid.<br>Can your app use it?
 
-<section class="hero" aria-label="From model text to application objects">
+<section class="hero" id="your-model-speaks-textyour-application-speaks-types" aria-label="From model text to application objects">
 <div>
 <!-- HERO_TITLE -->
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
-<p>Keep your SDK. Pass in the raw reply and get a value or a rejection you can reproduce.</p>
+<p><a href="#where-llmserde-fits">Structured Outputs</a> can enforce the schema you send. Before you <a href="#should-the-tool-run">call a tool</a>, see what the parser accepted, what changed and which checks ran.</p>
 <p class="hero-links"><a href="#try">Try a reply ↓</a><a href="getting-started.html#rust-deserialize-and-inspect">Rust →</a><a href="getting-started.html#python-compose-a-runtime-decoder">Python →</a><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript →</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
@@ -75,11 +75,25 @@
 <pre><code id="full-json"><!-- DEMO_RESULT --></code></pre>
 <button id="export" hidden type="button">Download result</button>
 </details>
+<details id="duplicate-keys"><summary>What if the reply has two <code>tags</code> keys? <span>Rust · 10 lines</span></summary>
+<p>Decoding into <code>serde_json::Value</code> silently drops the first list. With its default policy, LLMSerde rejects the duplicate before deserialization. A derived Serde struct can also reject duplicate fields.</p>
+<pre><code class="language-rust">use llmserde_typed::{from_llm_with_report, ParseConfig};
+use serde_json::Value;
+fn main() {
+    let raw = r#"{"tags":["rust"],"tags":["json"]}"#;
+    let value: Value = serde_json::from_str(raw).unwrap();
+    assert_eq!(value["tags"], serde_json::json!(["json"]));
+    let err = from_llm_with_report::&lt;Value&gt;(raw, ParseConfig::new()).unwrap_err();
+    assert_eq!(err.error["code"], "duplicate_key");
+    assert_eq!(err.report.checks["deserialization"], "not_run");
+}</code></pre>
+<p>In a Rust project, run <code>cargo add 'llmserde-typed@=0.1.0' serde_json</code>. Save this as <code>src/main.rs</code> and run <code>cargo run</code>.</p>
+</details>
 <details id="checks" hidden><summary id="check-summary">Conformance results</summary>
 <p>Each comparison includes the entire value or error and report, using the policy for that case. The expected JSON comes from the <a href="../contract/expected-envelopes.json">reviewed reference envelopes</a>. A match covers that input and configuration only.</p>
 <ul id="results"></ul>
 </details>
-<p class="demo-foot"><a href="#from-model-reply-to-application-code">Test this reply in your app ↓</a> <a href="#test-the-same-reply-twice">Save and replay a test ↓</a></p>
+<p class="demo-foot"><a href="#from-model-reply-to-application-code">Test this reply in your app ↓</a> <a href="#test-the-same-reply-twice">Save and replay a test ↓</a> <a href="#change-the-provider-keep-the-application-contract">One rule, five providers ↓</a></p>
 <noscript><p>This is a recorded parser result. Enable JavaScript and WebAssembly to test your own replies in this browser.</p></noscript>
 </section>
 
@@ -89,7 +103,7 @@
 <tbody>
 <tr><th scope="row">Local parsing and audit report</th><td>Included</td><td>Included</td></tr>
 <tr><th scope="row">Type checks</th><td>Serde</td><td>Your runtime decoder</td></tr>
-<tr><th scope="row">Provider codecs</th><td>Optional <code>llmserde-providers</code></td><td>Use your SDK</td></tr>
+<tr><th scope="row"><a href="ecosystem.html#provider-surfaces">Provider requests, replies and streams</a></th><td>Optional <code>llmserde-providers</code></td><td>Use your SDK</td></tr>
 <tr><th scope="row">HTTP transport</th><td>Optional <code>llmserde-client</code></td><td>Use your SDK</td></tr>
 </tbody>
 </table>
@@ -202,10 +216,13 @@ Python and Node use runtime validation in their own languages.
 
 ## Change the provider. Keep the application contract.
 
-Only a bug can be urgent in this issue tracker. A feature request marked
-urgent can pass the schema and still fail that rule. The Rust example runs
-both an urgent and an ordinary feature request through OpenAI Chat, Anthropic,
-Mistral, native Ollama and vLLM adapters. The example uses synthetic replies.
+`{"kind":"feature","urgent":true}` passes the issue tracker’s schema.
+The tracker rejects it anyway. **Only bugs can be urgent.** Change `true`
+to `false` and the same feature request passes.
+
+The Rust codecs translate requests, replies and stream events without making
+HTTP calls. Run the same rule across OpenAI Chat, Anthropic, Mistral,
+native Ollama and vLLM. The example uses synthetic replies.
 
 [Run the same checks through five adapters →](provider-contract.html)
 
@@ -215,22 +232,31 @@ for provider requests and transport.
 
 ## Where LLMSerde fits
 
-[Structured outputs](guarantees.html) help constrain generation.
-[Instructor](https://python.useinstructor.com/architecture/) coordinates
-generation, validation and retries. When you receive text, LLMSerde can select
-a JSON value before a decoder such as [Pydantic](https://docs.pydantic.dev/latest/concepts/models/)
-checks its fields.
+**Why check again after [Structured Outputs](guarantees.html)?** The schema
+you send can differ from the one you wrote. In [this test](https://github.com/llmserde/llmserde-jsonschema/blob/v0.1.0/tests/schema_differential_tests.rs#L272-L275),
+the original requires an integer of at least `5`. The Rust schema helper
+removes the `allOf` containing that limit. Now `1` passes.
+
+`llmserde-jsonschema` can [report those local changes](reproduce.html#inspect-a-projection-report).
+Your app can then validate the reply against the original schema.
+
+**Keep your SDK.** [Instructor](https://python.useinstructor.com/architecture/)
+can coordinate generation, validation and retries. If you have the raw text,
+LLMSerde can check for competing values and duplicate keys before a decoder
+such as [Pydantic](https://docs.pydantic.dev/latest/concepts/models/) checks the fields.
 
 [Choose the components you need](ecosystem.html#repository-responsibilities)
 · [Test your own parser](implement.html)
 
 <span id="from-model-arguments-to-an-mcp-tool-call"></span>
+<span id="valid-is-not-accepted"></span>
 
-## Valid is not accepted.
+## Should the tool run?
 
-A model can propose a well-formed tool call that the user has no permission
-to make. Your app checks the original schema, applies its rules and decides
-whether to act. A parse report records only the checks that ran.
+A tool call can match the schema and still name a workspace the user
+cannot access. If the report says `accepted` and `application_rules: not_run`,
+the arguments passed parsing. Your app still checks permissions and decides
+whether to run the tool.
 
 [See who owns each check](use.html#own-the-contract-at-each-step)
 · [Follow a tool call through an MCP host](valid-json-is-not-an-accepted-action.html)

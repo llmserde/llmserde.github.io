@@ -130,6 +130,12 @@ async function verifyParser(page, initial, assets) {
   for (const [sample, code] of [['clean'], ['dupe', 'duplicate_key'], ['two', 'ambiguous_candidates'], ['truncated']]) {
     await page.locator('#sample').selectOption(sample);
     const current = await result(page);
+    if (sample === 'dupe') {
+      const example = await page.locator('#duplicate-keys pre code').textContent();
+      assert.equal(example.trim().split('\n').length, 10);
+      assert.ok(example.includes(await raw.inputValue()));
+      assert.equal(current.report.checks.deserialization, 'not_run');
+    }
     if (sample === 'clean') {
       assert.deepEqual(current.value, initial.value);
       assert.deepEqual(current.report.transformations.operations, []);

@@ -5,6 +5,7 @@ must already be cached. Generated Cargo consumers and results stay in /tmp.
 """
 import argparse
 import hashlib
+import html
 import json
 import os
 from pathlib import Path
@@ -158,8 +159,12 @@ def main():
     assert program.endswith(ending)
     controls = program.removesuffix(ending) + CONTROLS + '\n' + ending
     (consumer / 'src/bin/controls.rs').write_text(controls)
+    home = (ROOT / 'source/index.md').read_text()
+    snippet = re.search(r'<code class="language-rust">(.*?)</code>', home, re.S)[1]
+    (consumer / 'src/bin/duplicate.rs').write_text(html.unescape(snippet) + '\n')
     run(['cargo', 'generate-lockfile', '--offline'])
     run(['cargo', 'run', '--locked', '--offline', '--quiet', '--bin', 'controls'])
+    run(['cargo', 'run', '--locked', '--offline', '--quiet', '--bin', 'duplicate'])
     for name, sha in SOURCE_SHAS.items():
         identified(sources / name, sha)
     report = {'core_sha': CORE_SHA, 'typed_sha': TYPED_SHA, 'site_source': git(ROOT, 'rev-parse', 'HEAD'),
@@ -167,7 +172,8 @@ def main():
               'isolated_source_clones': SOURCE_SHAS,
               'documented_cargo_lock_sha256': app_lock,
               'control_cargo_lock_sha256': hashlib.sha256((consumer / 'Cargo.lock').read_bytes()).hexdigest(),
-              'source_sha256': {'use.md': hashlib.sha256((ROOT / 'source/use.md').read_bytes()).hexdigest()},
+              'source_sha256': {name: hashlib.sha256((ROOT / 'source' / name).read_bytes()).hexdigest()
+                                for name in ('use.md', 'index.md')},
               'scope': 'Isolated clones via local Git transport; cached dependency fetch; no model call, anonymous GitHub clone or public registry install.'}
     (out / 'results.json').write_text(json.dumps(report, indent=2) + '\n')
     print(f'Verification artifacts: {out}')

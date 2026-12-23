@@ -134,10 +134,19 @@ class Notebook(unittest.TestCase):
         self.assertIn('recipes/tests/test_tags.py', section)
         self.assertIn('was_extracted</code> is true only for a Markdown code fence', rendered)
 
+    def test_homepage_links_parser_decisions_to_application_checks(self):
+        rendered = build.render("site/index.md", "index.html")
+        hero, rest = rendered.split('</section>', 1)
+        for target in ('where-llmserde-fits', 'should-the-tool-run'):
+            self.assertIn(f'href="#{target}"', hero)
+            self.assertIn(f'id="{target}"', rest)
+        for anchor in ('your-model-speaks-textyour-application-speaks-types', 'valid-is-not-accepted'):
+            self.assertIn(anchor, build.Links(rendered).ids)
+        self.assertIn('href="reproduce.html#inspect-a-projection-report"', rest)
+        self.assertIn('application_rules: not_run', rest)
+
     def test_homepage_distinguishes_replay_from_reference_comparison(self):
         rendered = build.render("site/index.md", "index.html")
-        self.assertIn("Your model speaks text", rendered)
-        self.assertIn("Your application speaks types", rendered)
         self.assertLess(rendered.index('id="from-model-reply-to-application-code"'),
                         rendered.index('id="test-the-same-reply-twice"'))
         self.assertLess(rendered.index('id="test-the-same-reply-twice"'),
