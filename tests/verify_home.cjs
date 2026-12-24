@@ -35,19 +35,21 @@ async function verifyLayout(page, javaScriptEnabled) {
   assert.equal(await page.locator('#raw').isEditable(), javaScriptEnabled);
   assert.equal(await page.locator('#save').isVisible(), javaScriptEnabled);
   assert.equal(await page.locator('#sample').isVisible(), javaScriptEnabled);
+  assert.ok(await page.locator('.hero a[href="#where-llmserde-fits"]').isVisible());
   assert.ok(await page.locator('#full-json').isHidden());
   assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(links =>
     links.map(a => a.hash).filter(hash => !document.getElementById(hash.slice(1)))), []);
 
   for (const [width, height] of [[1440,940], [1280,720], [1024,768], [900,768], [601,820], [390,844], [320,640]]) {
     await page.setViewportSize({ width, height });
+    assert.ok(await page.locator('.hero a[href="#where-llmserde-fits"]').isVisible());
     const layout = await page.evaluate(() => {
       const bottom = el => el.getBoundingClientRect().bottom + scrollY;
       return {
         overflow: document.documentElement.scrollWidth - innerWidth,
         exampleEnd: bottom(document.querySelector('.demo-grid')),
         clipped: Array.from(document.querySelectorAll('.quick-install pre, .demo-grid pre, #raw'))
-          .some(el => el.scrollWidth > el.clientWidth),
+          .some(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1),
         commands: Array.from(document.querySelectorAll('.quick-install pre'), bottom)
       };
     });
@@ -92,9 +94,37 @@ async function loadTest(page, test, outcome) {
 
 const result = async page => JSON.parse(await page.locator('#full-json').textContent());
 
-async function verifyParser(page, initial, assets) {
+async function verifyParser(page, review, batch, assets) {
   await page.setViewportSize({ width: 1280, height: 900 });
   const raw = page.locator('#raw');
+  const menu = page.locator('#sample');
+  const compare = page.locator('#compare');
+  assert.equal(await menu.inputValue(), 'review');
+  const savedReview = await download(page, '#save');
+  assert.deepEqual(savedReview.expected, review);
+  const example = await page.locator('#duplicate-keys pre code').textContent();
+  assert.equal(example.trim().split('\n').length, 10);
+  assert.ok(example.includes(await raw.inputValue()));
+  await compare.click();
+  assert.equal(await menu.inputValue(), 'finding');
+  assert.deepEqual((await result(page)).value, {items: [{severity: 'high', line: 3}]});
+  await compare.click();
+  assert.deepEqual(await result(page), review);
+  await menu.selectOption('emptyReview');
+  assert.deepEqual((await result(page)).value, {items: []});
+  await loadTest(page, savedReview, /^Match\./);
+  assert.deepEqual(await result(page), review);
+  await menu.selectOption('largeId');
+  assert.equal((await result(page)).error.code, 'unsafe_integer');
+  assert.match(await page.locator('#summary').textContent(), /9007199254740992/);
+
+  await menu.selectOption('tags');
+  const initial = await result(page);
+  assert.deepEqual(initial, batch.result);
+  assert.deepEqual(initial.value, {tags: ['rust', 'json']});
+  assert.equal(initial.report.checks.original_syntax, 'failed');
+  assert.deepEqual(initial.report.transformations.operations.map(op => op.code),
+    ['extract_candidate', 'syntax_normalization']);
   const saved = await download(page, '#save');
   assert.equal(saved.raw, await raw.inputValue());
   assert.deepEqual(saved.expected, initial);
@@ -103,13 +133,13 @@ async function verifyParser(page, initial, assets) {
   assert.match(saved.wasm_sha256, /^[0-9a-f]{64}$/);
 
   // Changing only the syntax must flag a report mismatch even when both values agree.
-  await page.locator('#comma').click();
+  await compare.click();
   const clean = await result(page);
   assert.deepEqual(clean.value, initial.value);
   assert.equal(clean.report.checks.original_syntax, 'passed');
   assert.deepEqual(clean.report.transformations.operations.map(op => op.code), ['extract_candidate']);
   await loadTest(page, { ...saved, raw: await raw.inputValue() }, /Mismatch.*report\.checks\.original_syntax/i);
-  await page.locator('#comma').click();
+  await compare.click();
   assert.deepEqual(await result(page), initial);
 
   assert.equal(initial.report.outcome.was_extracted, false);
@@ -119,7 +149,7 @@ async function verifyParser(page, initial, assets) {
   assert.equal(fenced.report.outcome.was_extracted, true);
   assert.deepEqual(fenced.report.transformations.operations.map(op => op.code), ['extract_candidate']);
   assert.match(await page.locator('#insight').textContent(), /code fence/);
-  assert.ok(await page.locator('#comma').isHidden());
+  assert.ok(await compare.isHidden());
   await page.locator('#sample').selectOption('wrongType');
   const wrongType = await result(page);
   assert.equal(wrongType.status, 'accepted');
@@ -130,12 +160,7 @@ async function verifyParser(page, initial, assets) {
   for (const [sample, code] of [['clean'], ['dupe', 'duplicate_key'], ['two', 'ambiguous_candidates'], ['truncated']]) {
     await page.locator('#sample').selectOption(sample);
     const current = await result(page);
-    if (sample === 'dupe') {
-      const example = await page.locator('#duplicate-keys pre code').textContent();
-      assert.equal(example.trim().split('\n').length, 10);
-      assert.ok(example.includes(await raw.inputValue()));
-      assert.equal(current.report.checks.deserialization, 'not_run');
-    }
+    if (sample === 'dupe') assert.equal(current.report.checks.deserialization, 'not_run');
     if (sample === 'clean') {
       assert.deepEqual(current.value, initial.value);
       assert.deepEqual(current.report.transformations.operations, []);
@@ -232,19 +257,19 @@ async function main() {
       const [input, batch] = (await page.locator('code.language-json').allTextContents()).map(text => JSON.parse(text));
       assert.equal(input.id, 'r42');
       assert.equal(batch.id, input.id);
-      assert.equal(input.text, await page.locator('#raw').inputValue());
+      assert.equal(input.text, 'Suggested tags:\n{"tags":["rust","json"],}');
+      assert.deepEqual(JSON.parse(await page.locator('#raw').inputValue()), {items: []});
       const initial = await result(page);
-      assert.deepEqual(initial, batch.result);
-      assert.deepEqual(initial.value, { tags: ['rust', 'json'] });
-      assert.deepEqual(JSON.parse(await page.locator('#value').textContent()), initial.value);
-      assert.match(await page.locator('#ruling').textContent(), /accepted/i);
-      assert.equal(initial.report.checks.original_syntax, 'failed');
-      assert.deepEqual(initial.report.transformations.operations.map(op => op.code),
-        ['extract_candidate', 'syntax_normalization']);
+      assert.equal(initial.status, 'rejected');
+      assert.equal(initial.error.code, 'duplicate_key');
+      assert.equal(initial.report.checks.original_syntax, 'passed');
+      assert.equal(initial.report.checks.deserialization, 'not_run');
+      assert.equal(await page.locator('#value').textContent(), initial.error.code);
+      assert.match(await page.locator('#ruling').textContent(), /rejected/i);
       await verifyLayout(page, javaScriptEnabled);
       if (javaScriptEnabled) {
         assert.deepEqual(initial, recorded);
-        await verifyParser(page, initial, assets);
+        await verifyParser(page, initial, batch, assets);
       } else {
         recorded = initial;
         assert.equal(assets.size, 0);

@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 
+import llmserde
+
 from verify_triage import ROOT, block
 
 
@@ -37,7 +39,13 @@ def main():
     example = json.loads((ROOT / "source/batch-example.json").read_bytes())
     home = (ROOT / "source/index.md").read_text()
     raw = re.search(r'<textarea id="raw"[^>]*>(.*?)</textarea>', home, re.S)[1]
-    check("Editor input", html.unescape(raw), record["text"])
+    review = html.unescape(raw)
+    check("Standard JSON decode", json.loads(review), {"items": []})
+    rejected = subprocess.run([cli, "sanitize", "--report"], input=review.encode(), capture_output=True)
+    check("Review exit code", rejected.returncode, 1)
+    expected = json.loads((ROOT / "source/review-result.json").read_bytes())
+    check("Review CLI rejection", json.loads(rejected.stdout), expected)
+    check("Review Python rejection", llmserde.parse_with_report(review), expected)
 
     with tempfile.TemporaryDirectory() as work:
         (Path(work) / "replies.jsonl").write_text(block("index.md", "json") + "\n")

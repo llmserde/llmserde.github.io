@@ -186,7 +186,7 @@ def rewrite_link(match, source, destination):
 
 
 def visible_rust_examples(text):
-    """Apply rustdoc hidden-line display rules only inside Rust fences."""
+    """Render rustdoc's fence flags and hidden lines as ordinary Markdown."""
     def visible(match):
         lines = []
         for line in match[2].splitlines(keepends=True):
@@ -198,7 +198,8 @@ def visible_rust_examples(text):
                 continue
             else:
                 lines.append(line)
-        return match[1] + "".join(lines) + match[3]
+        opening = match[1].split(",", 1)[0].rstrip() + "\n"
+        return opening + "".join(lines) + match[3]
     return re.sub(r"(^```rust[^\n]*\n)(.*?)(^```[ \t]*$)", visible, text, flags=re.M | re.S)
 
 
@@ -509,9 +510,9 @@ def demo_data():
 
 
 def demo_markup(text):
-    # The static and interactive views share one recorded CLI result.
+    # The editor starts with a rejection. The batch walkthrough shows an acceptance.
     record = json.loads(read_source("site/batch-example.json"))
-    result = json.dumps(record["result"], indent=2)
+    result = read_source("site/review-result.json").decode().strip()
     return (text.replace("<!-- DEMO_RESULT -->", html.escape(result, quote=False))
             .replace("<!-- BATCH_RESULT -->", json.dumps(record, indent=2)))
 

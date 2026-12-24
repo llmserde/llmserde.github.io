@@ -4,7 +4,7 @@
 <div>
 <!-- HERO_TITLE -->
 <p class="lede">LLMSerde parses untrusted LLM output into typed objects with an audit report.</p>
-<p><a href="#where-llmserde-fits">Structured Outputs</a> can enforce the schema you send. Before you <a href="#should-the-tool-run">call a tool</a>, see what the parser accepted, what changed and which checks ran.</p>
+<p>Keep <a href="#where-llmserde-fits">Structured Outputs</a> and your validator. Check the raw reply before your app <a href="#should-the-tool-run">calls a tool</a>.</p>
 <p class="hero-links"><a href="#try">Try a reply ↓</a><a href="getting-started.html#rust-deserialize-and-inspect">Rust →</a><a href="getting-started.html#python-compose-a-runtime-decoder">Python →</a><a href="getting-started.html#typescript-infer-from-runtime-validation">TypeScript →</a></p>
 </div>
 <div class="quick-install" aria-label="Install LLMSerde" role="group">
@@ -22,10 +22,14 @@
 
 <section class="parse-demo" id="try" aria-labelledby="try-title">
 <header id="value-flow-title" class="demo-header">
-<h2 id="try-title">From model reply to JSON</h2>
+<h2 id="try-title">Did the code review find anything?</h2>
 <p class="demo-local">LLMSerde 0.1.0 · Recorded result</p>
 <label class="demo-pick" hidden>Example
 <select id="sample">
+<option value="review">Duplicate findings list</option>
+<option value="finding">One finding</option>
+<option value="emptyReview">No findings</option>
+<option value="largeId">Large numeric ID</option>
 <option value="tags">Trailing comma</option>
 <option value="plain">Text before JSON</option>
 <option value="clean">Clean JSON</option>
@@ -40,26 +44,25 @@
 <div class="demo-grid">
 <div>
 <label class="step-label" for="raw">01 / Raw reply</label>
-<textarea id="raw" rows="2" readonly spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" aria-describedby="hint" placeholder="Paste model output here">Suggested tags:
-{"tags":["rust","json"],}</textarea>
+<textarea id="raw" rows="3" readonly spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" aria-describedby="hint" placeholder="Paste model output here">{"items":[{"severity":"high","line":3}],"items":[]}</textarea>
 <p id="hint">Example reply · No API key needed</p>
 </div>
 <div>
-<span class="step-label" id="out-title">02 / JSON for your app</span>
-<pre aria-labelledby="out-title"><code id="value">{"tags":["rust","json"]}</code></pre>
-<p id="summary">Selected UTF-8 bytes [16, 41).</p>
+<span class="step-label" id="out-title">02 / No value returned</span>
+<pre aria-labelledby="out-title"><code id="value">duplicate_key</code></pre>
+<p id="summary">JSON.parse would return {"items":[]}.</p>
 </div>
 <div>
 <span class="step-label">03 / Audit report</span>
-<p class="ruling" id="ruling" aria-live="polite">Accepted</p>
-<p id="changes">Extracted the object and normalized its syntax.</p>
-<p id="syntax">Syntax failed → passed · Schema not run</p>
+<p class="ruling refusal" id="ruling" aria-live="polite">Rejected at value_policy</p>
+<p id="changes">No transformations recorded.</p>
+<p id="syntax">Syntax passed · Schema not run</p>
 </div>
 </div>
 <div id="demo-notice" hidden role="status"></div>
-<div class="demo-insight" hidden>
-<button id="comma" type="button">Remove the comma</button>
-<span id="insight">The tags stay the same. Watch the syntax check change.</span>
+<div class="demo-insight">
+<button id="compare" type="button" hidden>Remove the empty list</button>
+<span id="insight">With JSON.parse, the empty list overwrites the high-severity finding on line 3 before validation.</span>
 </div>
 <div class="demo-act" hidden>
 <button type="button" class="primary" id="replay" title="Run the same reply again with this parser and these options">Replay</button>
@@ -75,14 +78,14 @@
 <pre><code id="full-json"><!-- DEMO_RESULT --></code></pre>
 <button id="export" hidden type="button">Download result</button>
 </details>
-<details id="duplicate-keys"><summary>What if the reply has two <code>tags</code> keys? <span>Rust · 10 lines</span></summary>
-<p>Decoding into <code>serde_json::Value</code> silently drops the first list. With its default policy, LLMSerde rejects the duplicate before deserialization. A derived Serde struct can also reject duplicate fields.</p>
+<details id="duplicate-keys"><summary>How the finding disappears <span>Rust · 10 lines</span></summary>
+<p>Decoding this reply into <code>serde_json::Value</code> keeps the last list. A derived Serde struct can already reject duplicate fields. LLMSerde records the rejection before deserialization.</p>
 <pre><code class="language-rust">use llmserde_typed::{from_llm_with_report, ParseConfig};
 use serde_json::Value;
 fn main() {
-    let raw = r#"{"tags":["rust"],"tags":["json"]}"#;
+    let raw = r#"{"items":[{"severity":"high","line":3}],"items":[]}"#;
     let value: Value = serde_json::from_str(raw).unwrap();
-    assert_eq!(value["tags"], serde_json::json!(["json"]));
+    assert_eq!(value["items"], serde_json::json!([]));
     let err = from_llm_with_report::&lt;Value&gt;(raw, ParseConfig::new()).unwrap_err();
     assert_eq!(err.error["code"], "duplicate_key");
     assert_eq!(err.report.checks["deserialization"], "not_run");
@@ -93,7 +96,7 @@ fn main() {
 <p>Each comparison includes the entire value or error and report, using the policy for that case. The expected JSON comes from the <a href="../contract/expected-envelopes.json">reviewed reference envelopes</a>. A match covers that input and configuration only.</p>
 <ul id="results"></ul>
 </details>
-<p class="demo-foot"><a href="#from-model-reply-to-application-code">Test this reply in your app ↓</a> <a href="#test-the-same-reply-twice">Save and replay a test ↓</a> <a href="#change-the-provider-keep-the-application-contract">One rule, five providers ↓</a></p>
+<p class="demo-foot"><a href="getting-started.html#use-your-existing-runtime-validator">Keep Pydantic or Zod →</a> <a href="use.html#try-a-reply-from-your-application">Compare saved replies →</a> <a href="#test-the-same-reply-twice">Save and replay a test ↓</a> <a href="#change-the-provider-keep-the-application-contract">One rule, five providers ↓</a></p>
 <noscript><p>This is a recorded parser result. Enable JavaScript and WebAssembly to test your own replies in this browser.</p></noscript>
 </section>
 
@@ -116,7 +119,14 @@ fn main() {
 
 ## From model reply to application code
 
-A document search app asks a model for tags. After a prompt change, the model
+With the code review reply above, Python’s `json.loads` and JavaScript’s
+`JSON.parse` both keep the empty list. A validator that receives that object
+can no longer see the first list. Give LLMSerde the original text and
+[keep your validator](getting-started.html#use-your-existing-runtime-validator)
+as the next step. A duplicate stops the parser before the validator runs.
+
+**What if the value stays the same?** Choose “Trailing comma” in
+[the demo](#try). A document search app asks a model for tags. After a prompt change, the model
 starts adding a trailing comma. The search index still gets the same tags.
 A test that checks only the tags misses the change.
 
@@ -190,6 +200,12 @@ matter to your app in your own test suite.
 **Conformance** checks 18 inputs against the contract’s reviewed expectations.
 Each case has its own policy. [Run the cases](#try) or
 [inspect one example](examples.html#normalized).
+
+**Moving replies between services?** Choose “Large numeric ID” in
+[the demo](#try) or try `{"source_id":9007199254740993}`.
+Python’s `json.loads` preserves the integer. JavaScript’s `JSON.parse` rounds it to
+`9007199254740992`. LLMSerde reports `unsafe_integer` in both languages and the
+Rust CLI. Use a string for an identifier that needs every digit.
 
 [Recheck captured output](reproduce.html#recheck-captured-output) ·
 [Compare Rust, Python and Node](reproduce.html#replay-the-acceptance-contract-envelopes) ·

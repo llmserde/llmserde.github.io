@@ -27,7 +27,7 @@
 .parse-demo .refusal {color:#963f1e!important;}
 .parse-demo .demo-act {margin:.8rem 0;gap:.5rem;}
 .parse-demo .demo-insight {font-size:.865rem; padding:.48rem 0 0; gap:.38rem .8rem;}
-.parse-demo #comma {font:inherit; padding:0; min-height:1.6rem; color:var(--accent); text-decoration:underline; text-underline-offset:.2em; background:none; border:none;}
+.parse-demo #compare {font:inherit; padding:0; min-height:1.6rem; color:var(--accent); text-decoration:underline; text-underline-offset:.2em; background:none; border:none;}
 .parse-demo details {padding:.6rem 0; border-bottom:0; min-width:0;}
 .parse-demo summary {color:var(--accent);}
 .parse-demo summary span {font-weight:normal; margin-left:.5rem;font-family:var(--mono);}
@@ -43,6 +43,7 @@
   .parse-demo {padding-block:.65rem;}
   .parse-demo .demo-grid {padding:.6rem 0;}
   .parse-demo .demo-header {padding-bottom:.52rem;}
+  .parse-demo textarea {line-height:1.35; padding-block:.22rem;}
 }
 @media(max-width:900px) {
   .parse-demo .demo-grid {grid-template-columns:1fr; gap:.85rem;}

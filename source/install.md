@@ -154,7 +154,7 @@ llmserde-cli --help
 
 ## Run the local demo {#demo}
 
-Parse the [homepage example](./#try) and inspect the JSON result and its audit report.
+Parse the [tagger example](./#from-model-reply-to-application-code) and inspect the JSON result and its audit report.
 
 ```{.bash data-copy="CLI report example"}
 printf '%s\n%s' 'Suggested tags:' '{"tags":["rust","json"],}' | llmserde-cli sanitize --report

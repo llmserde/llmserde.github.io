@@ -97,18 +97,28 @@ class Notebook(unittest.TestCase):
                                      f'data-cases="{cases}" defer>')
         self.assertNotIn('demo.js', build.render("site/install.md", "install.html"))
 
-    def test_recorded_demo_and_batch_example_agree_without_javascript(self):
+    def test_review_rejection_is_visible_without_javascript(self):
         rendered = build.render("site/index.md", "index.html")
-        expected = json.loads((build.SOURCE / "batch-example.json").read_text())
         raw = html.unescape(re.search(r'<textarea id="raw"[^>]*>(.*?)</textarea>', rendered, re.S)[1])
-        self.assertEqual(raw, 'Suggested tags:\n{"tags":["rust","json"],}')
-        value = json.loads(html.unescape(re.search(r'<code id="value">(.*?)</code>', rendered, re.S)[1]))
-        self.assertEqual(value, {"tags": ["rust", "json"]})
+        self.assertEqual(json.loads(raw), {"items": []})
+        self.assertEqual(json.loads(raw, object_pairs_hook=list),
+                         [('items', [[('severity', 'high'), ('line', 3)]]), ('items', [])])
+        self.assertIn('<code id="value">duplicate_key</code>', rendered)
         full = re.search(r'<code id="full-json">(.*?)</code>', rendered, re.S)[1]
         result = json.loads(html.unescape(full))
-        self.assertEqual(result, expected["result"])
+        self.assertEqual(result, json.loads((build.SOURCE / "review-result.json").read_text()))
+        self.assertEqual(result["status"], "rejected")
+        self.assertEqual(result["error"]["code"], "duplicate_key")
+        self.assertEqual(result["report"]["checks"]["deserialization"], "not_run")
+        self.assertNotIn("value", result)
+
+    def test_recorded_batch_example_matches_tagger(self):
+        rendered = build.render("site/index.md", "index.html")
+        expected = json.loads((build.SOURCE / "batch-example.json").read_text())
+        raw = 'Suggested tags:\n{"tags":["rust","json"],}'
+        result = expected["result"]
         self.assertEqual(result["status"], "accepted")
-        self.assertEqual(result["value"], value)
+        self.assertEqual(result["value"], {"tags": ["rust", "json"]})
         report = result["report"]
         self.assertEqual(report["contract_version"], "acceptance-report/0.1")
         start, end = report["selection"]["input_span"]
@@ -144,6 +154,21 @@ class Notebook(unittest.TestCase):
             self.assertIn(anchor, build.Links(rendered).ids)
         self.assertIn('href="reproduce.html#inspect-a-projection-report"', rest)
         self.assertIn('application_rules: not_run', rest)
+
+    def test_use_revision_labels_match_pinned_sources(self):
+        page = build.render("site/use.md", "use.html")
+        links = re.findall(r'/blob/([0-9a-f]{40})/[^"]+">(?:typed|core) <code>([0-9a-f]+)</code>', page)
+        self.assertEqual(len(links), 2)
+        for sha, label in links:
+            self.assertTrue(sha.startswith(label))
+            self.assertIn(f'checkout --detach {sha}', page)
+
+    def test_rustdoc_flags_do_not_hide_the_projection_guide(self):
+        page = build.render("docs/SCHEMA-GUARANTEES.md", "guarantees.html")
+        self.assertNotIn('```rust,ignore', page)
+        self.assertEqual(page.count('<code class="language-rust">'), 2)
+        self.assertIn('<h2 id="projection-report-without-a-grammar">', page)
+        self.assertIn('href="#projection-report-without-a-grammar"', page)
 
     def test_homepage_distinguishes_replay_from_reference_comparison(self):
         rendered = build.render("site/index.md", "index.html")

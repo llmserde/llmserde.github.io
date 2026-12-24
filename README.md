@@ -77,7 +77,8 @@ node tests/verify_install_layout.cjs
 
 With the Python package and CLI 0.1.0 installed, run
 `python tests/verify_demo.py` to compare the examples with the recorded
-[CLI output](source/batch-example.json). The optional Rust checks in
+[code review rejection](source/review-result.json) and
+[tagger output](source/batch-example.json). The optional Rust checks in
 [tests/](tests/) cover triage, schema projection and provider portability.
 They use sibling source checkouts and cached Cargo dependencies.
 

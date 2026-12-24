@@ -199,8 +199,8 @@ Re-running the same input with the same sources and configuration rechecks the
 parsing decision; it does not ask for a new classification.
 
 The pinned source setup uses
-[typed `3901f6f`](https://github.com/llmserde/llmserde-typed/blob/3ba99f641fcb48fde2f007c0ddb0986c78515009/src/lib.rs)
-over [core `5c93d02`](https://github.com/llmserde/llmserde/blob/46c2d8de99c0f3764519215c37d1ddd41b83ac1a/src/acceptance.rs).
+[typed `3ba99f6`](https://github.com/llmserde/llmserde-typed/blob/3ba99f641fcb48fde2f007c0ddb0986c78515009/src/lib.rs)
+over [core `46c2d8d`](https://github.com/llmserde/llmserde/blob/46c2d8de99c0f3764519215c37d1ddd41b83ac1a/src/acceptance.rs).
 
 The report identifies the observed candidate span and pipeline operations, not
 every character edit or internal decoder effect. It does not run your JSON
@@ -238,11 +238,23 @@ Option spelling follows the API: Python uses `repair_truncation`, Node uses
 
 ## Try a reply from your application
 
-Replace the captured reply and declare the type or decoder your code actually
-uses. Choose the expected decision first, then adapt the assertions to your
-case. Start with a small, non-sensitive example; keep generation settings fixed
-while you evaluate the parsing decision. Validate against your original JSON
-Schema separately if your application requires it.
+Keep your SDK and run both paths offline on the same saved replies. Include
+a clean reply, one your application rejected and one you had to investigate.
+Use non-sensitive text from **before** the first JSON decode. Once a duplicate
+key has been overwritten, serializing the object again cannot bring it back.
+
+1. Write down what your application should accept for each reply. Record the
+   decision and value from your current parser and validator.
+2. Give the same text to LLMSerde with [your existing Pydantic or Zod validator](getting-started.html#use-your-existing-runtime-validator)
+   or [your Rust type](#run-the-triage-example). Keep the same schema and
+   application checks. Leave tool execution out of the comparison.
+3. Compare the decisions **and** the values. Review new acceptances as carefully
+   as new rejections. A trailing comma can pass the default parser even when
+   your current JSON decoder refuses it. [Choose which changes to allow](#decide-what-your-application-permits).
+
+For a larger sample, [batch the saved replies](index.html#from-model-reply-to-application-code)
+to inspect parser decisions. The CLI has no access to your application validator.
+Keep a disagreement as a regression test before changing the production path.
 
 Found a surprising result? Keep the input, parser version, configuration,
 type/decoder and expected decision together. The report alone does not contain
@@ -252,8 +264,8 @@ case still reproduces the result. Rechecking it needs no new model request.
 
 ## When you do not need it
 
-Other tools cover parts of this job well. The useful question is which decision
-you want to own, and what record you want of it. If your input is always one
+If duplicate keys are your only concern, a Python `object_pairs_hook` that
+rejects repeated names may be enough. If your input is always one
 valid JSON value, your standard parser and a validator may be enough. If your
 SDK hands you a validated object of your own type and you never hold undecoded
 text, you may not need another parser. LLMSerde earns its place when text can

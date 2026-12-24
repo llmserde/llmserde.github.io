@@ -48,9 +48,15 @@
   const box = byId('raw');
   const menu = byId('sample');
   const initial = box.defaultValue;
+  const reviewTitle = byId('try-title').textContent;
+  const tags = 'Suggested tags:\n{"tags":["rust","json"],}';
   const samples = {
-    tags: initial,
-    plain: initial.replace(',}', '}'),
+    review: initial,
+    finding: initial.replace(',"items":[]', ''),
+    emptyReview: '{"items":[]}',
+    largeId: '{"source_id":9007199254740993}',
+    tags,
+    plain: tags.replace(',}', '}'),
     clean: '{"tags":["rust","json"]}',
     fenced: '```json\n{"tags":["rust","json"]}\n```',
     wrongType: '{"tags":"rust"}',
@@ -59,7 +65,17 @@
     truncated: '{"tags":["rust","json"',
     custom: ''
   };
+  const comparisons = {
+    review: ['Remove the empty list', 'finding'],
+    finding: ['Restore the duplicate key', 'review'],
+    tags: ['Remove trailing comma', 'plain'],
+    plain: ['Restore trailing comma', 'tags']
+  };
   const explanations = {
+    review: byId('insight').textContent,
+    finding: 'One list remains. Your application can now validate the finding on line 3.',
+    emptyReview: 'One empty list is unambiguous. Your application still checks whether the review finished.',
+    largeId: 'Python preserves this integer. JavaScript rounds it. Use a string to keep every digit of an ID.',
     tags: 'The tags stay the same. Watch the syntax check change.',
     plain: 'Same tags. The parser extracted the object and left its syntax alone.',
     clean: 'The entire reply is one JSON object. No text was removed.',
@@ -135,10 +151,13 @@
     setControls(false);
     const sample = Object.keys(samples).find(k => samples[k] === raw) || 'custom';
     menu.value = sample;
-    const toggle = byId('comma');
+    byId('try-title').textContent = ['review', 'finding', 'emptyReview'].includes(sample)
+      ? reviewTitle : 'From model reply to JSON';
+    const toggle = byId('compare');
+    const comparison = comparisons[sample];
     toggle.parentElement.hidden = sample === 'custom';
-    toggle.hidden = sample !== 'tags' && sample !== 'plain';
-    toggle.textContent = sample === 'tags' ? 'Remove trailing comma' : 'Restore trailing comma';
+    toggle.hidden = !comparison;
+    if (comparison) toggle.textContent = comparison[0];
     byId('insight').textContent = explanations[sample] || '';
     try {
       const current = parse(raw, policy);
@@ -150,9 +169,12 @@
       byId('out-title').textContent = ok ? '02 / JSON for your app' : '02 / No value returned';
       byId('value').textContent = ok ? JSON.stringify(value) : error.code;
       const selected = span ? 'Selected UTF-8 bytes [' + span.join(', ') + ').' : 'Selection span unavailable.';
-      byId('summary').textContent = ok ? selected : errorMessage(error.code);
+      const compareNative = sample === 'review' || sample === 'largeId';
+      byId('summary').textContent = compareNative
+        ? 'JSON.parse would return ' + JSON.stringify(JSON.parse(raw)) + '.'
+        : ok ? selected : errorMessage(error.code);
       const verdict = byId('ruling');
-      const accepted = report.disposition === 'recovered' ? 'Recovered' : 'Accepted';
+      const accepted = report.disposition === 'recovered' ? 'Recovered' : 'Accepted by parser';
       verdict.textContent = ok ? accepted : 'Rejected at ' + error.stage;
       verdict.classList.toggle('refusal', !ok);
       const friendly = { extract_candidate: 'Extracted JSON', syntax_normalization: 'Normalized syntax' };
@@ -160,8 +182,7 @@
       byId('changes').textContent = ops?.length ? ops.map(o => friendly[o.code] || o.code).join(' · ') : noOps;
       const pretty = s => s.replaceAll('_', ' ');
       const { original_syntax: before, effective_syntax: after, schema } = report.checks;
-      const syntax = before === 'unknown' && after === 'unknown'
-        ? 'Syntax unknown' : 'Syntax ' + pretty(before) + ' → ' + pretty(after);
+      const syntax = 'Syntax ' + pretty(before) + (before === after ? '' : ' → ' + pretty(after));
       byId('syntax').textContent = syntax + ' · Schema ' + pretty(schema);
       byId('full-json').textContent = current.json;
     } catch (e) {
@@ -189,7 +210,7 @@
     select(samples[menu.value]);
     if (custom) box.focus();
   };
-  byId('comma').onclick = () => select(active.raw === initial ? samples.plain : initial);
+  byId('compare').onclick = () => select(samples[comparisons[menu.value][1]]);
   byId('hint').textContent = 'Paste or edit a reply · 64 KiB limit';
 
   const download = (name, data) => {
