@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Parse an LLM reply into a typed object · LLMSerde">
 <meta name="twitter:description" content="Run the Rust ticket example on captured text. Compare a typed result, a wrong field type and two competing objects without calling a model."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=ef1b1f49947483f4"></head>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=2c835055f740cbc2"></head>
 <body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
 <a class="brand" href="./"><span class="brand-mark"><img src="logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
@@ -229,8 +229,8 @@ recovery. No issue is created, no tool is called and no model is contacted.
 Re-running the same input with the same sources and configuration rechecks the
 parsing decision; it does not ask for a new classification.</p>
 <p>The pinned source setup uses
-<a href="https://github.com/llmserde/llmserde-typed/blob/3ba99f641fcb48fde2f007c0ddb0986c78515009/src/lib.rs">typed <code>3901f6f</code></a>
-over <a href="https://github.com/llmserde/llmserde/blob/46c2d8de99c0f3764519215c37d1ddd41b83ac1a/src/acceptance.rs">core <code>5c93d02</code></a>.</p>
+<a href="https://github.com/llmserde/llmserde-typed/blob/3ba99f641fcb48fde2f007c0ddb0986c78515009/src/lib.rs">typed <code>3ba99f6</code></a>
+over <a href="https://github.com/llmserde/llmserde/blob/46c2d8de99c0f3764519215c37d1ddd41b83ac1a/src/acceptance.rs">core <code>46c2d8d</code></a>.</p>
 <p>The report identifies the observed candidate span and pipeline operations, not
 every character edit or internal decoder effect. It does not run your JSON
 Schema, business rules or provider-completion check. Those stay yours; unrun
@@ -292,19 +292,31 @@ truncation. Decide what is appropriate for this job:</p>
 </dl>
 
 <h2 id="try-a-reply-from-your-application"><a class="heading-link" href="#try-a-reply-from-your-application" title="Link to this section">Try a reply from your application</a></h2>
-<p>Replace the captured reply and declare the type or decoder your code actually
-uses. Choose the expected decision first, then adapt the assertions to your
-case. Start with a small, non-sensitive example; keep generation settings fixed
-while you evaluate the parsing decision. Validate against your original JSON
-Schema separately if your application requires it.</p>
+<p>Keep your SDK and run both paths offline on the same saved replies. Include
+a clean reply, one your application rejected and one you had to investigate.
+Use non-sensitive text from <strong>before</strong> the first JSON decode. Once a duplicate
+key has been overwritten, serializing the object again cannot bring it back.</p>
+<ol>
+<li>Write down what your application should accept for each reply. Record the
+   decision and value from your current parser and validator.</li>
+<li>Give the same text to LLMSerde with <a href="getting-started.html#use-your-existing-runtime-validator">your existing Pydantic or Zod validator</a>
+   or <a href="#run-the-triage-example">your Rust type</a>. Keep the same schema and
+   application checks. Leave tool execution out of the comparison.</li>
+<li>Compare the decisions <strong>and</strong> the values. Review new acceptances as carefully
+   as new rejections. A trailing comma can pass the default parser even when
+   your current JSON decoder refuses it. <a href="#decide-what-your-application-permits">Choose which changes to allow</a>.</li>
+</ol>
+<p>For a larger sample, <a href="index.html#from-model-reply-to-application-code">batch the saved replies</a>
+to inspect parser decisions. The CLI has no access to your application validator.
+Keep a disagreement as a regression test before changing the production path.</p>
 <p>Found a surprising result? Keep the input, parser version, configuration,
 type/decoder and expected decision together. The report alone does not contain
 the raw text. <a href="examples.html#reproduce-or-challenge-the-result">Make a small reproducible case →</a>
 Remove credentials and personal data before sharing; confirm that the sanitized
 case still reproduces the result. Rechecking it needs no new model request.</p>
 <h2 id="when-you-do-not-need-it"><a class="heading-link" href="#when-you-do-not-need-it" title="Link to this section">When you do not need it</a></h2>
-<p>Other tools cover parts of this job well. The useful question is which decision
-you want to own, and what record you want of it. If your input is always one
+<p>If duplicate keys are your only concern, a Python <code>object_pairs_hook</code> that
+rejects repeated names may be enough. If your input is always one
 valid JSON value, your standard parser and a validator may be enough. If your
 SDK hands you a validated object of your own type and you never hold undecoded
 text, you may not need another parser. LLMSerde earns its place when text can
@@ -327,6 +339,6 @@ that does not establish another tool's result on the same reply.</p>
 
 <p>Overlap is expected, and this is not a ranking. You can parse text with
 LLMSerde and keep validating with the tools you already use.</p>
-<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/6f0a55a76875028d4f8a0bde83fcb397391ec3f8/source/use.md">View source ↗</a></p></main>
+<p>Next: <a href="ecosystem.html">put the boundary inside a host or pipeline →</a> · <a href="valid-json-is-not-an-accepted-action.html">read the worked MCP example →</a></p></div></div><p class="source">Maintained with the code. <a href="https://github.com/llmserde/llmserde.github.io/blob/555c3251063bdd7fe2dfc628fd5d8bd5c85b3e3b/source/use.md">View source ↗</a></p></main>
 <footer><p>The model proposes. The application owns its contract.</p><p><a href="project.html">Project</a> · <a href="https://github.com/llmserde/llmserde">Source</a> · <a href="contact.html">Contact &amp; security</a> · MIT OR Apache-2.0</p></footer>
 </body></html>

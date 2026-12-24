@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="JSON Schema validation and provider constraints · LLMSerde">
 <meta name="twitter:description" content="Compare the original application schema with its provider projection. See how generation constraints, validation and application rules differ."><meta name="twitter:image" content="https://llmserde.org/logo-llmserde.jpg">
 <meta name="twitter:image:alt" content="LLMSerde logo with colored lines passing through a gear into braces">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=ef1b1f49947483f4"></head>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=2c835055f740cbc2"></head>
 <body class="document-page"><a class="skip-link" href="#main">Skip to content</a>
 <header class="masthead">
 <a class="brand" href="./"><span class="brand-mark"><img src="logo-llmserde.jpg" alt="" width="1408" height="768"></span>LLMSerde</a>
@@ -32,7 +32,7 @@
 <a href="evidence.html">Evidence</a>
 <a href="project.html">Project</a>
 <a href="contact.html">Contact</a></nav>
-<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#choose-the-checks-your-application-needs">Choose the checks your application needs</a></li><li><a href="#three-separate-checks">Three separate checks</a></li><li><a href="#choose-exact-translation-or-explicit-approximation">Choose exact translation or explicit approximation</a></li><li><a href="#keep-the-chain-inspectable-without-extending-the-parser-contract">Keep the chain inspectable without extending the parser contract</a></li><li><a href="#recheck-the-boundary-you-own">Recheck the boundary you own</a></li><li><a href="#contract-sources">Contract sources</a></li><li><a href="#verification">Verification</a></li></ol></nav><div class="doc-body"><p class="eyebrow">The contract / Schema guarantees</p><h1 id="keep-your-original-schema">Keep your original schema</h1>
+<main id="main" tabindex="-1"><div class="doc-layout"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#choose-the-checks-your-application-needs">Choose the checks your application needs</a></li><li><a href="#three-separate-checks">Three separate checks</a></li><li><a href="#choose-exact-translation-or-explicit-approximation">Choose exact translation or explicit approximation</a></li><li><a href="#projection-report-without-a-grammar">Projection report without a grammar</a></li><li><a href="#keep-the-chain-inspectable-without-extending-the-parser-contract">Keep the chain inspectable without extending the parser contract</a></li><li><a href="#recheck-the-boundary-you-own">Recheck the boundary you own</a></li><li><a href="#contract-sources">Contract sources</a></li><li><a href="#verification">Verification</a></li></ol></nav><div class="doc-body"><p class="eyebrow">The contract / Schema guarantees</p><h1 id="keep-your-original-schema">Keep your original schema</h1>
 <p>A model-facing schema helps request the shape you want. Your original schema
 defines the shape your application accepts. Keep both when the provider needs
 a projection: changing what you send to a model should not silently change the
@@ -116,58 +116,49 @@ successful generation: a terminal failure or incomplete response is still a
 failure for a final-value consumer.</p>
 <h2 id="choose-exact-translation-or-explicit-approximation"><a class="heading-link" href="#choose-exact-translation-or-explicit-approximation" title="Link to this section">Choose exact translation or explicit approximation</a></h2>
 <p>The grammar API requires a mode and returns an inspectable result:</p>
-<p>```rust,ignore
-use llmserde_jsonschema::{gbnf_for, GrammarMode};
-let original = serde_json::json!({"type":"integer", "minimum":0, "maximum":10});
+<pre tabindex="0"><code class="language-rust">use llmserde_jsonschema::{gbnf_for, GrammarMode};
+let original = serde_json::json!({&quot;type&quot;:&quot;integer&quot;, &quot;minimum&quot;:0, &quot;maximum&quot;:10});
 assert!(gbnf_for(&amp;original, GrammarMode::Exact).is_err());
 let compiled = gbnf_for(&amp;original, GrammarMode::Approximate)?;
 // Retain compiled.issues and their scope/pointer with the original schema.
-// Only compiled.grammar is sent to a grammar-capable model backend.</p>
-<pre tabindex="0"><code>
-`Exact` bypasses lossy provider normalization. It accepts a deliberately small
+// Only compiled.grammar is sent to a grammar-capable model backend.
+</code></pre>
+<p><code>Exact</code> bypasses lossy provider normalization. It accepts a deliberately small
 subset and refuses unsupported constraints rather than quietly dropping them.
-Exactness concerns accepted **JSON instance values**, not all equivalent wire
+Exactness concerns accepted <strong>JSON instance values</strong>, not all equivalent wire
 spellings, property orders, whitespace or original bytes. For example, JSON
-Schema considers `1` and `1.0` the same integer value; a grammar may emit one
+Schema considers <code>1</code> and <code>1.0</code> the same integer value; a grammar may emit one
 representation. This does not guarantee that generated numbers fit a Rust,
 Python or JavaScript decoder; numeric interoperability remains a separate parser
 policy. Numeric/cardinality bounds outside the implemented subset are
-refused, even if a particular constraint might be redundant.
-
-`Approximate` permits the documented normalization and grammar compilation.
+refused, even if a particular constraint might be redundant.</p>
+<p><code>Approximate</code> permits the documented normalization and grammar compilation.
 Its result exposes issues with JSON pointers and an explicit input/normalized
 schema scope. It can both weaken constraints (ignored bounds) and strengthen
 them (requiring optional fields or sealing objects). An empty issue list does
-not promote an approximate result to verified preservation.
-
-The projection report is a structural comparison, not an exhaustive semantic
-diff. A `reference_expanded` issue summarizes replacing a `$ref`; changes
+not promote an approximate result to verified preservation.</p>
+<p>The projection report is a structural comparison, not an exhaustive semantic
+diff. A <code>reference_expanded</code> issue summarizes replacing a <code>$ref</code>; changes
 inside its expanded subtree are not necessarily itemized. Inspect both schema
 values and validate against the original, even when no issue names a particular
-constraint you rely on.
-
-For `minimum`/`maximum`, grammar success in approximate mode does not rule out
-`-1` or `999`. For `minItems`/`maxItems`, the general repetition rule does not
+constraint you rely on.</p>
+<p>For <code>minimum</code>/<code>maximum</code>, grammar success in approximate mode does not rule out
+<code>-1</code> or <code>999</code>. For <code>minItems</code>/<code>maxItems</code>, the general repetition rule does not
 establish cardinality. Use the original authored schema for local validation.
-The [schema crate documentation](https://github.com/llmserde/llmserde-jsonschema/blob/main/README.md)
-defines the supported subset and the executable tests.
-
-Provider grammar attachment wrappers also require `GrammarMode` and return the
-complete `GrammarOutput`. They put only its grammar text on the wire. Exact
+The <a href="https://github.com/llmserde/llmserde-jsonschema/blob/main/README.md">schema crate documentation</a>
+defines the supported subset and the executable tests.</p>
+<p>Provider grammar attachment wrappers also require <code>GrammarMode</code> and return the
+complete <code>GrammarOutput</code>. They put only its grammar text on the wire. Exact
 compilation concerns the schema passed to the wrapper: it cannot restore
-constraints already lost by `structured_output_for(..., strict = true)` or
+constraints already lost by <code>structured_output_for(..., strict = true)</code> or
 another earlier normalization. Preserve the original schema separately; the
-provider's `strict` flag and a compiler mode describe different operations.
-
-## Projection report without a grammar
-
-`normalize_for_constrained_output_with_report(schema, budget)` runs the same
-approximation as `normalize_for_constrained_output_with` and returns a
-`NormalizedSchema { schema, issues }`: the projected schema, plus the structural
-diff between the original and that projection. No grammar is compiled.
-
-```rust,ignore
-use llmserde_jsonschema::{normalize_for_constrained_output_with_report, NormalizeBudget};
+provider's <code>strict</code> flag and a compiler mode describe different operations.</p>
+<h2 id="projection-report-without-a-grammar"><a class="heading-link" href="#projection-report-without-a-grammar" title="Link to this section">Projection report without a grammar</a></h2>
+<p><code>normalize_for_constrained_output_with_report(schema, budget)</code> runs the same
+approximation as <code>normalize_for_constrained_output_with</code> and returns a
+<code>NormalizedSchema { schema, issues }</code>: the projected schema, plus the structural
+diff between the original and that projection. No grammar is compiled.</p>
+<pre tabindex="0"><code class="language-rust">use llmserde_jsonschema::{normalize_for_constrained_output_with_report, NormalizeBudget};
 let report = normalize_for_constrained_output_with_report(original.clone(), NormalizeBudget::default())?;
 for issue in &amp;report.issues {
     // issue.scope, issue.pointer, issue.code, issue.effect
